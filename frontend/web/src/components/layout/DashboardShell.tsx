@@ -14,13 +14,6 @@ import { cn } from "@/lib/utils/cn";
 import type { Role } from "@/types";
 
 /** Chữ màu nắng sau tên phòng khám — cho biết ngay đang ở khu vực của vai trò nào. */
-const ROLE_TAG: Record<Role, string> = {
-  ADMIN: "quản trị",
-  DOCTOR: "bác sĩ",
-  STAFF: "nhân viên",
-  CUSTOMER: "",
-};
-
 /**
  * Khung dashboard: thanh bên xanh đậm chạy hết chiều cao màn hình, chứa luôn logo, chuông
  * thông báo và thẻ người dùng — nên vùng nội dung không cần thanh đầu trang, có trọn chiều
@@ -148,7 +141,7 @@ function Brand({ role, compact }: { role: Role; compact?: boolean }) {
           compact ? "text-base" : "text-[19px]",
         )}
       >
-        Vet Clinic <span className="text-sun">{ROLE_TAG[role]}</span>
+        Vet Clinic
       </span>
     </Link>
   );

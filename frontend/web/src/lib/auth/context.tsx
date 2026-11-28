@@ -27,6 +27,12 @@ interface AuthState {
   roles: Role[];
   /** false cho tới khi lần gọi /auth/refresh lúc khởi động (bootstrap) trả lời xong. */
   ready: boolean;
+  /**
+   * true khi người dùng TỰ bấm đăng xuất (không phải phiên hết hạn). RouteGuard dựa vào đây để
+   * đưa về /login KHÔNG kèm `next` — nếu không, đăng xuất ở /staff/... rồi đăng nhập bằng tài
+   * khoản khác (ví dụ ADMIN, vốn được vào /staff) sẽ bị đưa ngược về trang của người trước.
+   */
+  signedOut: boolean;
   signIn: (email: string, password: string) => Promise<Role[]>;
   signInWithGoogle: (idToken: string) => Promise<Role[]>;
   signInWithFacebook: (accessToken: string) => Promise<Role[]>;
@@ -49,6 +55,7 @@ const AuthContext = createContext<AuthState | null>(null);
 interface Session {
   token: string | null;
   ready: boolean;
+  signedOut?: boolean;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -113,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // nên giao diện đổi trạng thái liền, không chờ mạng.
     void authApi.logout();
     setToken(null);
-    setSession((prev) => ({ ...prev, token: null }));
+    setSession((prev) => ({ ...prev, token: null, signedOut: true }));
   }, []);
 
   const hasRole = useCallback(
@@ -127,13 +134,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: claims?.userId ?? null,
       roles,
       ready: session.ready,
+      signedOut: session.signedOut === true,
       signIn,
       signInWithGoogle,
       signInWithFacebook,
       signOut,
       hasRole,
     }),
-    [claims, roles, session.ready, signIn, signInWithGoogle, signInWithFacebook, signOut, hasRole],
+    [claims, roles, session.ready, session.signedOut, signIn, signInWithGoogle, signInWithFacebook, signOut, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
