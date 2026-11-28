@@ -82,17 +82,18 @@ function GoogleLogo({ className }: { className?: string }) {
   );
 }
 
-/** Google giới hạn nút của họ tối đa 400px — vẽ ở cỡ này rồi kéo giãn phủ kín nút của mình. */
-const GSI_WIDTH = 400;
+/** Google chỉ vẽ nút rộng từ 200 tới 400px. */
+const GSI_MIN_WIDTH = 200;
+const GSI_MAX_WIDTH = 400;
 
 /**
- * Nút "Đăng nhập bằng Google" cùng cỡ với nút "Đăng nhập" (rộng hết khung, cao 56px, bo 12px).
+ * Nút "Đăng nhập bằng Google" — hiện THẲNG nút chính chủ của Google (renderButton), rộng theo khung
+ * nhưng tối đa 400px (giới hạn của Google), đặt giữa.
  *
- * Google không cho nút chính chủ rộng quá 400px, nên phần NHÌN THẤY là nút tự vẽ (logo G + chữ),
- * còn nút thật của Google (renderButton) được đặt trong suốt, kéo giãn phủ kín lên trên. Người dùng
- * bấm vào đâu cũng là bấm nút thật của Google — luồng đăng nhập, popup và credential vẫn do Google
- * xử lý, không giả lập. Rê chuột/focus vào nút thật vẫn làm nút hiển thị đổi màu (group-hover,
- * focus-within).
+ * Trước đây dùng nút tự vẽ rồi phủ nút thật của Google trong suốt + kéo giãn lên trên cho rộng hết
+ * khung — nhưng kiểu đó lúc bấm được lúc không: bấm trước khi Google vẽ xong, bấm sát mép rơi vào
+ * phần lề của iframe, và nút trong suốt/kéo méo bị trình duyệt coi là "không hiển thị". Nút thật
+ * hiện ra thì người dùng bấm vào đâu là trúng đó.
  * Tự ẩn nếu chưa cấu hình NEXT_PUBLIC_GOOGLE_CLIENT_ID (xem .env.example).
  */
 export function GoogleSignInButton() {
@@ -130,17 +131,21 @@ export function GoogleSignInButton() {
 
     loadGoogleScript()
       .then(() => {
-        if (cancelled || !window.google || !containerRef.current) return;
+        const container = containerRef.current;
+        if (cancelled || !window.google || !container) return;
 
         ensureInitialized(clientId);
-        containerRef.current.innerHTML = "";
-        window.google.accounts.id.renderButton(containerRef.current, {
+        const available = wrapRef.current?.clientWidth ?? GSI_MAX_WIDTH;
+        const width = Math.max(GSI_MIN_WIDTH, Math.min(GSI_MAX_WIDTH, Math.floor(available)));
+        container.innerHTML = "";
+        window.google.accounts.id.renderButton(container, {
           theme: "outline",
           size: "large",
           shape: "rectangular",
           text: "signin_with",
-          width: GSI_WIDTH,
+          width,
           locale: "vi",
+          logo_alignment: "center",
         });
         setReady(true);
       })
@@ -151,37 +156,21 @@ export function GoogleSignInButton() {
     };
   }, [clientId]);
 
-  // Kéo giãn nút thật của Google cho phủ kín nút hiển thị, kể cả khi khung đổi cỡ (xoay điện thoại…).
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const inner = containerRef.current;
-    if (!wrap || !inner || typeof ResizeObserver === "undefined") return;
-    const fit = () => {
-      const w = inner.offsetWidth || GSI_WIDTH;
-      const h = inner.offsetHeight || 44;
-      inner.style.transform = `scale(${wrap.clientWidth / w}, ${wrap.clientHeight / h})`;
-    };
-    const observer = new ResizeObserver(fit);
-    observer.observe(wrap);
-    observer.observe(inner);
-    return () => observer.disconnect();
-  }, [clientId]);
-
   if (!clientId) return null;
 
   return (
-    <div className="w-full">
-      <div className="group relative h-14 w-full">
-        <div
-          aria-hidden
-          className="pointer-events-none flex h-full w-full items-center justify-center gap-3 rounded-xl border border-[#ead9c5] bg-white text-[17px] font-medium text-[#1f2a24] transition-colors group-hover:bg-[#fff4ea] group-focus-within:ring-2 group-focus-within:ring-[#f26b1d]/40"
-        >
-          <GoogleLogo className="size-5" />
-          {ready ? "Đăng nhập bằng Google" : "Đang tải Google…"}
-        </div>
-        <div ref={wrapRef} className="absolute inset-0 overflow-hidden rounded-xl opacity-0">
-          <div ref={containerRef} className="w-fit origin-top-left" />
-        </div>
+    <div ref={wrapRef} className="w-full">
+      <div className="relative flex min-h-[44px] w-full justify-center">
+        <div ref={containerRef} />
+        {!ready && !error && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 flex w-full max-w-[400px] items-center justify-center gap-3 rounded border border-[#dadce0] bg-white text-[14px] font-medium text-[#3c4043]"
+          >
+            <GoogleLogo className="size-[18px]" />
+            Đang tải Google…
+          </div>
+        )}
       </div>
       {error && <p className="mt-2 text-center text-[12px] text-coral-deep">{error}</p>}
     </div>
