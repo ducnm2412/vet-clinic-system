@@ -53,6 +53,23 @@ function loadGoogleScript(): Promise<void> {
   return scriptPromise;
 }
 
+/**
+ * Google chỉ cho gọi initialize() MỘT lần mỗi trang: gọi lại (mỗi lần trang đăng nhập/đăng ký
+ * dựng lại nút) thì GSI cảnh báo "called multiple times" và nút đã vẽ trước đó có lúc bấm không ăn.
+ * Nên khởi tạo đúng một lần, callback cố định trỏ tới handler của nút đang hiển thị hiện tại.
+ */
+let initializedClientId: string | null = null;
+let currentHandler: ((credential: string) => void) | null = null;
+
+function ensureInitialized(clientId: string) {
+  if (initializedClientId === clientId || !window.google) return;
+  window.google.accounts.id.initialize({
+    client_id: clientId,
+    callback: (response) => currentHandler?.(response.credential),
+  });
+  initializedClientId = clientId;
+}
+
 /** Chữ "G" nhiều màu của Google, đúng theo bộ nhận diện của Google Sign-In. */
 function GoogleLogo({ className }: { className?: string }) {
   return (
@@ -86,8 +103,26 @@ export function GoogleSignInButton() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+  // Handler của nút đang hiển thị — cập nhật mỗi lần render để luôn dùng next/router mới nhất.
+  useEffect(() => {
+    const handler = async (credential: string) => {
+      setError(null);
+      try {
+        const roles = await signInWithGoogle(credential);
+        router.replace(await landingFor(roles, next));
+      } catch {
+        setError("Không đăng nhập được bằng Google. Thử lại sau.");
+      }
+    };
+    currentHandler = handler;
+    return () => {
+      if (currentHandler === handler) currentHandler = null;
+    };
+  }, [next, router, signInWithGoogle]);
 
   useEffect(() => {
     if (!clientId || !containerRef.current) return;
@@ -97,18 +132,8 @@ export function GoogleSignInButton() {
       .then(() => {
         if (cancelled || !window.google || !containerRef.current) return;
 
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: async (response) => {
-            setError(null);
-            try {
-              const roles = await signInWithGoogle(response.credential);
-              router.replace(await landingFor(roles, next));
-            } catch {
-              setError("Không đăng nhập được bằng Google. Thử lại sau.");
-            }
-          },
-        });
+        ensureInitialized(clientId);
+        containerRef.current.innerHTML = "";
         window.google.accounts.id.renderButton(containerRef.current, {
           theme: "outline",
           size: "large",
@@ -117,13 +142,14 @@ export function GoogleSignInButton() {
           width: GSI_WIDTH,
           locale: "vi",
         });
+        setReady(true);
       })
       .catch(() => setError("Không tải được Google Sign-In."));
 
     return () => {
       cancelled = true;
     };
-  }, [clientId, next, router, signInWithGoogle]);
+  }, [clientId]);
 
   // Kéo giãn nút thật của Google cho phủ kín nút hiển thị, kể cả khi khung đổi cỡ (xoay điện thoại…).
   useEffect(() => {
@@ -151,7 +177,7 @@ export function GoogleSignInButton() {
           className="pointer-events-none flex h-full w-full items-center justify-center gap-3 rounded-xl border border-[#ead9c5] bg-white text-[17px] font-medium text-[#1f2a24] transition-colors group-hover:bg-[#fff4ea] group-focus-within:ring-2 group-focus-within:ring-[#f26b1d]/40"
         >
           <GoogleLogo className="size-5" />
-          Đăng nhập bằng Google
+          {ready ? "Đăng nhập bằng Google" : "Đang tải Google…"}
         </div>
         <div ref={wrapRef} className="absolute inset-0 overflow-hidden rounded-xl opacity-0">
           <div ref={containerRef} className="w-fit origin-top-left" />
