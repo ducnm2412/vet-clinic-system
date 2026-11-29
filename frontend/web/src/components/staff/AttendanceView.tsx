@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import type { AttendanceRecord } from "@/types";
 
-/** "08:15" theo giờ Việt Nam; null thì "—". */
+// Giờ dạng HH:mm theo giờ Việt Nam
 function clock(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleTimeString("vi-VN", {
@@ -28,12 +28,7 @@ function clock(iso: string | null): string {
   });
 }
 
-/**
- * 185 phút → "3 giờ 5 phút".
- *
- * Ngày công đã xong mà chưa tới một phút vẫn phải nói ra — hiện "—" ở đó trông như chưa chấm
- * công, trong khi thực tế là vào ra quá nhanh.
- */
+// Đổi số phút thành chuỗi giờ và phút
 export function duration(minutes: number, finished = true): string {
   if (!minutes) return finished ? "dưới 1 phút" : "—";
   const hours = Math.floor(minutes / 60);
@@ -42,7 +37,7 @@ export function duration(minutes: number, finished = true): string {
   return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
 }
 
-/** Giờ ra; nếu do hệ thống tự đóng ca (quên ra ca) thì ghi chú để không nhầm với giờ ra thật. */
+// Giờ ra ca, ghi chú nếu hệ thống tự đóng ca
 export function CheckOutTime({ record }: { record: AttendanceRecord }) {
   return (
     <span className="tnum">
@@ -57,10 +52,7 @@ function shiftLabel(record: AttendanceRecord): string {
   return `${record.shiftStart.slice(0, 5)}–${record.shiftEnd.slice(0, 5)}`;
 }
 
-/**
- * Giờ giấc của một ngày công so với ca được xếp. Chỉ ghi "muộn/sớm" khi quá dung sai (backend
- * tính), nên đây chỉ hiển thị, không tự đặt ngưỡng ở giao diện.
- */
+// Đi muộn hoặc về sớm so với ca
 export function Punctuality({ record }: { record: AttendanceRecord }) {
   if (!record.shiftStart) return <span className="text-bark">Ngoài ca</span>;
   const issues: string[] = [];
@@ -77,10 +69,7 @@ const isoDaysAgo = (days: number) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-/**
- * CN-38: chấm công của chính mình. Dùng chung cho bác sĩ và nhân viên quầy — cùng một việc,
- * không có lý do gì làm hai trang khác nhau.
- */
+// Trang chấm công của chính mình
 export function AttendanceView() {
   const qc = useQueryClient();
   const toast = useToast();

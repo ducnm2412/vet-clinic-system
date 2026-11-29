@@ -1,19 +1,9 @@
 import type { ApiErrorBody } from "@/types";
 
-/**
- * Trình duyệt gọi thẳng gateway sẽ dính CORS, nên mọi request đi qua /api/* của chính Next
- * rồi được rewrite sang API Gateway (next.config.ts) — cùng origin, không cần cấu hình CORS.
- * Đổi đích bằng API_GATEWAY_URL, không hard-code địa chỉ service ở bất kỳ đâu.
- */
+// Gọi API qua /api của Next để tránh CORS
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
-/**
- * Access token chỉ sống trong biến JS này (không localStorage) — mất đi khi tải lại trang, đó là
- * chủ đích: localStorage đọc được bởi BẤT KỲ script nào chạy trên trang, kể cả script độc hại
- * nếu trang dính XSS; biến trong bộ nhớ thì không script nào ngoài app đọc được. Refresh token
- * nằm trong cookie httpOnly do auth-service set — JS không bao giờ đọc/ghi được nó, trình duyệt
- * tự gửi kèm khi gọi /auth/refresh, /auth/logout.
- */
+// Access token chỉ giữ trong bộ nhớ, không lưu localStorage
 let accessToken: string | null = null;
 
 export function getToken(): string | null {
@@ -36,13 +26,10 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Phiên hết hạn được phát ra một lần cho toàn ứng dụng thay vì để mỗi màn hình tự xử lý.
- * Chỉ phát khi đã thử làm mới bằng refresh token mà vẫn không được.
- */
+// Sự kiện phát ra khi phiên hết hạn
 export const SESSION_EXPIRED_EVENT = "vetclinic:session-expired";
 
-/** Phát sau khi làm mới ngầm thành công, để AuthProvider đọc lại token mới. */
+// Sự kiện phát ra khi làm mới phiên thành công
 export const SESSION_REFRESHED_EVENT = "vetclinic:session-refreshed";
 
 function announceSessionExpired() {
@@ -51,33 +38,20 @@ function announceSessionExpired() {
 }
 
 interface RequestOptions extends RequestInit {
-  /** Endpoint công khai: không đính token, và 401 không coi là hết phiên. */
+  // Endpoint công khai, không gửi token
   publicRoute?: boolean;
-  /** Trả về nội dung nhị phân (ảnh) thay vì đọc JSON. Lỗi vẫn đọc như JSON bình thường. */
+  // Đọc kết quả dạng nhị phân
   asBlob?: boolean;
 }
 
-/*
-  VD-05 — làm mới phiên ngầm.
-
-  Access token sống 15 phút. Gặp 401 thì gọi /auth/refresh (refresh token đi kèm tự động qua
-  cookie httpOnly, không cần đọc/gửi gì từ JS) để lấy access token mới rồi gửi lại đúng request
-  đó một lần, người dùng không thấy gì. Cùng một hàm này còn được AuthProvider gọi một lần lúc
-  khởi động ứng dụng để khôi phục phiên ngầm từ cookie — access token trong bộ nhớ đã mất sau khi
-  tải lại trang, chỉ còn cookie là bằng chứng phiên cũ còn sống hay không.
-
-  Chỉ có MỘT lần làm mới chạy tại một thời điểm. Một trang thường bắn ba bốn request cùng
-  lúc; nếu mỗi cái tự làm mới thì cái thứ hai sẽ dùng refresh token mà cái thứ nhất vừa
-  xoay vòng mất — backend coi đó là token bị đánh cắp và thu hồi SẠCH mọi phiên. Nên mọi
-  request gặp 401 cùng chờ chung một lời hứa.
-*/
+// Làm mới phiên ngầm, gộp các lượt gọi đồng thời thành một
 let refreshing: Promise<boolean> | null = null;
 
 export function refreshSession(): Promise<boolean> {
   if (refreshing) return refreshing;
 
   refreshing = (async () => {
-    // MOCK-TẠM: phiên demo không có refresh token ở server — khôi phục từ sessionStorage.
+    // MOCK-TẠM: khôi phục phiên demo từ sessionStorage
     const { restoreMockToken } = await import("./mock-auth");
     const demo = restoreMockToken();
     if (demo) {
@@ -114,11 +88,11 @@ export async function request<T>(
   const { publicRoute = false, asBlob = false, ...init } = options;
 
   const headers = new Headers(init.headers);
-  // FormData phải để trình duyệt tự đặt Content-Type kèm boundary — ép JSON là hỏng multipart.
+  // Để trình duyệt tự đặt Content-Type cho FormData
   if (init.body && !headers.has("Content-Type") && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  // Nhớ token đã gửi đi, để lúc gặp 401 còn biết nó có còn là token mới nhất hay không.
+  // Nhớ token đã gửi để xử lý khi gặp 401
   const sentToken = publicRoute ? null : getToken();
   if (sentToken) headers.set("Authorization", `Bearer ${sentToken}`);
 
@@ -137,10 +111,7 @@ export async function request<T>(
 
   if (!res.ok) {
     if (res.status === 401 && !publicRoute && getToken()) {
-      // Request này có thể đã gửi bằng token cũ nhưng về muộn, sau khi một request khác làm
-      // mới xong rồi. Khi đó trong máy đã có token mới — chỉ cần gửi lại, KHÔNG làm mới thêm.
-      // Không có bước này thì một trang ba request sẽ xoay vòng refresh token ba lần.
-      // `retried` chặn vòng lặp: token mới mà vẫn 401 thì là không có quyền thật.
+      // Token đã được làm mới thì chỉ gửi lại, không làm mới thêm
       if (!retried) {
         const tokenChanged = getToken() !== sentToken;
         if (tokenChanged || (await refreshSession())) {
@@ -167,8 +138,7 @@ function fallbackMessage(status: number): string {
       return "Không tìm thấy dữ liệu.";
     case 409:
       return "Thao tác không hợp lệ ở trạng thái hiện tại.";
-    // Gateway trả 503 khoảng 30 giây đầu sau khi khởi động lại, trước khi Eureka
-    // kịp đẩy registry xuống (VD-13) — nói rõ để người dùng chờ chứ không tưởng là hỏng.
+    // Gateway vừa khởi động lại trả 503 trong ít giây
     case 503:
       return "Dịch vụ đang khởi động. Thử lại sau vài giây.";
     default:
@@ -192,25 +162,25 @@ export const http = {
     request<T>(path, { method: "POST", body: json(body), publicRoute }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body: json(body) }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-  /** Tải file lên (multipart). Không tự đặt Content-Type — xem `request`. */
+  // Tải file lên dạng multipart
   postForm: <T>(path: string, form: FormData) => request<T>(path, { method: "POST", body: form }),
-  /** Tải ảnh kèm token (thẻ img thường không gửi được Authorization). */
+  // Tải ảnh kèm token
   getBlob: (path: string) => request<Blob>(path, { method: "GET", asBlob: true }),
 };
 
-/** Địa chỉ đầy đủ tới một path của API, dùng cho thẻ img trỏ tới ảnh công khai. */
+// Địa chỉ đầy đủ tới một path của API
 export function apiUrl(path: string): string {
-  // Ảnh trên Cloudinary là URL đầy đủ, không đi qua API của mình.
+  // URL đầy đủ thì trả nguyên
   if (isAbsoluteUrl(path)) return path;
   return `${BASE}${path}`;
 }
 
-/** URL đầy đủ (https://…) chứ không phải path của API. */
+// Kiểm tra URL đầy đủ
 export function isAbsoluteUrl(path: string): boolean {
   return /^https?:\/\//i.test(path);
 }
 
-/** Ghép query string, bỏ qua giá trị rỗng để không gửi tham số thừa. */
+// Ghép query string, bỏ giá trị rỗng
 export function qs(params: Record<string, string | number | boolean | undefined | null>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {

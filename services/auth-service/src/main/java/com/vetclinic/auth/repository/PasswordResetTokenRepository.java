@@ -14,10 +14,10 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
 
-    /** Dùng để chặn spam: người này vừa yêu cầu cách đây chưa lâu. */
+    // Kiểm tra người dùng vừa yêu cầu đặt lại mật khẩu gần đây để chặn spam
     boolean existsByUserIdAndCreatedAtAfter(UUID userId, Instant after);
 
-    /** Huỷ mọi link còn sống của một người — mỗi lúc chỉ một link đặt lại có hiệu lực. */
+    // Huỷ mọi link đặt lại còn hiệu lực của một người
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.userId = :userId AND t.usedAt IS NULL")
     int invalidateAllActiveForUser(@Param("userId") UUID userId, @Param("now") Instant now);

@@ -11,7 +11,7 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: "MEDICATIONS", label: "Thuốc" },
 ];
 
-/** Màn tồn kho chung cho quản trị và nhân viên: hàng bán ở cửa hàng và thuốc kê đơn, hai kho riêng. */
+// Màn tồn kho gồm hai tab: hàng bán và thuốc
 export function InventoryTabs() {
   const [tab, setTab] = useState<Tab>("PRODUCTS");
 

@@ -18,11 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Admin ghi tay ngày nghỉ khi có người báo nghỉ (không có đơn xin nghỉ). Ghi nghỉ thì ca đã xếp của người
- * đó trong ngày bị gỡ, kèm sự kiện để booking-service đóng các giờ khám còn trống của bác sĩ. Lịch khách đã
- * đặt vẫn giữ nguyên: admin xử lý tiếp ở màn Lịch khám.
- */
+// Admin ghi ngày nghỉ và gỡ ca đã xếp trong ngày đó
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -39,7 +35,7 @@ public class LeaveService {
         int removedShifts = 0;
 
         for (LocalDate date : request.dates().stream().distinct().sorted().toList()) {
-            // Ghi lại ngày đã nghỉ thì bỏ qua, không báo lỗi.
+            // Ngày đã ghi nghỉ thì bỏ qua
             if (leaveRepository.existsByUserIdAndDate(request.userId(), date)) {
                 skipped.add(date);
                 continue;

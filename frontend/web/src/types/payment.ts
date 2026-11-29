@@ -1,7 +1,4 @@
-/**
- * Thanh toán tiền mặt tại quầy cho đơn thuốc — không phải thanh toán trực tuyến.
- * Luồng: bác sĩ kê đơn → payment-service tạo phiếu → nhân viên nhập số tiền → thu tiền.
- */
+// Trạng thái phiếu thu tại quầy
 export type PaymentStatus =
   | "PENDING_AMOUNT"
   | "PENDING_PAYMENT"
@@ -26,9 +23,9 @@ export interface Payment {
   medicalRecordId: string;
   appointmentId: string;
   customerUserId: string;
-  /** Tổng khám cần thu = tiền dịch vụ + tiền thuốc (chưa gồm sản phẩm mua thêm ở hoá đơn quầy). */
+  // Tổng tiền khám cần thu
   amount: number | null;
-  /** Dịch vụ khách đã đặt và tiền dịch vụ; null với phiếu tạo trước khi có tính năng này. */
+  // Tên dịch vụ đã đặt
   serviceName: string | null;
   serviceAmount: number | null;
   method: PaymentMethod;
@@ -39,7 +36,7 @@ export interface Payment {
   updatedAt: string;
 }
 
-/** Một dòng thuốc quầy chốt: đơn giá và số lượng thực tế phát ra. */
+// Một dòng thuốc khi chốt phiếu
 export interface SetItemsLine {
   itemId: string;
   unitPrice: number;
@@ -47,9 +44,9 @@ export interface SetItemsLine {
 }
 
 export interface SetItemsRequest {
-  /** Rỗng được: lượt khám không kê thuốc thì phiếu chỉ có tiền dịch vụ. */
+  // Danh sách thuốc, có thể rỗng
   items: SetItemsLine[];
-  /** Tiền dịch vụ quầy xác nhận; bỏ trống = giữ số đang có trên phiếu. */
+  // Tiền dịch vụ, bỏ trống thì giữ nguyên
   serviceAmount?: number;
   serviceName?: string;
 }

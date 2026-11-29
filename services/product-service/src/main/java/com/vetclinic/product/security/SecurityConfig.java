@@ -15,7 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
-// Danh mục thuốc và đơn mẫu (chuyển từ pet-service) phân quyền bằng @PreAuthorize trên controller.
+// Cấu hình bảo mật, thuốc và đơn mẫu phân quyền ở controller
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
@@ -30,21 +30,18 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
 
-                        // --- Tồn kho (CN-30): STAFF/ADMIN. Phải khai TRƯỚC các rule GET công khai
-                        // bên dưới, nếu không "/products/low-stock" sẽ bị permitAll nuốt mất.
+                        // Tồn kho chỉ cho STAFF và ADMIN, phải khai trước rule công khai
                         .requestMatchers(HttpMethod.GET, "/products/low-stock").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/products/*/stock-movements").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/products/*/stock").hasAnyRole("STAFF", "ADMIN")
-                        // VD-14: order-service gọi bằng chính token của nhân viên đang xác nhận đơn.
+                        // Trừ kho theo đơn, order-service gọi bằng token nhân viên
                         .requestMatchers(HttpMethod.POST, "/products/stock/deduct").hasAnyRole("STAFF", "ADMIN")
 
-                        // --- Tra cứu (CN-29): công khai, trang bán hàng phải xem được khi chưa đăng nhập.
+                        // Tra cứu sản phẩm và danh mục công khai
                         .requestMatchers(HttpMethod.GET, "/products", "/products/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/categories", "/categories/*").permitAll()
 
-                        // --- Quản trị danh mục & sản phẩm (CN-27, CN-28): chỉ ADMIN.
-                        // Gateway đã route /admin/** sang auth-service nên KHÔNG dùng prefix đó ở đây;
-                        // phân quyền bằng HTTP method trên cùng một prefix tài nguyên.
+                        // Quản trị danh mục và sản phẩm chỉ cho ADMIN
                         .requestMatchers("/categories/**").hasRole("ADMIN")
                         .requestMatchers("/products/**").hasRole("ADMIN")
 

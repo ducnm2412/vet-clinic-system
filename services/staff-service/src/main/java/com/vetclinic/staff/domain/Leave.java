@@ -17,7 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Một ngày nghỉ của bác sĩ hoặc nhân viên, do admin ghi tay khi nhận được báo nghỉ. */
+// Một ngày nghỉ của bác sĩ hoặc nhân viên, do admin ghi
 @Entity
 @Table(name = "leaves")
 @Getter
@@ -31,7 +31,7 @@ public class Leave {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    /** Tài khoản bên auth-service. Không có khoá ngoại vì khác database. */
+    // Id tài khoản bên auth-service, không có khóa ngoại
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 

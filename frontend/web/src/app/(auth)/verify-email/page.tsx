@@ -8,11 +8,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ApiError, authApi } from "@/lib/api";
 import { ButtonLink } from "@/components/site/primitives";
 
-/**
- * Đích đến của link trong email xác minh. notification-service dựng link bằng
- * FRONTEND_URL nên nó trỏ về đây (`/verify-email?token=...`), không phải về gateway —
- * trang này nhận token rồi gọi `GET /auth/verify-email` giúp người dùng.
- */
+// Trang nhận token từ email và gọi API xác minh email
 function VerifyEmail() {
   const token = useSearchParams().get("token");
 
@@ -36,7 +32,7 @@ function VerifyEmail() {
   if (verify.isPending) return <Waiting label="Đang xác minh tài khoản" />;
 
   if (verify.isError) {
-    // Token dùng rồi, hết hạn, hoặc sai — backend trả cùng một lỗi cho cả ba.
+    // Token đã dùng, hết hạn hoặc sai
     return (
       <Result
         ok={false}
@@ -73,7 +69,7 @@ function Result({ ok, title, message }: { ok: boolean; title: string; message: s
   );
 }
 
-/** Vòng quay chờ, cùng màu thương hiệu với phần còn lại của mặt tiền. */
+// Vòng quay chờ trong lúc xử lý
 function Waiting({ label }: { label: string }) {
   return (
     <div role="status" className="flex items-center gap-3 text-stone">

@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Không cần database hay Eureka: service này không có database, nguồn số liệu là mock. */
+// Test controller báo cáo, nguồn số liệu được mock nên không cần database
 @SpringBootTest(properties = {
         "jwt.secret=" + ReportingControllerTest.SECRET,
         "eureka.client.enabled=false"
@@ -84,7 +84,7 @@ class ReportingControllerTest {
                 .andExpect(jsonPath("$.totals.total").value(0))
                 .andExpect(jsonPath("$.unavailable").isEmpty());
 
-        // Service nguồn tự kiểm tra quyền lại, nên phải nhận đúng token của admin.
+        // Service nguồn phải nhận đúng token của admin
         verify(orderStats).daily(today.minusDays(29).toString(), today.toString(), token);
     }
 

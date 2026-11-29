@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-/** Đầu trang: breadcrumb + tiêu đề xanh đậm + mô tả + nút thao tác bên phải. */
+// Đầu trang: breadcrumb, tiêu đề, mô tả và nút thao tác
 export function PageHeader({
   title,
   description,

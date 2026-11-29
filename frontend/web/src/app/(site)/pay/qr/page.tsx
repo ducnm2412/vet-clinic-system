@@ -10,11 +10,7 @@ import { ButtonLink, Container } from "@/components/site/primitives";
 import { CustomerOnly } from "@/components/site/CustomerOnly";
 import { TransferQr } from "@/components/payment/TransferQr";
 
-/*
-  Trang chuyển khoản QR: hiện mã QR (đã điền sẵn số tiền và mã đơn) để khách quét bằng app ngân hàng/ví.
-  Hệ thống không tự biết tiền đã vào; phòng khám đối chiếu rồi nhân viên xác nhận. Trang hỏi lại đơn mỗi
-  vài giây và tự chuyển sang trang đơn khi đơn đã được ghi nhận thanh toán.
-*/
+// Trang chuyển khoản bằng mã QR, tự chuyển khi đơn đã được xác nhận
 
 export default function QrPaymentPage() {
   return (
@@ -28,7 +24,7 @@ export default function QrPaymentPage() {
 
 const POLL_MS = 4000;
 
-/** Giây còn lại tới hạn; null khi không có hạn. */
+// Số giây còn lại tới hạn thanh toán
 function useSecondsLeft(iso: string | null | undefined): number | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -57,7 +53,7 @@ function QrPaymentBody() {
     queryKey: ["orders", "qr", orderId],
     queryFn: () => orderApi.byId(orderId!),
     enabled: orderId !== null,
-    // Còn chờ thanh toán thì hỏi lại để biết lúc nhân viên xác nhận; xong hoặc huỷ thì dừng.
+    // Hỏi lại đơn định kỳ khi còn chờ thanh toán
     refetchInterval: (q) =>
       q.state.data && q.state.data.paymentStatus === "UNPAID" && q.state.data.status === "PENDING"
         ? POLL_MS

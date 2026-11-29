@@ -1,12 +1,6 @@
-/**
- * Tra địa chỉ từ toạ độ (reverse geocoding) cho ô chọn vị trí trên bản đồ.
- *
- * Nominatim của OpenStreetMap là nguồn chính; lỗi hoặc không trả được thì thử Photon. Cả hai miễn
- * phí, không cần khoá, nhưng giới hạn tần suất (~1 request/giây): chỉ gọi khi khách thả ghim.
- * Dữ liệu OSM ở Việt Nam thiếu số nhà và có thể còn tên hành chính cũ, nên kết quả chỉ là gợi ý.
- */
+// Tra địa chỉ từ toạ độ bằng Nominatim, dự phòng Photon
 export interface GeocodeResult {
-  /** "Số nhà + tên đường"; rỗng khi OSM không có tên đường ở điểm đó. */
+  // Số nhà và tên đường
   line1: string;
   wardCandidates: string[];
   provinceCandidates: string[];
@@ -50,7 +44,7 @@ async function viaPhoton(lat: number, lng: number, signal: AbortSignal): Promise
   };
 }
 
-/** null khi cả hai nguồn đều không trả được (mất mạng, bị chặn, hoặc điểm nằm ngoài dữ liệu). */
+// Tra địa chỉ, null khi cả hai nguồn đều lỗi
 export async function reverseGeocode(lat: number, lng: number, signal: AbortSignal): Promise<GeocodeResult | null> {
   for (const source of [viaNominatim, viaPhoton]) {
     try {

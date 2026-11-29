@@ -39,7 +39,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Nhân viên xác nhận đã nhận tiền chuyển khoản QR của đơn online. */
+// Kiểm tra nhân viên xác nhận tiền chuyển khoản QR
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class QrTransferConfirmTest {
@@ -85,7 +85,7 @@ class QrTransferConfirmTest {
         assertThat(result.outcome()).isEqualTo(Outcome.PAID);
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
         assertThat(order.getPaidAt()).isNotNull();
-        // Một dòng ghi nhận thanh toán (không có người) và một dòng ghi rõ nhân viên nào xác nhận.
+        // Một dòng ghi nhận thanh toán và một dòng ghi nhân viên xác nhận
         ArgumentCaptor<OrderStatusHistory> history = ArgumentCaptor.forClass(OrderStatusHistory.class);
         verify(historyRepository, org.mockito.Mockito.times(2)).save(history.capture());
         List<OrderStatusHistory> saved = history.getAllValues();
@@ -138,7 +138,7 @@ class QrTransferConfirmTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    /** Cổng khác (giả lập/VNPAY) tự báo kết quả về; không để nhân viên ghi tay đè lên. */
+    // Cổng khác không cho nhân viên ghi tay
     @Test
     void confirm_whenQrGatewayNotActive_isRejected() {
         when(gatewayProvider.getIfAvailable()).thenReturn(new MockPaymentGateway("s", "/pay/mock"));

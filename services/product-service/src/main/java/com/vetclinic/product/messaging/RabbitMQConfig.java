@@ -15,16 +15,14 @@ public class RabbitMQConfig {
     public static final String ORDER_EVENTS_EXCHANGE = "order.events";
     public static final String ORDER_COMPLETED_QUEUE = "product-service.order-completed";
     public static final String ORDER_CANCELLED_QUEUE = "product-service.order-cancelled";
-    // payment-service là chủ khai báo gốc của exchange này; khai y hệt (true, false) ở phía nghe.
+    // Exchange của payment-service để nhận sự kiện phát thuốc
     public static final String PAYMENT_EVENTS_EXCHANGE = "payment.events";
     public static final String PRESCRIPTION_DISPENSED_QUEUE = "product-service.prescription-dispensed";
     private static final String ROUTING_KEY_PRESCRIPTION_DISPENSED = "payment.dispensed";
     private static final String ROUTING_KEY_ORDER_COMPLETED = "order.completed";
     private static final String ROUTING_KEY_ORDER_CANCELLED = "order.cancelled";
 
-    // Khai báo exchange ở phía consumer luôn: product-service có thể khởi động trước
-    // order-service, lúc đó exchange chưa tồn tại thì binding sẽ lỗi. Khai báo hai đầu
-    // là idempotent nên không xung đột khi order-service cũng khai báo y hệt.
+    // Khai báo exchange đơn hàng ở phía nhận để binding không lỗi
     @Bean
     public TopicExchange orderEventsExchange() {
         return new TopicExchange(ORDER_EVENTS_EXCHANGE, true, false);

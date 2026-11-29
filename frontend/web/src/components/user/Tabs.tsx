@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils/cn";
 
-/** Tab dạng viên — tab đang chọn nền cam nhạt; số đếm tuỳ chọn. Tràn ngang thì cuộn trong khung. */
+// Thanh tab dạng viên
 export function Tabs<T extends string>({
   tabs,
   value,

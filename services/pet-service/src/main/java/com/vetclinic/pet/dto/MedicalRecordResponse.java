@@ -6,10 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Có sẵn petId, chủ nuôi và bác sĩ: trang "Bệnh án còn treo" của bác sĩ và trang lịch sử khám của
- * một con vật không phải hỏi thêm booking-service dòng nào.
- */
+// Bệnh án trả về kèm thú cưng, chủ nuôi và bác sĩ để không phải hỏi thêm service khác
 public record MedicalRecordResponse(
         UUID id,
         UUID appointmentId,

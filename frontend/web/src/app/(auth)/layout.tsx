@@ -6,14 +6,11 @@ import { BrandLockup } from "@/components/site/Brand";
 import { Paw } from "@/components/site/Decor";
 import { CLINIC } from "@/config/clinic";
 
-/**
- * Khung của đăng nhập, đăng ký và xác minh email: nửa trái xanh rêu có lời chào + ảnh mèo trong vòm,
- * nửa phải nền kem rắc dấu chân, form nằm trong thẻ bo góc. Tông cam/xanh giống trang chủ.
- */
+// Khung chung cho các trang đăng nhập, đăng ký và xác minh email
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.08fr_1fr]">
-      {/* ---------- Nửa trái ---------- */}
+      {/* Nửa trái: lời chào và ảnh minh hoạ */}
       <section className="relative hidden flex-col overflow-hidden bg-[#134a42] px-12 py-14 text-white lg:flex">
         <Paw className="left-[4%] top-[24%] size-14 rotate-[-20deg] text-white/10" />
         <Paw className="right-[16%] top-[16%] size-12 rotate-12 text-white/10" />
@@ -44,7 +41,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <Phone className="size-5 fill-current" /> Hotline: {CLINIC.phone}
         </a>
 
-        {/* Ảnh mèo trong vòm xanh, chồm ra mép dưới. */}
+        {/* Ảnh mèo trong vòm xanh */}
         <div
           aria-hidden
           className="pointer-events-none absolute -bottom-6 right-[4%] h-[23rem] w-[19rem] overflow-hidden rounded-t-[999px] bg-[#3f9c78]"
@@ -53,7 +50,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </section>
 
-      {/* ---------- Nửa phải ---------- */}
+      {/* Nửa phải: thẻ chứa biểu mẫu */}
       <section className="relative flex flex-col overflow-hidden bg-[#fdf0e2] px-5 py-6 sm:px-10">
         <Paw className="left-[5%] top-[7%] size-16 -rotate-12 text-[#f7b77c]" />
         <Paw className="left-[44%] top-[11%] size-11 rotate-12 text-[#f9cfa6]" />
@@ -78,7 +75,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <div
             className={[
               "w-full max-w-[34rem] rounded-[28px] bg-[#fffaf3] px-6 py-8 shadow-[0_18px_50px_-24px_rgba(160,90,30,0.45)] sm:px-8",
-              // Ô nhập, nhãn và nút trong thẻ theo tông cam/xanh.
+              // Kiểu chữ và màu cho ô nhập, nhãn, nút trong thẻ
               "[&_label]:text-[17px] [&_label]:font-semibold [&_label]:text-[#1f4a3c]",
               "[&_label_span]:text-[#f26b1d]",
               "[&_input]:h-12 [&_input]:rounded-xl [&_input]:border-[#ead9c5] [&_input]:bg-[#fffaf3] [&_input]:text-[16px]",

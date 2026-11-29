@@ -1,16 +1,6 @@
 "use client";
 
-/*
-  Hero toàn màn hình theo bố cục mẫu: slider ảnh tràn viền, tiêu đề trái + nút đặt lịch, mũi tên hai bên,
-  3 thẻ dịch vụ đè lên mép dưới (thẻ giữa màu cam). Ảnh: Unsplash (giấy phép Unsplash, dùng tự do).
-
-  Motion (skill motion-design, tính cách Playful):
-  - Chuyển slide: ảnh mới mở ra theo hình tròn từ phía phải (clip-path, 900ms) + Ken Burns chậm (ambient).
-  - Tiêu đề: từng chữ trồi lên khỏi mặt nạ, mỗi chữ trễ 50ms (tổng < 500ms); nút đến sau cùng.
-  - Dấu chân hiện lần lượt như đang bước đi (ambient, lặp).
-  - Blob cam nền lượn chậm; thanh tiến trình chạy theo thời gian slide.
-  - Thẻ dịch vụ: trồi lên lần lượt; hover nhấc thẻ, nền cam quét từ dưới lên, icon lắc nhẹ.
-*/
+// Hero toàn màn hình với slider ảnh và thẻ dịch vụ
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -45,7 +35,7 @@ export function FullHero() {
 
   return (
     <section className="relative isolate overflow-hidden bg-[#fbe3cf] pb-10">
-      {/* Blob cam nền (lớp ambient) */}
+      {/* Blob cam nền */}
       <div aria-hidden className="blob-a absolute -left-40 top-[55%] -z-10 size-[520px] bg-[#f6c9a3]" />
       <div aria-hidden className="blob-b absolute -right-32 -top-40 -z-10 size-[620px] bg-[#f4c29a]" />
 
@@ -97,7 +87,7 @@ export function FullHero() {
             </div>
           </div>
 
-          {/* Mũi tên */}
+          {/* Mũi tên chuyển slide */}
           <button
             onClick={() => go(index - 1)}
             aria-label="Ảnh trước"
@@ -137,7 +127,7 @@ export function FullHero() {
           </div>
         </div>
 
-        {/* 3 thẻ dịch vụ đè mép dưới */}
+        {/* Ba thẻ dịch vụ đè mép dưới */}
         <ul className="relative z-40 mx-auto -mt-20 grid max-w-[1400px] gap-4 px-4 sm:-mt-24 sm:px-8 md:grid-cols-3 md:gap-8">
           {CARDS.map((c, i) => (
             <li key={c.title} className="card-rise" style={{ animationDelay: `${700 + i * 90}ms` }}>
@@ -170,7 +160,7 @@ export function FullHero() {
   );
 }
 
-/** Tách câu thành từng chữ, mỗi chữ trồi lên khỏi mặt nạ, trễ 50ms/chữ. */
+// Hiện từng chữ của câu lần lượt
 function Words({ text, start, className }: { text: string; start: number; className?: string }) {
   return (
     <span className={className}>
@@ -185,7 +175,7 @@ function Words({ text, start, className }: { text: string; start: number; classN
   );
 }
 
-/** Dấu chân viền trắng hiện lần lượt như đang bước chéo lên. */
+// Dấu chân hiện lần lượt như đang bước
 function PawTrail() {
   const steps = [
     { x: "34%", y: "70%", r: -20 },

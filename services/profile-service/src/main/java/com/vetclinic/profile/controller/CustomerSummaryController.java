@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/** Chỉ ADMIN — khai trong SecurityConfig. Dùng: ?userIds=a,b,c (tối đa 100). */
+// API tóm tắt hồ sơ nhiều khách cho admin, tối đa 100 userId mỗi lần
 @RestController
 @RequiredArgsConstructor
 public class CustomerSummaryController {

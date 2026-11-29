@@ -77,7 +77,7 @@ class ProductServiceTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // VD-03: không có xoá. Ẩn là đổi cờ active, hàng và lịch sử kho vẫn nguyên.
+        // Ẩn sản phẩm chỉ đổi cờ active, không xoá
         assertThat(productService.setActive(productId, false).active()).isFalse();
         verify(productRepository, never()).delete(any(Product.class));
 
@@ -132,7 +132,7 @@ class ProductServiceTest {
 
         boolean applied = productService.applySale(productId, 4, orderId);
 
-        // Message tới lần hai không được trừ kho thêm lần nữa.
+        // Message tới lần hai không trừ kho thêm
         assertThat(applied).isFalse();
         assertThat(product.getStockQuantity()).isEqualTo(10);
         verify(productRepository, never()).findByIdForUpdate(any());
@@ -152,12 +152,11 @@ class ProductServiceTest {
         assertThat(product.getStockQuantity()).isEqualTo(10);
     }
 
-    // ---------- VD-14: trừ kho cả đơn ----------
+    // Trừ kho cả đơn
 
     @Test
     void applyOrderSale_missingOneItem_throwsSoNothingIsDeducted() {
-        // Id cố định để biết chắc thứ tự xử lý: món đủ hàng trừ trước, món thiếu ném lỗi sau —
-        // đúng tình huống nguy hiểm nhất, nửa đơn đã trừ rồi mới phát hiện thiếu.
+        // Id cố định để món đủ hàng được xử lý trước món thiếu
         UUID plentyId = UUID.fromString("00000000-0000-4000-8000-000000000001");
         UUID scarceId = UUID.fromString("ffffffff-0000-4000-8000-000000000002");
         UUID orderId = UUID.randomUUID();
@@ -175,8 +174,7 @@ class ProductServiceTest {
                 .hasMessageContaining("Sữa cho mèo")
                 .hasMessageContaining("chỉ còn 1 hộp");
 
-        // Ném lỗi giữa chừng là cả transaction cuốn lại, nên dòng đã trừ trong bộ nhớ cũng không
-        // bao giờ xuống database. Điều test kiểm được ở đây: món thiếu không bị đụng tới.
+        // Món thiếu hàng không bị trừ
         assertThat(scarce.getStockQuantity()).isEqualTo(1);
     }
 
@@ -207,7 +205,7 @@ class ProductServiceTest {
         product.setStockQuantity(3);
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
-        // Ngưỡng là 3, tồn bằng đúng 3 -> đã phải cảnh báo, không đợi xuống dưới ngưỡng.
+        // Tồn bằng ngưỡng thì đã cảnh báo sắp hết
         assertThat(productService.getById(productId).lowStock()).isTrue();
     }
 

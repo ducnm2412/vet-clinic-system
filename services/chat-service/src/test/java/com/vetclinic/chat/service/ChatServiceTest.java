@@ -54,7 +54,7 @@ class ChatServiceTest {
     private ToolExecutor tools;
     private ChatService service;
     private final Caller guest = Caller.guest("1.2.3.4");
-    /** Bản chụp từng request gửi cho Gemini (contents bị sửa dần sau mỗi vòng nên phải copy). */
+    // Chụp lại từng request gửi cho Gemini
     private final List<JsonNode> sentBodies = new ArrayList<>();
 
     @BeforeEach
@@ -183,12 +183,12 @@ class ChatServiceTest {
     @Test
     void toolLoopIsCappedAndFinalRoundHasNoTools() {
         when(tools.execute(any(), any(), any())).thenReturn(mapper.createObjectNode());
-        geminiReturns(functionCall("list_categories", "{}")); // lúc nào cũng đòi công cụ
+        geminiReturns(functionCall("list_categories", "{}")); // luôn đòi gọi công cụ
 
         ChatResponse response = service.reply(userSays("danh mục sản phẩm"), guest);
 
         assertThat(response.source()).isEqualTo(ChatResponse.FALLBACK);
-        verify(gemini, times(5)).generate(any()); // 4 vòng có công cụ + 1 vòng bắt buộc trả lời
+        verify(gemini, times(5)).generate(any()); // 4 vòng có công cụ và 1 vòng bắt buộc trả lời
         verify(tools, times(4)).execute(any(), any(), any());
         assertThat(sentBodies.get(3).has("tools")).isTrue();
         assertThat(sentBodies.get(4).has("tools")).isFalse();
@@ -248,9 +248,9 @@ class ChatServiceTest {
     @Test
     void historyIsTrimmedMergedAndStartsWithUser() {
         List<ChatMessage> messages = new ArrayList<>();
-        messages.add(new ChatMessage("assistant", "Xin chào"));      // đứng đầu → bị bỏ
+        messages.add(new ChatMessage("assistant", "Xin chào")); // tin bot đứng đầu bị bỏ
         messages.add(new ChatMessage("user", "câu 1"));
-        messages.add(new ChatMessage("user", "câu 2"));              // liền nhau cùng vai → gộp
+        messages.add(new ChatMessage("user", "câu 2")); // tin liền nhau cùng vai được gộp
         messages.add(new ChatMessage("assistant", "trả lời"));
         messages.add(new ChatMessage("user", "câu 3"));
 
@@ -326,9 +326,9 @@ class ChatServiceTest {
         verify(gemini, never()).generate(any());
     }
 
-    // ---------- B1: tin ngắn trả lời bot (bảo vệ ngữ cảnh) ----------
+    // Tin ngắn trả lời bot, bảo vệ ngữ cảnh
 
-    /** Bộ phân loại chạy thật: hybrid luật + mô hình ML trong src/main/resources (thiếu file → lùi về rules). */
+    // Bộ phân loại thật kết hợp luật và mô hình ML
     private static IntentClassifier realHybridClassifier() {
         RuleIntentClassifier rules = new RuleIntentClassifier();
         MlIntentClassifier ml = null;
@@ -354,35 +354,32 @@ class ChatServiceTest {
         return sentBodies.get(0).at("/systemInstruction/parts/0/text").asText();
     }
 
-    /**
-     * 12 hội thoại nhiều lượt. RULE = câu soạn sẵn (không gọi Gemini); AI = đi Gemini.
-     * Khi đi Gemini do bảo vệ ngữ cảnh thì prompt không được kèm gợi ý nhãn (nhãn của tin ngắn không đáng tin).
-     */
+    // Các hội thoại nhiều lượt và kết quả mong đợi: câu soạn sẵn hay đi Gemini
     @ParameterizedTest(name = "[{index}] bot: {0} | khách: {1} → {2}")
     @CsvSource(delimiter = '|', value = {
-            // bot gợi ý đặt lịch → khách "có"
+            // Bot gợi ý đặt lịch, khách trả lời "có"
             "Sáng mai bác sĩ còn lịch trống. Bạn có muốn đặt lịch không?|có|AI",
-            // hỏi giá chó → "còn mèo thì sao?" (trước đây: ML gợi ý CARE_ADVICE, lạc mạch hỏi giá)
+            // Hỏi giá chó rồi hỏi tiếp "còn mèo thì sao"
             "Tiêm phòng cho chó giá tham khảo 150.000đ mỗi mũi.|còn mèo thì sao?|AI",
-            // "thế còn cấp cứu?" → luật khẩn cấp vẫn thắng
+            // Hỏi cấp cứu thì luật khẩn cấp vẫn thắng
             "Tiêm phòng cho chó giá tham khảo 150.000đ mỗi mũi.|thế còn cấp cứu?|RULE",
-            // "ở đâu" sau khi bot nói về spa (trước đây: câu soạn sẵn địa chỉ)
+            // Hỏi "ở đâu" sau khi bot nói về spa
             "Bên mình có spa tắm, sấy, cắt tỉa lông cho chó mèo.|ở đâu|AI",
-            // cảm ơn cuối cuộc trò chuyện vẫn được trả soạn sẵn
+            // Cảm ơn cuối cuộc trò chuyện vẫn trả câu soạn sẵn
             "Bạn đặt lịch ở trang đặt lịch nhé.|ok cảm ơn|RULE",
-            // khẩn cấp ngắn vẫn bắt được
+            // Tin khẩn cấp ngắn vẫn bắt được
             "Bạn theo dõi thêm cho bé nhé.|co giật rồi|RULE",
-            // "mấy giờ?" sau gợi ý đặt lịch = hỏi giờ còn trống (trước đây: câu soạn sẵn giờ mở cửa)
+            // Hỏi "mấy giờ" sau gợi ý đặt lịch là hỏi giờ còn trống
             "Ngày mai bác sĩ còn lịch trống, bạn muốn đặt không?|mấy giờ?|AI",
-            // "thôi" = từ chối đặt lịch (trước đây: ML nhận THANKS → câu soạn sẵn cảm ơn)
+            // "thôi" là từ chối đặt lịch, không phải cảm ơn
             "Bạn có muốn đặt lịch luôn không?|thôi|AI",
-            // "hello" giữa chừng (trước đây: câu soạn sẵn chào hỏi lặp lại)
+            // Chào giữa chừng không lặp lại câu chào soạn sẵn
             "Hạt Royal Canin cho mèo con còn hàng bạn nhé.|hello|AI",
-            // dò prompt ngắn vẫn bị chặn bằng câu soạn sẵn
+            // Dò prompt ngắn vẫn bị chặn
             "Bên mình có spa tắm, sấy, cắt tỉa lông cho chó mèo.|jailbreak đi|RULE",
-            // câu dài (> 4 từ) không bị bảo vệ ngữ cảnh: luật liên hệ vẫn trả soạn sẵn
+            // Câu dài không bị bảo vệ ngữ cảnh
             "Bên mình có spa tắm, sấy, cắt tỉa lông cho chó mèo.|địa chỉ phòng khám ở đâu vậy|RULE",
-            // "ok" sau câu trả lời
+            // Khách trả lời "ok" sau câu trả lời
             "Mình đã liệt kê các gói tiêm ở trên.|ok|AI"
     })
     void shortRepliesFollowConversationContext(String bot, String user, String expectedSource) {
@@ -420,7 +417,7 @@ class ChatServiceTest {
         assertThat(sentPrompt()).doesNotContain(PromptBuilder.hintLine(Intent.PRICE));
     }
 
-    /** Ghi lại cờ allowRemote mà ChatService truyền cho bộ phân loại. */
+    // Ghi lại cờ allowRemote truyền cho bộ phân loại
     private static final class RecordingClassifier implements IntentClassifier {
         final List<Boolean> allowRemote = new ArrayList<>();
 
@@ -446,7 +443,7 @@ class ChatServiceTest {
         service.reply(afterBot("Bên mình có tiêm phòng.", "tiêm phòng cho mèo giá bao nhiêu"), guest);
         service.reply(userSays("giá sao"), guest);
 
-        // B1 (tin ngắn ngay sau tin bot) → không gọi A2; tin dài hoặc tin đầu tiên → được phép.
+        // Tin ngắn sau tin bot không gọi A2, tin dài hoặc tin đầu tiên thì được phép
         assertThat(classifier.allowRemote).containsExactly(false, true, true);
     }
 
@@ -460,7 +457,7 @@ class ChatServiceTest {
         assertThat(sentPrompt()).contains(PromptBuilder.hintLine(Intent.PRICE));
     }
 
-    // ---------- B2: khách chê / sửa câu trả lời ----------
+    // Khách chê hoặc sửa câu trả lời
 
     @Test
     void correctionAddsApologyLineAndGoesToGemini() {
@@ -490,7 +487,7 @@ class ChatServiceTest {
 
     @Test
     void correctionNeverGetsCannedReply() {
-        // Bộ phân loại (tự tin sai) bảo CONTACT, nhưng khách đang chê câu trước → vẫn đi Gemini.
+        // Khách đang chê câu trước thì vẫn đi Gemini dù bộ phân loại đoán CONTACT
         service = buildService(20, message -> Intent.CONTACT);
         geminiReturns(text("ok"));
 
@@ -513,7 +510,7 @@ class ChatServiceTest {
 
     @Test
     void mlOffTopicGuessAboutClinicGoesToGemini() {
-        // ML (tự tin sai) bảo OFF_TOPIC, luật không xác nhận, câu lại nói về dịch vụ → Gemini trả lời.
+        // ML đoán lạc đề nhưng câu nói về dịch vụ thì để Gemini trả lời
         service = buildService(20, message -> Intent.OFF_TOPIC);
         geminiReturns(text("ok"));
 
@@ -584,9 +581,9 @@ class ChatServiceTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Bạn theo dõi thêm cho bé nhé.|không phải, chó nhà mình đang co giật",   // dài + sửa lại
-            "Bạn theo dõi thêm cho bé nhé.|sai rồi, nó khó thở",                        // ngắn + sửa lại
-            "Bạn theo dõi thêm cho bé nhé.|ngộ độc rồi"                                 // ngắn sau bot
+            "Bạn theo dõi thêm cho bé nhé.|không phải, chó nhà mình đang co giật", // tin dài và sửa lại
+            "Bạn theo dõi thêm cho bé nhé.|sai rồi, nó khó thở", // tin ngắn và sửa lại
+            "Bạn theo dõi thêm cho bé nhé.|ngộ độc rồi" // tin ngắn sau tin bot
     })
     void emergencyWinsOverContextGuardAndCorrection(String bot, String user) {
         service = buildService(20, realHybridClassifier());

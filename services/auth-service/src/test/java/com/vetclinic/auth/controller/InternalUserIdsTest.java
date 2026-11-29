@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** GET /internal/users/ids: notification-service lấy id cả nhóm vai trò để gửi thông báo. */
+// Test API nội bộ lấy id tài khoản theo vai trò
 @SpringBootTest(properties = {"eureka.client.enabled=false", "app.internal-api-key=test-internal-key"})
 @AutoConfigureMockMvc
 @Transactional

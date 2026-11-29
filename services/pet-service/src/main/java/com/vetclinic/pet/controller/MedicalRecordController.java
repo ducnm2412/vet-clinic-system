@@ -21,14 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-23 → CN-25. Bệnh án khoá theo lịch hẹn nên đường dẫn là {@code /medical-records/by-appointment/{id}};
- * hai nhánh không gắn với một lịch hẹn cụ thể ({@code /pending}, {@code /mine/outstanding}) đặt
- * riêng, khai trước mẫu {@code by-appointment} không cần thiết vì tiền tố đã khác nhau hẳn.
- *
- * Lịch sử khám của một con vật nằm ở {@link PetController} vì nó là dữ liệu của con vật, không phải
- * của một lượt khám.
- */
+// API bệnh án theo lịch hẹn: lập, sửa, giao thuốc và các hàng đợi liên quan
 @RestController
 @RequestMapping("/medical-records")
 @RequiredArgsConstructor
@@ -36,14 +29,13 @@ public class MedicalRecordController {
 
     private final MedicalRecordService medicalRecordService;
 
-    /** PUT cho cả tạo và sửa: mỗi lịch hẹn chỉ có một bệnh án. */
+    // Tạo mới hoặc cập nhật bệnh án của một lịch hẹn, mỗi lịch chỉ có một bệnh án
     @PutMapping("/by-appointment/{appointmentId}")
     @PreAuthorize("hasRole('DOCTOR')")
     public MedicalRecordResponse createOrUpdate(@PathVariable UUID appointmentId,
                                                @Valid @RequestBody MedicalRecordRequest request,
                                                @RequestHeader("Authorization") String bearerToken) {
-        // Token của bác sĩ được chuyển tiếp sang booking-service để hỏi lịch hẹn — không tự ký
-        // token nội bộ, service kia kiểm quyền như với người thật (VD-24).
+        // Chuyển tiếp token của bác sĩ sang booking-service để kiểm tra lịch hẹn
         return medicalRecordService.createOrUpdate(appointmentId, request, bearerToken);
     }
 
@@ -56,24 +48,21 @@ public class MedicalRecordController {
         return medicalRecordService.getByAppointment(appointmentId, me.userId(), privileged);
     }
 
-    /** Quầy giao thuốc sau khi khách đã trả tiền. Còn PENDING thì trả 409. */
+    // Quầy giao thuốc sau khi khách đã thanh toán, đơn chưa trả tiền thì báo 409
     @PutMapping("/by-appointment/{appointmentId}/receive")
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public MedicalRecordResponse receive(@PathVariable UUID appointmentId) {
         return medicalRecordService.receive(appointmentId);
     }
 
-    /** Hàng đợi của quầy: mọi đơn đã thanh toán, chờ giao — gộp chung mọi bác sĩ. */
+    // Hàng đợi đơn đã thanh toán đang chờ quầy giao thuốc
     @GetMapping("/pending")
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public List<MedicalRecordResponse> paidQueue() {
         return medicalRecordService.listPaidQueue();
     }
 
-    /**
-     * "Bệnh án còn treo" của chính bác sĩ đang đăng nhập — khác hẳn {@code /pending} ở trên, vốn là
-     * hàng đợi đã thanh toán dùng chung của quầy.
-     */
+    // Danh sách bệnh án còn treo của bác sĩ đang đăng nhập
     @GetMapping("/mine/outstanding")
     @PreAuthorize("hasRole('DOCTOR')")
     public List<MedicalRecordResponse> myOutstanding(@AuthenticationPrincipal AuthenticatedUser me) {

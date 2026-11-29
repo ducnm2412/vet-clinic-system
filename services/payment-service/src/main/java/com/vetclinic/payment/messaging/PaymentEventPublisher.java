@@ -18,9 +18,7 @@ public class PaymentEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    // AFTER_COMMIT: chỉ publish khi transaction confirmCash() đã commit thành công (giống
-    // UserEventPublisher/PrescriptionEventPublisher) — tránh báo pet-service là đã thanh
-    // toán trong khi DB thực ra rollback.
+    // Chỉ gửi sự kiện thanh toán xong sau khi transaction đã commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPaymentCompleted(PaymentCompletedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.PAYMENT_EVENTS_EXCHANGE, ROUTING_KEY_PAYMENT_COMPLETED, event);
@@ -28,14 +26,14 @@ public class PaymentEventPublisher {
                 event.paymentId(), event.medicalRecordId());
     }
 
-    // AFTER_COMMIT vì cùng lý do: chỉ báo order-service dựng hoá đơn chờ khi số tiền đã thật sự được lưu.
+    // Chỉ gửi sự kiện chốt số tiền sau khi transaction đã commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAmountSet(PaymentAmountSetEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.PAYMENT_EVENTS_EXCHANGE, ROUTING_KEY_AMOUNT_SET, event);
         log.info("Published payment.amount-set event for paymentId={}, amount={}", event.paymentId(), event.amount());
     }
 
-    // AFTER_COMMIT: chỉ báo product-service trừ kho thuốc khi phiếu thu đã thật sự chốt đã thu.
+    // Chỉ báo trừ kho thuốc sau khi phiếu thu đã commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPrescriptionDispensed(PrescriptionDispensedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.PAYMENT_EVENTS_EXCHANGE, ROUTING_KEY_DISPENSED, event);

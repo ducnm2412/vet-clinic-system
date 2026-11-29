@@ -26,10 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * VD-21: danh mục dịch vụ. Ai cũng đọc được danh sách (trang chủ cần), nhưng chỉ ADMIN sửa, và
- * dịch vụ đã ngừng thì khách không thấy.
- */
+// Danh mục dịch vụ: ai cũng đọc được, chỉ ADMIN sửa, khách không thấy dịch vụ đã ngừng
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.rabbitmq.listener.simple.auto-startup=false"
@@ -46,7 +43,7 @@ class ClinicServiceControllerTest {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    // Mã chưa có trong danh mục seed.
+    // Mã dịch vụ chưa có trong dữ liệu seed
     private static final String NEW_SLUG = "dich-vu-moi-cua-test";
 
     private String bearer(String role) {
@@ -59,15 +56,14 @@ class ClinicServiceControllerTest {
                 """.formatted(slug, name);
     }
 
-    // Danh mục dịch vụ được seed sẵn bằng migration và sẽ còn đổi theo phòng khám, nên test không
-    // cố định số lượng: chỉ kiểm tra những dịch vụ chắc chắn có và dịch vụ chắc chắn đã ẩn.
+    // Chỉ kiểm tra dịch vụ chắc chắn có và chắc chắn đã ẩn, không cố định số lượng
     @Test
     void anyoneCanReadTheServiceList() throws Exception {
-        // Trang chủ đọc khi khách chưa đăng nhập.
+        // Đọc được khi chưa đăng nhập
         mockMvc.perform(get("/booking/services"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].slug", hasItems("kham-tong-quat", "tiem-phong", "phau-thuat")))
-                // Dịch vụ đã ngừng cung cấp thì khách không thấy.
+                // Dịch vụ đã ngừng thì khách không thấy
                 .andExpect(jsonPath("$[*].slug", not(hasItem("cham-soc-lam-dep"))));
     }
 
@@ -82,7 +78,7 @@ class ClinicServiceControllerTest {
 
     @Test
     void adminAddsAServiceThenStopsOfferingIt() throws Exception {
-        // Đếm trước khi thêm: số dịch vụ có sẵn do migration seed quyết định, không phải test này.
+        // Đếm số dịch vụ trước khi thêm
         int visibleBefore = count(get("/booking/services"));
         int allBefore = count(get("/booking/services").header("Authorization", bearer("ADMIN")));
 
@@ -94,7 +90,7 @@ class ClinicServiceControllerTest {
                 .andReturn();
         String id = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
 
-        // Trùng mã dịch vụ thì báo rõ, không tạo bản thứ hai.
+        // Trùng mã dịch vụ thì báo lỗi
         mockMvc.perform(post("/booking/services").header("Authorization", bearer("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content(body(NEW_SLUG, "Dich vu moi 2")))
                 .andExpect(status().isConflict());
@@ -103,7 +99,7 @@ class ClinicServiceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
-        // Ngừng cung cấp: khách không thấy nữa, nhưng phòng khám vẫn quản lý được.
+        // Ngừng dịch vụ: khách không thấy, admin vẫn thấy
         org.assertj.core.api.Assertions.assertThat(count(get("/booking/services"))).isEqualTo(visibleBefore);
         org.assertj.core.api.Assertions
                 .assertThat(count(get("/booking/services").header("Authorization", bearer("ADMIN"))))

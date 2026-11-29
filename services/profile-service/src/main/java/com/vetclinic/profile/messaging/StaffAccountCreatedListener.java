@@ -6,10 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * VD-20: nhận họ tên bác sĩ từ auth-service. Tài khoản STAFF không cần tên ở trang công khai
- * nên bỏ qua — không tạo hồ sơ rỗng cho họ.
- */
+// Nhận họ tên bác sĩ từ auth-service, bỏ qua tài khoản STAFF
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -92,12 +92,12 @@ class StaffAssignerTest {
 
         when(orderRepository.assignmentLoad(any(Collection.class), any(Instant.class)))
                 .thenReturn(List.<Object[]>of(load(a, 1, now)));
-        assertThat(assigner.pick(java.time.LocalDate.now())).contains(b);   // b chưa được giao đơn nào hôm nay
+        assertThat(assigner.pick(java.time.LocalDate.now())).contains(b); // b chưa được giao đơn nào hôm nay
     }
 
     @Test
     void onlyStaffWhoHaveAShiftAreConsidered_notDoctorsNorStaffOffToday() {
-        // c không có ca, doctor có ca nhưng không phải nhân viên: chỉ còn a và b.
+        // Chỉ còn a và b là nhân viên có ca
         for (int i = 0; i < 6; i++) {
             Order order = onlineOrder();
             assigner.assign(order);
@@ -120,7 +120,7 @@ class StaffAssignerTest {
         when(staffClient.userIdsOnShift(anyString(), eq("key"))).thenThrow(new RuntimeException("staff-service down"));
         Order order = onlineOrder();
 
-        assigner.assign(order);   // không ném lỗi
+        assigner.assign(order); // Không ném lỗi
 
         assertThat(order.getAssignedStaffId()).isNull();
     }

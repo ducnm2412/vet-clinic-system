@@ -49,8 +49,7 @@ export default function AdminProductsPage() {
     queryFn: () => productApi.search({ page, size: 20, ...applied }),
   });
 
-  // VD-03: không xoá sản phẩm, chỉ ẩn khỏi cửa hàng — xoá sẽ mất luôn lịch sử kho và làm
-  // đơn hàng cũ trỏ vào khoảng không.
+  // Ẩn hoặc hiện sản phẩm thay cho xoá để giữ lịch sử kho và đơn hàng
   const toggleVisibility = useMutation({
     mutationFn: (p: Product) => (p.active ? productApi.hide(p.id) : productApi.unhide(p.id)),
     onSuccess: (saved) => {
@@ -141,8 +140,7 @@ export default function AdminProductsPage() {
         description="Thức ăn, thuốc và phụ kiện đang bán tại phòng khám."
         actions={
           <div className="flex flex-wrap gap-2">
-            {/* CN-27: danh mục là danh sách ngắn, ít khi sửa — để cạnh chỗ dùng nó, không cần
-                một mục riêng trong thanh điều hướng. */}
+            {/* Quản lý danh mục sản phẩm ngay trên trang này */}
             <Button variant="secondary" onClick={() => setCategoriesOpen(true)}>
               <Tags aria-hidden className="size-4" />
               Danh mục

@@ -20,7 +20,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     boolean existsByUserIdAndType(UUID userId, String type);
 
-    /** Lọc theo cả userId để không ai đánh dấu hoặc đọc thông báo của người khác. */
+    // Lọc theo cả userId để không ai đụng tới thông báo của người khác
     Optional<Notification> findByIdAndUserId(UUID id, UUID userId);
 
     @Modifying

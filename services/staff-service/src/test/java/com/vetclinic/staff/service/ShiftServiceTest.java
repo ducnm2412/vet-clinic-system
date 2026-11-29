@@ -18,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** CN-39, CN-41. Chạy trên staff_db_test (VD-12), rollback sau mỗi test. */
+// Test xếp ca, rollback sau mỗi test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents

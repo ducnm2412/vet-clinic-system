@@ -4,7 +4,7 @@ import org.springframework.data.domain.Page;
 
 import java.util.List;
 
-/** Bọc Page của Spring lại để response không lộ cấu trúc nội bộ của Spring Data. */
+// Bọc Page của Spring để không lộ cấu trúc nội bộ
 public record PageResponse<T>(
         List<T> content,
         int page,

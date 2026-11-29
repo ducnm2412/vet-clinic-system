@@ -20,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** CN-38, CN-40. Chạy trên staff_db_test (VD-12), rollback sau mỗi test. */
+// Test chấm công, rollback sau mỗi test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class AttendanceServiceTest {
@@ -36,7 +36,7 @@ class AttendanceServiceTest {
     void checkInThenCheckOutCountsWorkedTime() {
         attendanceService.checkIn(me, "Vào ca sáng");
 
-        // Lùi giờ vào ca 3 tiếng để có khoảng thời gian thật mà tính, không phải chờ.
+        // Lùi giờ vào ca 3 tiếng để có thời gian làm
         AttendanceRecord saved = attendanceRepository.findByUserIdAndDate(me, today).orElseThrow();
         saved.setCheckInAt(Instant.now().minus(3, ChronoUnit.HOURS));
         attendanceRepository.saveAndFlush(saved);
@@ -95,7 +95,7 @@ class AttendanceServiceTest {
     void timesheetSumsMinutesAndFlagsDaysWithoutCheckOut() {
         UUID other = UUID.randomUUID();
         LocalDate from = today.minusDays(3);
-        // Hai ngày đủ đôi vào–ra, một ngày quên ra ca.
+        // Hai ngày đủ vào ra, một ngày quên ra ca
         record(me, today.minusDays(3), 8, 12);
         record(me, today.minusDays(2), 13, 17);
         openRecord(me, today.minusDays(1));
@@ -110,7 +110,7 @@ class AttendanceServiceTest {
         assertThat(mine.totalMinutes()).isEqualTo(8 * 60);
         assertThat(mine.daysMissingCheckOut()).isEqualTo(1);
         assertThat(mine.shiftsAssigned()).isEqualTo(1);
-        // Người làm nhiều giờ hơn đứng trước.
+        // Người làm nhiều giờ hơn đứng trước
         assertThat(sheet.rows().get(0).userId()).isEqualTo(me);
         assertThat(sheet.rows()).anySatisfy(row -> assertThat(row.userId()).isEqualTo(other));
     }
@@ -132,7 +132,7 @@ class AttendanceServiceTest {
                 .isInstanceOf(StaffExceptions.InvalidRequestException.class);
     }
 
-    // ---------- đi muộn / về sớm ----------
+    // Test đi muộn và về sớm
 
     @Test
     void lateBeyondGraceReportsTheFullMinutes() {
@@ -155,7 +155,7 @@ class AttendanceServiceTest {
         punch(me, date, LocalTime.of(8, 10), LocalTime.of(11, 50));
         punch(other, date, LocalTime.of(8, 11), LocalTime.of(11, 49));
 
-        // Đúng 10 phút (cả vào lẫn ra) vẫn đúng giờ; thêm 1 phút thì ghi toàn bộ độ lệch.
+        // Lệch đúng 10 phút vẫn tính đúng giờ
         assertThat(only(me, date).lateMinutes()).isZero();
         assertThat(only(me, date).earlyLeaveMinutes()).isZero();
         assertThat(only(other, date).lateMinutes()).isEqualTo(11);
@@ -190,7 +190,7 @@ class AttendanceServiceTest {
 
         Attendance.Record r = only(me, date);
 
-        // Ca được báo là từ đầu ca đầu đến cuối ca cuối, và không có gì để ghi muộn/sớm.
+        // Ca gộp từ đầu ca sáng đến cuối ca chiều, không ghi muộn sớm
         assertThat(r.shiftStart()).isEqualTo(LocalTime.of(8, 0));
         assertThat(r.shiftEnd()).isEqualTo(LocalTime.of(17, 0));
         assertThat(r.lateMinutes()).isZero();
@@ -219,7 +219,7 @@ class AttendanceServiceTest {
         assertThat(only(me, date).earlyLeaveMinutes()).isZero();
     }
 
-    // ---------- vắng mặt ----------
+    // Test vắng mặt
 
     @Test
     void absenceIsAPastShiftWithNoAttendanceRecord() {
@@ -227,7 +227,7 @@ class AttendanceServiceTest {
         shift(me, today.minusDays(2), 8, 12);          // vắng
         shift(me, today.minusDays(1), 8, 12);          // có đi làm
         punch(me, today.minusDays(1), LocalTime.of(8, 0), LocalTime.of(12, 0));
-        shift(me, today, 8, 12);                       // hôm nay: chưa khép sổ
+        shift(me, today, 8, 12);                       // hôm nay chưa tính
         shift(me, today.plusDays(1), 8, 12);           // tương lai
         shift(other, today.minusDays(3), 13, 17);      // người khác cũng vắng
 
@@ -264,7 +264,7 @@ class AttendanceServiceTest {
         shift(me, today.minusDays(3), 8, 12);
         punch(me, today.minusDays(3), LocalTime.of(8, 0), LocalTime.of(11, 0));    // về sớm
         shift(me, today.minusDays(2), 8, 12);
-        punch(me, today.minusDays(2), LocalTime.of(8, 30), LocalTime.of(11, 0));   // cả hai, vẫn là hai ngày riêng
+        punch(me, today.minusDays(2), LocalTime.of(8, 30), LocalTime.of(11, 0));   // cả muộn và về sớm
         shift(me, today.minusDays(1), 8, 12);                                      // vắng
 
         Attendance.TimesheetRow row = attendanceService.timesheet(today.minusDays(5), today, me).rows().get(0);
@@ -286,7 +286,7 @@ class AttendanceServiceTest {
         return attendanceService.search(date, date, userId).stream().findFirst().orElseThrow();
     }
 
-    // ---- Tự đóng ca quên ra ca ----
+    // Test tự đóng ca khi quên ra ca
 
     @Test
     void autoCloseFillsCheckOutWithShiftEndAndFlagsTheRecord() {
@@ -322,7 +322,7 @@ class AttendanceServiceTest {
     void autoCloseNeverGoesBackBeforeTheCheckIn() {
         LocalDate day = today.minusDays(1);
         shift(me, day, 8, 12);
-        // Vào ca lúc 14h, sau giờ hết ca: không được điền giờ ra sớm hơn giờ vào.
+        // Vào ca sau giờ hết ca thì giờ ra không được sớm hơn giờ vào
         attendanceRepository.saveAndFlush(AttendanceRecord.builder().userId(me).date(day)
                 .checkInAt(day.atTime(14, 0).atZone(AttendanceService.CLINIC_ZONE).toInstant()).build());
         AttendanceRecord open = attendanceRepository.findByUserIdAndDate(me, day).orElseThrow();

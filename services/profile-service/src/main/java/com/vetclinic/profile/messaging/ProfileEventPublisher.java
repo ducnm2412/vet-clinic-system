@@ -16,7 +16,7 @@ public class ProfileEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    // AFTER_COMMIT: hồ sơ lưu lỗi (rollback) thì không được gỡ thông báo nhắc.
+    // Chỉ gửi sự kiện sau khi lưu hồ sơ thành công
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onProfileUpdated(ProfileUpdatedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.USER_EVENTS_EXCHANGE, ROUTING_KEY_PROFILE_UPDATED, event);

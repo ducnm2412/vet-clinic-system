@@ -3,10 +3,7 @@
 import { PageHeader } from "@/components/layout/DashboardShell";
 import { UserTable } from "@/components/admin/UserTable";
 
-/**
- * Danh sách khách hàng = tài khoản vai trò CUSTOMER ở auth-service. Số điện thoại, địa chỉ và
- * thú cưng nằm ở profile-service, chưa có endpoint liệt kê nên chưa ghép vào đây.
- */
+// Trang danh sách khách hàng lấy từ tài khoản vai trò CUSTOMER
 export default function Page() {
   return (
     <>

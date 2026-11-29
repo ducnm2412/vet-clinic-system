@@ -33,10 +33,7 @@ class SlotServiceTest {
     @Autowired
     private DoctorShiftRepository doctorShiftRepository;
 
-    /**
-     * CN-39: từ 24/09 chỉ bác sĩ có ca trực mới được sinh khung giờ khám. Mỗi test tự xếp một ca
-     * phủ cả ngày để kiểm đúng thứ nó định kiểm.
-     */
+    // Xếp ca cả ngày cho bác sĩ để sinh được slot
     private void givenFullDayShift(UUID doctorId, LocalDate date) {
         doctorShiftRepository.saveAndFlush(DoctorShift.builder().doctorUserId(doctorId).date(date)
                 .startTime(LocalTime.of(0, 0)).endTime(LocalTime.of(23, 59)).build());
@@ -91,8 +88,7 @@ class SlotServiceTest {
 
         List<AvailableTimeResponse> availableTimes = slotService.getAvailableTimes(date);
 
-        // 2 bác sĩ x 16 giờ, chỉ 1 slot của doctorB lúc 8h bị BOOKED nên vẫn còn đủ 16 khung giờ,
-        // riêng khung 8h chỉ còn 1 bác sĩ (doctorA) thay vì 2.
+        // Vẫn đủ các khung giờ, riêng 8h chỉ còn một bác sĩ
         assertThat(availableTimes).hasSize(ClinicSchedule.SLOT_TIMES.size());
 
         AvailableTimeResponse nineAm = availableTimes.stream()

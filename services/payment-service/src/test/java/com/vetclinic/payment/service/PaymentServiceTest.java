@@ -27,10 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// @Transactional: mỗi test tự rollback, không cần dọn DB tay (giống MedicalRecordServiceTest).
-// Lưu ý: confirmCash() gọi applicationEventPublisher.publishEvent(...), nhưng vì transaction test
-// không bao giờ commit thật nên PaymentEventPublisher (AFTER_COMMIT) sẽ KHÔNG publish lên RabbitMQ
-// ở đây — hành vi publish thật được test riêng ở PaymentEventPublisherTest (không @Transactional).
+// Mỗi test tự rollback nên sự kiện không được gửi lên RabbitMQ
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -141,7 +138,7 @@ class PaymentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    // ---------- đọc một khoản (order-service dùng khi lập hoá đơn gộp) ----------
+    // Đọc một khoản thu
 
     @Test
     void get_returnsAmountStatusAndOwner() {
@@ -161,7 +158,7 @@ class PaymentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    // ---------- hoàn tất từ hoá đơn tại quầy ----------
+    // Hoàn tất từ hoá đơn tại quầy
 
     @Test
     void completeFromInvoice_completesWithTheMethodStaffCollected_andAnnouncesIt() {
@@ -173,7 +170,7 @@ class PaymentServiceTest {
         assertThat(reloaded.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(reloaded.getMethod()).isEqualTo(PaymentMethod.BANK_TRANSFER);
         assertThat(reloaded.getPaidAt()).isNotNull();
-        // pet-service nhận payment.completed này để chuyển bệnh án sang RECEIVED.
+        // Kiểm tra sự kiện thanh toán xong được phát
         assertThat(events.stream(PaymentCompletedEvent.class)).singleElement().satisfies(e -> {
             assertThat(e.paymentId()).isEqualTo(payment.getId());
             assertThat(e.medicalRecordId()).isEqualTo(payment.getMedicalRecordId());
@@ -195,7 +192,7 @@ class PaymentServiceTest {
 
         assertThat(events.stream(PrescriptionDispensedEvent.class)).singleElement().satisfies(e -> {
             assertThat(e.paymentId()).isEqualTo(payment.getId());
-            // Dòng chưa có số lượng không biết trừ bao nhiêu nên không đưa vào.
+            // Dòng chưa có số lượng không được đưa vào
             assertThat(e.lines()).containsExactly(new PrescriptionDispensedEvent.Line("Doxycycline", 16));
         });
     }
@@ -235,8 +232,7 @@ class PaymentServiceTest {
         assertThat(events.stream(PaymentCompletedEvent.class)).hasSize(1);
     }
 
-    // Mọi trường hợp dưới đây phải trả về bình thường: ném lỗi trong consumer RabbitMQ làm message bị
-    // giao lại vô hạn.
+    // Dữ liệu sai phải được bỏ qua mà không ném lỗi
     @Test
     void completeFromInvoice_badInput_isIgnoredWithoutThrowing() {
         Payment awaitingAmount = seedPayment(PaymentStatus.PENDING_AMOUNT, null);
@@ -254,7 +250,7 @@ class PaymentServiceTest {
         assertThat(events.stream(PaymentCompletedEvent.class)).isEmpty();
     }
 
-    // ---- setItems: chốt tiền theo từng dòng thuốc ----
+    // Chốt tiền theo từng dòng thuốc
 
     @Test
     void setItems_computesLineAmountsAndTotal_andMovesToPendingPayment() {
@@ -267,7 +263,7 @@ class PaymentServiceTest {
                 new SetItemsRequest.Line(b.getId(), new BigDecimal("3500.50"), 3)));
 
         assertThat(updated.status()).isEqualTo(PaymentStatus.PENDING_PAYMENT);
-        // 12000 x 10 + 3500,50 x 3 = 130501,50
+        // Tổng tiền các dòng thuốc
         assertThat(updated.amount()).isEqualByComparingTo("130501.50");
         assertThat(updated.items()).extracting("lineAmount", BigDecimal.class)
                 .usingElementComparator(BigDecimal::compareTo)
@@ -333,7 +329,7 @@ class PaymentServiceTest {
                 .isInstanceOf(InvalidPaymentStateException.class);
     }
 
-    // ---- tiền dịch vụ + tiền thuốc ----
+    // Tiền dịch vụ cộng tiền thuốc
 
     @Test
     void setItems_addsTheServiceFeeToTheDrugTotal() {
@@ -345,7 +341,7 @@ class PaymentServiceTest {
         PaymentResponse updated = setItems(payment.getId(), List.of(
                 new SetItemsRequest.Line(payment.getItems().get(0).getId(), new BigDecimal("2000"), 10)));
 
-        // 150000 (dịch vụ) + 2000 x 10 (thuốc)
+        // Tiền dịch vụ cộng tiền thuốc
         assertThat(updated.amount()).isEqualByComparingTo("170000");
         assertThat(updated.serviceAmount()).isEqualByComparingTo("150000");
         assertThat(updated.serviceName()).isEqualTo("Khám, tư vấn & điều trị bệnh");

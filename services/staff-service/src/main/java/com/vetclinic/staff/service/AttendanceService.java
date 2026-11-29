@@ -27,12 +27,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
-/**
- * CN-38, CN-40: chấm công và tổng hợp giờ công.
- *
- * "Hôm nay" luôn tính theo giờ Việt Nam, không theo giờ máy chủ (container chạy UTC): ca chiều
- * bắt đầu 13h Việt Nam là 6h UTC cùng ngày, nhưng ca tối 21h Việt Nam đã sang ngày hôm sau ở UTC.
- */
+// Chấm công và tổng hợp giờ công, ngày tính theo giờ Việt Nam
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -40,13 +35,10 @@ public class AttendanceService {
 
     public static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
-    /**
-     * Dung sai khi so giờ vào/ra với ca: lệch tới chừng này vẫn tính là đúng giờ, quá thì mới ghi
-     * muộn/sớm (kể cả số phút ghi ra là toàn bộ độ lệch, không trừ dung sai).
-     */
+    // Dung sai phút khi so giờ vào, ra với ca
     static final long GRACE_MINUTES = 10;
 
-    /** Giờ bắt đầu sớm nhất và giờ kết thúc muộn nhất của các ca một người trong một ngày. */
+    // Khoảng từ đầu ca sớm nhất đến cuối ca muộn nhất trong ngày
     private record ShiftSpan(LocalTime start, LocalTime end) {
     }
 
@@ -91,13 +83,7 @@ public class AttendanceService {
         return toRecord(record, spanOf(userId, today));
     }
 
-    /**
-     * Đóng một ngày công đã qua mà người đó quên ra ca. Giờ ra điền là giờ hết ca được xếp hôm đó; không có ca,
-     * hoặc vào ca sau giờ hết ca, thì điền đúng giờ vào (0 phút công) để không tự tính giờ không có thật.
-     * Bản ghi đánh dấu {@code autoClosed} để admin thấy đây không phải giờ ra thật.
-     *
-     * @return true nếu đã đóng; false nếu bản ghi không còn cần đóng (đã ra ca, hoặc là hôm nay)
-     */
+    // Tự đóng ngày công quên ra ca, giờ ra lấy theo giờ hết ca
     @Transactional
     public boolean autoClose(UUID recordId) {
         LocalDate today = LocalDate.now(CLINIC_ZONE);
@@ -127,7 +113,7 @@ public class AttendanceService {
         return s.length() <= 500 ? s : s.substring(0, 500);
     }
 
-    /** Bản ghi hôm nay, để giao diện biết nên hiện nút "Vào ca" hay "Ra ca". Chưa chấm thì null. */
+    // Bản ghi chấm công hôm nay, null nếu chưa chấm
     @Transactional(readOnly = true)
     public Attendance.Record today(UUID userId) {
         LocalDate today = LocalDate.now(CLINIC_ZONE);
@@ -141,7 +127,7 @@ public class AttendanceService {
         ShiftService.validateRange(from, to);
         List<AttendanceRecord> records = attendanceRepository.search(from, to, userId);
 
-        // Tra ca trực một lượt cho cả khoảng, tránh mỗi dòng một truy vấn.
+        // Lấy ca trực một lượt cho cả khoảng ngày
         Map<DayKey, ShiftSpan> spans = spansOf(shiftRepository.search(from, to, userId));
 
         return records.stream()
@@ -149,10 +135,7 @@ public class AttendanceService {
                 .toList();
     }
 
-    /**
-     * Các ngày có ca được xếp mà không có bản ghi chấm công. Chỉ tính ngày đã qua: hôm nay chưa
-     * khép sổ (người ta có thể còn chưa tới ca), nên chưa gọi là vắng.
-     */
+    // Liệt kê các ngày đã qua có ca mà không chấm công
     @Transactional(readOnly = true)
     public List<Attendance.Absence> absences(LocalDate from, LocalDate to, UUID userId) {
         ShiftService.validateRange(from, to);
@@ -176,7 +159,7 @@ public class AttendanceService {
                 .toList();
     }
 
-    /** CN-40, CN-48: bảng công của cả phòng khám trong một kỳ. */
+    // Bảng công của cả phòng khám trong một kỳ
     @Transactional(readOnly = true)
     public Attendance.Timesheet timesheet(LocalDate from, LocalDate to, UUID userId) {
         ShiftService.validateRange(from, to);
@@ -185,7 +168,7 @@ public class AttendanceService {
         List<Shift> shifts = shiftRepository.search(from, to, userId);
         Map<DayKey, ShiftSpan> spans = spansOf(shifts);
 
-        // [0] ngày công, [1] phút, [2] quên ra ca, [3] ca được xếp, [4] ngày muộn, [5] ngày về sớm, [6] ngày vắng
+        // Các chỉ số cộng dồn theo từng người
         Map<UUID, long[]> byUser = new TreeMap<>(Comparator.comparing(UUID::toString));
         for (AttendanceRecord record : records) {
             long[] row = byUser.computeIfAbsent(record.getUserId(), u -> new long[7]);
@@ -222,10 +205,7 @@ public class AttendanceService {
         return spansOf(shiftRepository.findByUserIdAndDate(userId, date)).get(new DayKey(userId, date));
     }
 
-    /**
-     * Gộp các ca của một người trong một ngày thành một khoảng: vào muộn so với ca đầu, ra sớm so
-     * với ca cuối. Ca sáng 8–12 và ca chiều 13–17 thành 8–17, nên nghỉ trưa không bị tính là về sớm.
-     */
+    // Gộp các ca của một người trong ngày thành một khoảng
     private static Map<DayKey, ShiftSpan> spansOf(Collection<Shift> shifts) {
         Map<DayKey, ShiftSpan> spans = new HashMap<>();
         for (Shift s : shifts) {
@@ -237,7 +217,7 @@ public class AttendanceService {
         return spans;
     }
 
-    /** Số phút vào muộn so với giờ bắt đầu ca; 0 nếu đúng giờ (trong dung sai), sớm, hoặc không có ca. */
+    // Tính số phút đi muộn so với giờ bắt đầu ca
     static long lateMinutes(AttendanceRecord record, ShiftSpan span) {
         if (span == null) {
             return 0;
@@ -247,7 +227,7 @@ public class AttendanceService {
         return late > GRACE_MINUTES ? late : 0;
     }
 
-    /** Số phút ra ca sớm so với giờ kết thúc ca; 0 nếu chưa ra ca, đúng giờ (trong dung sai), hoặc không có ca. */
+    // Tính số phút về sớm so với giờ kết thúc ca
     static long earlyLeaveMinutes(AttendanceRecord record, ShiftSpan span) {
         if (span == null || record.getCheckOutAt() == null) {
             return 0;

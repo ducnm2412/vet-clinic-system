@@ -19,10 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-27. Phân quyền khai trong SecurityConfig: GET công khai, còn lại chỉ ADMIN.
- * Không dùng prefix /admin vì gateway đã dành đường đó cho auth-service.
- */
+// API quản lý danh mục sản phẩm
 @RestController
 @RequestMapping("/categories")
 @RequiredArgsConstructor

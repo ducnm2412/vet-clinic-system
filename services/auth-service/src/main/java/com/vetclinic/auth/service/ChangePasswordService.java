@@ -17,14 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
-/**
- * Đổi mật khẩu khi đang đăng nhập (khác với quên mật khẩu: ở đây người dùng biết mật khẩu cũ).
- *
- * Phải nhập đúng mật khẩu hiện tại — chỉ cầm access token thì chưa đủ, vì máy đang đăng nhập có
- * thể bị người khác mượn. Đổi xong thì thu hồi refresh token của các thiết bị KHÁC, giữ lại phiên
- * của thiết bị đang đổi để người dùng không bị đá ra giữa chừng. (Access token đã cấp ở thiết bị
- * khác vẫn sống nốt tối đa 15 phút — JWT stateless không thu hồi được.)
- */
+// Đổi mật khẩu khi đang đăng nhập, bắt buộc nhập đúng mật khẩu hiện tại
+// Thu hồi phiên của các thiết bị khác, giữ phiên thiết bị đang dùng
 @Service
 @RequiredArgsConstructor
 public class ChangePasswordService {
@@ -41,7 +35,7 @@ public class ChangePasswordService {
             throw new AccountLockedException();
         }
 
-        // Đăng nhập bằng Google/Facebook thì chưa có mật khẩu để đối chiếu; cho họ đặt qua "Quên mật khẩu".
+        // Tài khoản Google hoặc Facebook chưa có mật khẩu, phải đặt qua quên mật khẩu
         if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
             throw new PasswordChangeException(null,
                     "Tài khoản này đăng nhập bằng Google/Facebook nên chưa có mật khẩu. "
@@ -56,7 +50,7 @@ public class ChangePasswordService {
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
 
-        // Không có cookie thì không biết đâu là thiết bị này: chuỗi rỗng không khớp hash nào nên thu hồi hết.
+        // Không có cookie thì thu hồi toàn bộ phiên
         String keepHash = currentRefreshToken == null ? "" : TokenHasher.hash(currentRefreshToken);
         refreshTokenRepository.revokeAllActiveForUserExcept(user.getId(), Instant.now(), keepHash);
 

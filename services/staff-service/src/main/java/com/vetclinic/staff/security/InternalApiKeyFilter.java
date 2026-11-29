@@ -17,13 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
 
-/**
- * Cho service khác (không có JWT của người dùng, ví dụ order-service chia đơn cho nhân viên lúc khách đặt hàng) gọi
- * các endpoint {@code /internal/**} bằng khoá dùng chung trong header {@code X-Internal-Key}.
- *
- * Gateway không định tuyến {@code /internal/**} ra ngoài, khoá là lớp bảo vệ thứ hai. Chưa cấu hình
- * khoá thì không ai vào được — không bao giờ coi khoá rỗng là hợp lệ.
- */
+// Cho service khác gọi /internal bằng khóa nội bộ trong header X-Internal-Key
 @Component
 public class InternalApiKeyFilter extends OncePerRequestFilter {
 

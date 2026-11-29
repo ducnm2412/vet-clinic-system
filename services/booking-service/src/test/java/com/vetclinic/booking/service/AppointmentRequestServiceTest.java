@@ -41,10 +41,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Đặt lịch theo yêu cầu. Mọi test chạy trong transaction và dùng ngày tính từ hôm nay (cửa sổ đặt
- * trước chỉ có {@link ClinicSchedule#REQUEST_HORIZON_DAYS} ngày nên không dùng ngày cố định được).
- */
+// Test đặt lịch theo yêu cầu, dùng ngày tính từ hôm nay
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class AppointmentRequestServiceTest {
@@ -88,7 +85,7 @@ class AppointmentRequestServiceTest {
         assertThat(r.status()).isEqualTo(AppointmentStatus.AWAITING_ASSIGNMENT);
         assertThat(r.slotId()).isNull();
         assertThat(r.doctorUserId()).isNull();
-        // Chưa có slot thì ngày/giờ trả về là giờ khách mong muốn, giờ kết thúc cộng 30 phút.
+        // Chưa có slot thì trả giờ khách mong muốn, kết thúc sau 30 phút
         assertThat(r.date()).isEqualTo(day);
         assertThat(r.startTime()).isEqualTo(NINE);
         assertThat(r.endTime()).isEqualTo(NINE.plusMinutes(30));
@@ -96,7 +93,7 @@ class AppointmentRequestServiceTest {
         assertThat(r.proposedDate()).isNull();
     }
 
-    // ---------- đặt tại quầy: đi chung đường với khách tự đặt ----------
+    // Đặt tại quầy
 
     @Test
     void walkIn_staffRequestWaitsForAdminToAssignADoctor_andKeepsTheCustomerEmail() {
@@ -118,7 +115,7 @@ class AppointmentRequestServiceTest {
     @Test
     void walkIn_petOfSomeoneElseIsRefused() {
         UUID petId = UUID.randomUUID();
-        // Nhân viên chọn nhầm khách: con vật này của người khác.
+        // Thú cưng thuộc về người khác
         when(petServiceClient.getPetById(any(), any())).thenReturn(petOf(UUID.randomUUID(), petId));
 
         assertThatThrownBy(() -> requestService.createWalkInRequest(UUID.randomUUID(), null, "Bearer staff",
@@ -133,7 +130,7 @@ class AppointmentRequestServiceTest {
         UUID petId = UUID.randomUUID();
         when(petServiceClient.getPetById(any(), any())).thenReturn(petOf(customer, petId));
 
-        // Ngày đã qua và giờ ngoài giờ làm việc bị chặn y như khách tự đặt.
+        // Ngày đã qua và giờ ngoài giờ làm việc bị chặn
         assertThatThrownBy(() -> requestService.createWalkInRequest(customer, null, "Bearer staff",
                 new AppointmentRequest(petId, LocalDate.now(ClinicSchedule.ZONE_ID).minusDays(1), NINE, null, null)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -146,7 +143,7 @@ class AppointmentRequestServiceTest {
 
     @Test
     void request_worksEvenWhenNoDoctorHasAShift() {
-        // Chính là lỗi gốc: chưa xếp ca nào thì khách vẫn gửi được yêu cầu.
+        // Chưa có ca nào thì khách vẫn gửi được yêu cầu
         assertThat(slotRepository.findAll().stream().filter(sl -> sl.getDate().equals(day))).isEmpty();
         AppointmentResponse r = requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE));
         assertThat(r.status()).isEqualTo(AppointmentStatus.AWAITING_ASSIGNMENT);
@@ -158,7 +155,7 @@ class AppointmentRequestServiceTest {
                 req(LocalTime.of(12, 0))))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-        // 9:15 không phải mốc nửa giờ.
+        // 9:15 không phải mốc nửa giờ
         assertThatThrownBy(() -> requestService.createRequest(UUID.randomUUID(), "Bearer t",
                 req(LocalTime.of(9, 15))))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -170,7 +167,7 @@ class AppointmentRequestServiceTest {
         LocalDate today = LocalDate.now(ClinicSchedule.ZONE_ID);
         assertBadRequest(today.minusDays(1), NINE);
         assertBadRequest(today.plusDays(ClinicSchedule.REQUEST_HORIZON_DAYS), NINE);
-        // Ngày cuối còn nhận là hôm nay + (horizon - 1).
+        // Ngày cuối còn nhận là hôm nay cộng horizon trừ một
         AppointmentResponse last = requestService.createRequest(UUID.randomUUID(), "Bearer t",
                 new AppointmentRequest(UUID.randomUUID(), today.plusDays(ClinicSchedule.REQUEST_HORIZON_DAYS - 1),
                         NINE, null, null));
@@ -183,9 +180,9 @@ class AppointmentRequestServiceTest {
         requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE));
         requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE));
 
-        // Chỗ thứ ba cùng giờ: hai bác sĩ đã có hai lịch.
+        // Hai bác sĩ đã có hai lịch nên chỗ thứ ba bị từ chối
         assertConflict(() -> requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE)));
-        // Giờ khác vẫn nhận.
+        // Giờ khác vẫn nhận
         assertThat(requestService.createRequest(UUID.randomUUID(), "Bearer t", req(LocalTime.of(9, 30))).status())
                 .isEqualTo(AppointmentStatus.AWAITING_ASSIGNMENT);
     }
@@ -196,7 +193,7 @@ class AppointmentRequestServiceTest {
         blockedDoctorRepository.saveAndFlush(new BlockedDoctor(two.get(0).userId(), Instant.now()));
 
         requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE));
-        // Một bác sĩ bị khoá → chỉ còn một chỗ.
+        // Một bác sĩ bị khoá nên chỉ còn một chỗ
         assertConflict(() -> requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE)));
     }
 
@@ -208,7 +205,7 @@ class AppointmentRequestServiceTest {
 
     @Test
     void slotBookedAppointment_occupiesCapacityToo() {
-        // Lịch đặt kiểu cũ (qua slot) cũng chiếm một chỗ của khung giờ đó.
+        // Lịch đặt qua slot cũng chiếm một chỗ
         AppointmentSlot slot = slotRepository.saveAndFlush(AppointmentSlot.builder()
                 .doctorUserId(UUID.randomUUID()).date(day).startTime(NINE).endTime(NINE.plusMinutes(30))
                 .status(SlotStatus.BOOKED).build());
@@ -238,7 +235,7 @@ class AppointmentRequestServiceTest {
         }
         assertConflict(() -> requestService.createRequest(customer, "Bearer t", req(LocalTime.of(14, 0))));
 
-        // Người khác không bị ảnh hưởng.
+        // Khách khác không bị ảnh hưởng
         assertThat(requestService.createRequest(UUID.randomUUID(), "Bearer t", req(LocalTime.of(14, 0))).status())
                 .isEqualTo(AppointmentStatus.AWAITING_ASSIGNMENT);
     }
@@ -249,7 +246,7 @@ class AppointmentRequestServiceTest {
         AppointmentResponse r = requestService.createRequest(customer, "Bearer t", req(NINE));
         assertConflict(() -> requestService.createRequest(UUID.randomUUID(), "Bearer t", req(NINE)));
 
-        // Huỷ lịch chưa có slot không được văng lỗi (không có slot để trả lại).
+        // Huỷ lịch chưa có slot không được lỗi
         AppointmentResponse cancelled = appointmentService.cancelAppointment(r.id(), customer, false);
         assertThat(cancelled.status()).isEqualTo(AppointmentStatus.CANCELLED);
 
@@ -306,12 +303,12 @@ class AppointmentRequestServiceTest {
         UUID customer = UUID.randomUUID();
         requestService.createRequest(customer, "Bearer t", req(NINE));
 
-        // Admin/lễ tân lọc theo ngày thấy lịch chờ xếp…
+        // Admin lọc theo ngày thấy lịch chờ xếp
         assertThat(appointmentService.search(day, AppointmentStatus.AWAITING_ASSIGNMENT, null))
                 .extracting(AppointmentResponse::customerUserId).contains(customer);
-        // …còn bác sĩ xem lịch của mình thì không (chưa ai phụ trách).
+        // Bác sĩ thì không thấy lịch chưa ai phụ trách
         assertThat(appointmentService.search(day, null, UUID.randomUUID())).isEmpty();
-        // Các lịch của khách này đều có mặt ở danh sách của khách.
+        // Lịch có trong danh sách của khách
         assertThat(appointmentService.listMyAppointments(customer)).hasSize(1);
     }
 
@@ -368,7 +365,7 @@ class AppointmentRequestServiceTest {
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
-    // ---- helpers ----
+    // Hàm hỗ trợ
 
     private AppointmentRequest req(LocalTime time) {
         return new AppointmentRequest(UUID.randomUUID(), day, time, null, null);

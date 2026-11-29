@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Cùng khuôn lỗi {timestamp, status, message, fieldErrors} với các service khác. */
+// Trả lỗi theo cùng khuôn với các service khác
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

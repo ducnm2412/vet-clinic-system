@@ -31,10 +31,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-/**
- * E1: chat-service chỉ ĐỌC dữ liệu, và tham số / dữ liệu do mô hình hay service khác đưa vào không được dùng để
- * gọi công cụ lạ, chèn tham số truy vấn, hay biến thành liên kết bẩn.
- */
+// Kiểm tra công cụ chỉ đọc dữ liệu và không bị lợi dụng để gọi lạ hay tạo liên kết bẩn
 class ToolExecutorSecurityTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -57,7 +54,7 @@ class ToolExecutorSecurityTest {
 
     @Test
     void everyDeclaredToolOnlySendsGetRequests() throws Exception {
-        // Mỗi công cụ khai báo cho Gemini đều được chạy ở đây; request nào không phải GET sẽ làm test đỏ.
+        // Chạy mọi công cụ, request nào không phải GET sẽ làm test thất bại
         server.expect(requestTo("http://booking-service/booking/services")).andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
         server.expect(requestTo("http://booking-service/booking/clinic-hours?date=2026-11-25"))

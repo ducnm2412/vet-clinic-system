@@ -22,17 +22,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Đặt lịch theo yêu cầu: khách chỉ nói giờ mong muốn, chưa có bác sĩ và chưa giữ slot nào. Admin
- * xếp bác sĩ sau (bước tiếp theo).
- *
- * Vì không có slot để khoá, "còn chỗ hay không" phải tự tính: mỗi bác sĩ khám một ca một lúc, nên
- * một khung giờ nhận tối đa bằng số bác sĩ đang làm việc. Lịch tới trước đó (đã xếp hoặc đang chờ)
- * đều chiếm một chỗ. Nhận nhiều hơn thì admin chắc chắn không xếp hết được.
- *
- * Lịch trực (doctor_shifts) không ảnh hưởng chuyện này: nó chỉ giúp admin biết ai có ca, không
- * chặn khách gửi yêu cầu.
- */
+// Đặt lịch theo yêu cầu, giới hạn số yêu cầu mỗi khung giờ bằng số bác sĩ đang làm việc
 @Service
 @RequiredArgsConstructor
 public class AppointmentRequestService {
@@ -52,7 +42,7 @@ public class AppointmentRequestService {
         return createRequest(customerUserId, null, bearerToken, request);
     }
 
-    /** `customerEmail` lấy từ JWT của khách; có thì mới báo được khách qua email khi admin xếp lịch. */
+    // Khách gửi yêu cầu đặt lịch, email lấy từ JWT
     @Transactional
     public AppointmentResponse createRequest(UUID customerUserId, String customerEmail, String bearerToken,
                                              AppointmentRequest request) {
@@ -60,15 +50,7 @@ public class AppointmentRequestService {
         return submit(customerUserId, customerEmail, request, requireOwnsPet(request.petId(), bearerToken));
     }
 
-    /**
-     * CN-19: lễ tân gửi yêu cầu đặt lịch hộ khách đang đứng ở quầy. Đi chung đường với khách tự đặt
-     * (chờ admin xếp bác sĩ, báo admin và nhân viên có ca), chỉ khác cách kiểm quyền sở hữu: nhân
-     * viên không phải chủ con vật nên không hỏi được {@code /pets/me}; tra hồ sơ rồi đối chiếu chủ
-     * nuôi với khách nhân viên đã chọn — vẫn không cho gắn nhầm con vật của người khác.
-     *
-     * `customerEmail` là email của khách (nhân viên chọn khách ở bước một) để sau này báo khách
-     * khi admin xếp lịch; không có thì chỉ không gửi được email, yêu cầu vẫn nhận.
-     */
+    // Lễ tân gửi yêu cầu hộ khách, kiểm tra thú cưng đúng là của khách đó
     @Transactional
     public AppointmentResponse createWalkInRequest(UUID customerUserId, String customerEmail, String bearerToken,
                                                    AppointmentRequest request) {
@@ -86,15 +68,14 @@ public class AppointmentRequestService {
         return submit(customerUserId, customerEmail, request, pet);
     }
 
-    /** Phần chung của hai đường gửi yêu cầu — giờ hợp lệ và quyền sở hữu con vật đã kiểm xong trước khi vào đây. */
+    // Phần chung của hai đường gửi yêu cầu
     private AppointmentResponse submit(UUID customerUserId, String customerEmail, AppointmentRequest request,
                                        PetResponse pet) {
         LocalDate date = request.date();
         LocalTime time = request.startTime();
         var service = clinicServiceCatalog.requireBookable(request.serviceId());
 
-        // Khoá theo khách (giới hạn số yêu cầu đang mở) rồi theo khung giờ (sức chứa). Mọi lời gọi
-        // đều khoá theo đúng thứ tự này nên không bao giờ chờ vòng tròn nhau.
+        // Khoá theo khách rồi theo khung giờ, luôn cùng thứ tự để tránh deadlock
         appointmentRepository.advisoryLock(lockKey(customerUserId));
         appointmentRepository.advisoryLock(lockKey(date, time));
 
@@ -134,10 +115,7 @@ public class AppointmentRequestService {
         return appointmentService.toResponse(appointment);
     }
 
-    /**
-     * Các mốc giờ khách chọn được trong ngày, kèm số chỗ còn lại. Ngoài khoảng đặt được (quá khứ
-     * hoặc quá xa) trả danh sách rỗng chứ không báo lỗi — màn hình chỉ cần hiện "chưa nhận".
-     */
+    // Các mốc giờ trong ngày kèm số chỗ còn lại, ngoài khoảng đặt được thì trả rỗng
     @Transactional(readOnly = true)
     public List<ClinicHourResponse> clinicHours(LocalDate date) {
         LocalDate today = LocalDate.now(ClinicSchedule.ZONE_ID);
@@ -155,7 +133,7 @@ public class AppointmentRequestService {
         }).toList();
     }
 
-    /** Chặn giờ lạ, ngày đã qua, ngày quá xa — kể cả khi client gọi thẳng API bỏ qua màn hình. */
+    // Chặn giờ không hợp lệ, ngày đã qua và ngày quá xa
     void requireBookableTime(LocalDate date, LocalTime time) {
         if (!ClinicSchedule.SLOT_TIMES.contains(time)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giờ khám không nằm trong giờ làm việc");
@@ -181,7 +159,7 @@ public class AppointmentRequestService {
         }
     }
 
-    /** Khoá theo khung giờ — dùng chung với việc xếp bác sĩ, vì hai bên cùng đổi "số chỗ đã chiếm". */
+    // Khoá số theo khung giờ, dùng chung với việc xếp bác sĩ
     static long lockKey(LocalDate date, LocalTime time) {
         return date.toEpochDay() * 100_000L + time.toSecondOfDay();
     }

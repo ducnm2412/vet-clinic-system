@@ -69,7 +69,7 @@ class AppointmentNotificationEventListenerTest {
         AppointmentNotificationEvent event = event("SOMETHING_NEW", UUID.randomUUID(), "khach@example.com");
         when(emailService.sendAppointmentNotification(event)).thenReturn(false);
 
-        // Không ném: ném sẽ khiến RabbitMQ thử lại ba lần cho một loại thư không bao giờ gửi được.
+        // Không được ném lỗi để RabbitMQ khỏi thử lại vô ích
         listener.onAppointmentNotification(event);
 
         verify(notificationService, never()).create(any(), any(), any(), any(), any());

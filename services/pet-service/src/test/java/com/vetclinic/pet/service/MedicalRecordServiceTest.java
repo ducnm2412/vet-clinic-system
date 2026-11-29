@@ -39,12 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * CN-23 → CN-25 sau khi bệnh án chuyển sang pet-service (VD-10 chặng 2).
- *
- * booking-service được mock: ở đây kiểm cách pet-service xử lý câu trả lời của nó, không kiểm
- * chính booking-service.
- */
+// Kiểm tra nghiệp vụ bệnh án với booking-service được giả lập
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -70,7 +65,7 @@ class MedicalRecordServiceTest {
         pet = petService.create(owner, new PetRequest("Milo", "Chó", null, null, null, null, null, null));
     }
 
-    /** Lịch hẹn giả lập của con vật vừa tạo. */
+    // Tạo lịch hẹn giả lập cho thú cưng vừa tạo
     private UUID givenAppointment() {
         UUID appointmentId = UUID.randomUUID();
         when(bookingServiceClient.getAppointment(any(), any()))
@@ -102,7 +97,7 @@ class MedicalRecordServiceTest {
                 request("Viêm da", thuoc("Amoxicillin")), TOKEN);
 
         assertThat(saved.appointmentId()).isEqualTo(appointmentId);
-        // Ba trường này chép từ booking-service, không nhận từ client.
+        // Thú cưng, khách và bác sĩ phải lấy từ booking-service
         assertThat(saved.petId()).isEqualTo(pet.id());
         assertThat(saved.customerUserId()).isEqualTo(owner);
         assertThat(saved.doctorUserId()).isEqualTo(doctor);
@@ -112,7 +107,7 @@ class MedicalRecordServiceTest {
 
     @Test
     void firstSave_sendsCatalogPricePerMedication_andNullForUnknownOrUnpricedOnes() {
-        // Danh mục ở product-service: nó chỉ trả những thuốc có giá, khoá là đúng tên bác sĩ gõ.
+        // Giả lập product-service trả giá cho thuốc có trong danh mục
         when(productServiceClient.pricesByName(any(), any()))
                 .thenReturn(Map.of("thuốc có giá test", new BigDecimal("8000")));
         UUID appointmentId = givenAppointment();
@@ -207,10 +202,10 @@ class MedicalRecordServiceTest {
 
         assertThat(medicalRecordService.getByAppointment(appointmentId, owner, false).diagnosis())
                 .isEqualTo("Viêm da");
-        // Khách khác: không tìm thấy, không phải "không có quyền".
+        // Khách khác không xem được bệnh án, nhận lỗi không tìm thấy
         assertThatThrownBy(() -> medicalRecordService.getByAppointment(appointmentId, UUID.randomUUID(), false))
                 .isInstanceOf(ResourceNotFoundException.class);
-        // Người trong phòng khám xem được mọi bệnh án.
+        // Người trong phòng khám xem được mọi bệnh án
         assertThat(medicalRecordService.getByAppointment(appointmentId, UUID.randomUUID(), true)).isNotNull();
     }
 
@@ -219,7 +214,7 @@ class MedicalRecordServiceTest {
         UUID appointmentId = givenAppointment();
         MedicalRecordResponse saved = medicalRecordService.createOrUpdate(appointmentId, request("Viêm da"), TOKEN);
 
-        // Chưa trả tiền thì quầy không giao thuốc được.
+        // Chưa thanh toán thì không giao thuốc được
         assertThatThrownBy(() -> medicalRecordService.receive(appointmentId))
                 .isInstanceOf(PrescriptionNotPaidException.class);
 
@@ -227,7 +222,7 @@ class MedicalRecordServiceTest {
         assertThat(medicalRecordService.getByAppointment(appointmentId, owner, false).status())
                 .isEqualTo(PrescriptionStatus.RECEIVED);
 
-        // Gọi lại (message gửi lặp, hoặc quầy bấm hai lần) không đổi gì và không lỗi.
+        // Gọi lặp lại không đổi trạng thái và không báo lỗi
         medicalRecordService.markPaid(saved.id());
         assertThat(medicalRecordService.receive(appointmentId).status()).isEqualTo(PrescriptionStatus.RECEIVED);
     }
@@ -266,7 +261,7 @@ class MedicalRecordServiceTest {
 
         assertThat(medicalRecordService.historyOfPet(pet.id())).hasSize(1);
         assertThat(medicalRecordService.historyOfMyPet(owner, pet.id())).hasSize(1);
-        // Khách khác hỏi lịch sử con này: không tìm thấy con vật.
+        // Khách khác xem lịch sử khám thì báo không tìm thấy thú cưng
         assertThatThrownBy(() -> medicalRecordService.historyOfMyPet(UUID.randomUUID(), pet.id()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
@@ -279,7 +274,7 @@ class MedicalRecordServiceTest {
                 .isInstanceOf(PetHasMedicalRecordsException.class)
                 .hasMessageContaining("Milo");
 
-        // Xoá tài khoản cũng không kéo theo con vật đã có bệnh án.
+        // Xóa tài khoản không xóa thú cưng đã có bệnh án
         petService.deleteAllOf(owner);
         assertThat(petService.listMine(owner)).hasSize(1);
     }

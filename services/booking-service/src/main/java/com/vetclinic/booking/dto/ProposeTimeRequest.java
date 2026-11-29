@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** Admin đề xuất giờ khác cho một lịch không xếp được đúng giờ khách chọn. */
+// Admin đề xuất giờ khác khi không xếp được đúng giờ khách chọn
 public record ProposeTimeRequest(
         @NotNull UUID doctorUserId,
         @NotNull LocalDate date,

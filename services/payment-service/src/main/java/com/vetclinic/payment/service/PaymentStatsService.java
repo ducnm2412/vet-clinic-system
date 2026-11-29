@@ -15,12 +15,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 
-/** CN-46: doanh thu dịch vụ khám theo ngày, chỉ ADMIN đọc được (qua reporting-service). */
+// Thống kê doanh thu khám theo ngày
 @Service
 @RequiredArgsConstructor
 public class PaymentStatsService {
 
-    /** Phải trùng múi giờ viết cứng trong câu SQL của PaymentRepository. */
+    // Múi giờ phòng khám, phải trùng với câu SQL trong repository
     static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final long MAX_DAYS = 731;
 
@@ -40,7 +40,7 @@ public class PaymentStatsService {
                         to.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant())
                 .stream()
                 .map(row -> new PaymentDailyStatsResponse(
-                        // Driver trả ngày là java.sql.Date hoặc LocalDate, số là Long hoặc BigInteger.
+                        // Chuyển kiểu ngày và số do driver trả về
                         row[0] instanceof java.sql.Date date ? date.toLocalDate() : (LocalDate) row[0],
                         ((Number) row[1]).longValue(),
                         row[2] instanceof BigDecimal money ? money : new BigDecimal(row[2].toString())))

@@ -1,11 +1,11 @@
-/** Thông báo trong app (cái chuông ở đầu trang) do notification-service lưu. */
+// Một thông báo trong ứng dụng
 export interface AppNotification {
   id: string;
-  /** Loại sự kiện gốc: REQUEST_RECEIVED, CONFIRMED, PROPOSAL, CANCELLED_BY_CLINIC... */
+  // Loại sự kiện gốc của thông báo
   type: string;
   title: string;
   message: string;
-  /** Đường dẫn tương đối trong web, vd /appointments/{id}; null nếu không có trang đích. */
+  // Đường dẫn trang đích, có thể null
   link: string | null;
   read: boolean;
   createdAt: string;
@@ -13,6 +13,6 @@ export interface AppNotification {
 
 export interface NotificationList {
   items: AppNotification[];
-  /** Tổng số chưa đọc, kể cả những thông báo cũ không nằm trong `items`. */
+  // Tổng số thông báo chưa đọc
   unreadCount: number;
 }

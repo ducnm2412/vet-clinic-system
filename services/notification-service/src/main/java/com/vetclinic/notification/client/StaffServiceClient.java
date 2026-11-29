@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import java.util.UUID;
 
-/** Hỏi staff-service ai có ca làm trong một ngày (yyyy-MM-dd). Gọi endpoint nội bộ bằng khoá dùng chung. */
+// Hỏi staff-service ai có ca làm trong một ngày qua endpoint nội bộ
 @FeignClient(name = "staff-service")
 public interface StaffServiceClient {
 

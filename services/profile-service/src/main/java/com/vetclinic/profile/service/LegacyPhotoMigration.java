@@ -18,11 +18,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-/**
- * Chuyển ảnh đại diện cũ trên đĩa lên Cloudinary, chạy lúc khởi động khi Cloudinary đã được cấu hình. Chỉ đụng hồ
- * sơ còn ảnh trên đĩa mà chưa có URL, nên chạy lại bao nhiêu lần cũng không làm gì thêm. Lỗi một ảnh chỉ ghi log
- * rồi để lần khởi động sau thử lại — không làm service hỏng.
- */
+// Chuyển ảnh cũ trên đĩa lên Cloudinary lúc khởi động, lỗi một ảnh chỉ ghi log
 @Slf4j
 @Component
 @RequiredArgsConstructor

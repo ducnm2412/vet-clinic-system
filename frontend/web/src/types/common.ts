@@ -1,4 +1,4 @@
-/** Kiểu phân trang chung của backend (product-service, order-service). */
+// Kiểu phân trang chung
 export interface PageResponse<T> {
   content: T[];
   page: number;
@@ -8,7 +8,7 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
-/** Thân lỗi chuẩn của GlobalExceptionHandler ở mọi service. */
+// Cấu trúc lỗi chung của backend
 export interface ApiErrorBody {
   timestamp: string;
   status: number;

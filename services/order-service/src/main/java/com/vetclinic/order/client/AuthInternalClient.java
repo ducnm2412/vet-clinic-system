@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Danh sách tài khoản theo vai trò, gọi bằng khoá nội bộ (không có JWT người dùng). */
+// Lấy danh sách tài khoản theo vai trò bằng khoá nội bộ
 @FeignClient(name = "auth-service", contextId = "authInternalClient")
 public interface AuthInternalClient {
 

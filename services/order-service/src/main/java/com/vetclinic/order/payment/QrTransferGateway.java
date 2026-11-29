@@ -9,14 +9,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * Cổng "chuyển khoản qua mã QR": khách được đưa tới trang hiện mã QR (số tiền, nội dung đã điền sẵn),
- * quét bằng app ngân hàng/ví rồi chuyển. Không có cổng bên thứ ba nào báo kết quả về, nên phòng khám
- * đối chiếu tiền vào tài khoản rồi nhân viên xác nhận (xem OnlinePaymentService#confirmTransferReceived).
- *
- * Vì không có bên nào ký kết quả, cổng này KHÔNG nhận kết quả qua đường callback công khai: nếu nhận,
- * ai cũng gọi được để "báo đã trả". Chỉ bật khi order.qr-gateway.enabled=true, không bật cùng cổng khác.
- */
+// Cổng chuyển khoản qua mã QR, nhân viên đối chiếu rồi xác nhận thủ công
+// Không nhận kết quả qua callback công khai vì không có chữ ký
 @Component
 @ConditionalOnProperty(name = "order.qr-gateway.enabled", havingValue = "true")
 public class QrTransferGateway implements OnlinePaymentGateway {

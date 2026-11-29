@@ -1,26 +1,17 @@
 import type { NextConfig } from "next";
 
-// Trình duyệt gọi thẳng gateway sẽ dính CORS, nên mọi request đi qua /api/* của chính
-// Next rồi được rewrite sang API Gateway — cùng origin với trang, không cần cấu hình CORS
-// ở backend. Trong Docker biến này là http://api-gateway:8080 (tên service, không phải
-// localhost, vì các container gọi nhau qua mạng nội bộ của Docker).
+// Địa chỉ API Gateway; trình duyệt gọi /api/* rồi Next chuyển tiếp sang đây để tránh lỗi CORS
 const gateway = process.env.API_GATEWAY_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
-  // Gói sẵn server tối giản kèm đúng dependency cần thiết, để image Docker không phải
-  // mang theo toàn bộ node_modules.
+  // Đóng gói server tối giản để image Docker nhẹ hơn
   output: "standalone",
 
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${gateway}/:path*` }];
   },
 
-  /*
-    Khách hàng từng dùng dashboard ở /customer/*; giờ họ có website riêng ở gốc.
-    Giữ lại đường chuyển hướng để link cũ ai đó đã lưu hoặc gửi cho nhau không chết.
-    Dùng 307 (tạm thời) chứ không phải 308: nếu sau này cấu trúc còn đổi nữa thì trình
-    duyệt không nhớ cứng đường cũ.
-  */
+  // Chuyển hướng tạm thời các đường dẫn cũ của khách hàng sang trang mới
   async redirects() {
     const moved: Array<[string, string]> = [
       ["/customer/shop", "/products"],
@@ -31,7 +22,7 @@ const nextConfig: NextConfig = {
       ["/customer/appointments/create", "/appointments/create"],
       ["/customer/appointments", "/user/appointments"],
       ["/customer", "/"],
-      // Khu vực khách hàng gom về /user/* (có sidebar chung). Trang đặt lịch vẫn ở /appointments/create.
+      // Các trang tài khoản khách hàng chuyển về khu /user
       ["/account/settings", "/user/settings"],
       ["/account", "/user"],
       ["/pets/:id", "/user/pets/:id"],

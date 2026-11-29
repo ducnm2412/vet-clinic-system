@@ -16,13 +16,7 @@ import java.util.UUID;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
-    /**
-     * VD-02: đọc kèm khoá dòng để hai thao tác sửa kho cùng lúc không ghi đè nhau — người thứ
-     * hai đợi người thứ nhất commit rồi mới đọc được số tồn mới. Cùng cách booking-service khoá
-     * khung giờ khám để chống đặt trùng.
-     *
-     * Mọi chỗ ĐỔI stockQuantity phải dùng hàm này, không dùng findById.
-     */
+    // Đọc sản phẩm kèm khoá dòng, dùng cho mọi thao tác đổi tồn kho
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id = :id")
     Optional<Product> findByIdForUpdate(@Param("id") UUID id);
@@ -33,15 +27,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     boolean existsByCategoryId(UUID categoryId);
 
-    /**
-     * CN-29: tìm kiếm có lọc. Mọi tham số đều tuỳ chọn — null nghĩa là bỏ qua tiêu chí đó,
-     * nhờ vậy chỉ cần một query thay vì dựng Specification động.
-     * Khách chưa đăng nhập chỉ thấy hàng đang bán (activeOnly=true).
-     *
-     * Riêng keyword nhận chuỗi rỗng thay vì null khi không lọc: bind null vào lower() làm
-     * PostgreSQL không suy được kiểu tham số và báo "function lower(bytea) does not exist".
-     * Chuỗi rỗng cho ra like '%%' nên vẫn khớp mọi bản ghi.
-     */
+    // Tìm kiếm sản phẩm có lọc, tham số null thì bỏ qua tiêu chí đó
     @Query("""
             select p from Product p
             where (:categoryId is null or p.category.id = :categoryId)
@@ -59,7 +45,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                          @Param("hiddenOnly") boolean hiddenOnly,
                          Pageable pageable);
 
-    /** CN-30: cảnh báo sắp hết hàng. */
+    // Danh sách sản phẩm sắp hết hàng
     @Query("select p from Product p where p.stockQuantity <= p.lowStockThreshold order by p.stockQuantity asc")
     List<Product> findLowStock();
 }

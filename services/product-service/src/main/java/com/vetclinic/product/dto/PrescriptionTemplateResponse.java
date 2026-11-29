@@ -7,11 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Chi tiết một mẫu, kèm tên/đơn vị/lưu ý của từng thuốc lấy từ danh mục để frontend chép thẳng vào
- * form bệnh án. {@code medicationActive=false} nghĩa là thuốc đã bị ẩn khỏi danh mục sau khi mẫu
- * được tạo — giao diện nên báo cho bác sĩ.
- */
+// Chi tiết một đơn mẫu kèm thông tin từng thuốc
 public record PrescriptionTemplateResponse(
         UUID id,
         String name,

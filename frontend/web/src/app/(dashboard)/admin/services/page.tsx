@@ -21,13 +21,7 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * VD-21: danh mục dịch vụ của phòng khám. Trước đây bốn dịch vụ là nội dung tĩnh trong code,
- * muốn thêm một dịch vụ phải sửa frontend rồi build lại.
- *
- * Không có nút xoá: lịch hẹn cũ vẫn trỏ tới dịch vụ này — ngừng cung cấp thì ẩn đi, giống sản
- * phẩm (VD-03) và tài khoản (CN-08).
- */
+// Trang quản lý danh mục dịch vụ, chỉ ẩn chứ không xoá
 export default function AdminServicesPage() {
   const qc = useQueryClient();
   const toast = useToast();

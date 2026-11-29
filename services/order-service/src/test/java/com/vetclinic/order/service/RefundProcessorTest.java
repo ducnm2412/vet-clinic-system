@@ -26,10 +26,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Hoàn tiền tự động: RefundProcessor + RefundService thật, repository và cổng giả. Mọi nhánh không hoàn được
- * phải dẫn tới trạng thái để quản trị viên hoàn tay (MANUAL_REQUIRED / FAILED), không được kẹt ở PENDING mãi.
- */
+// Kiểm tra hoàn tiền tự động, mọi nhánh lỗi phải dẫn tới hoàn tay
 class RefundProcessorTest {
 
     private final OrderRepository orderRepository = mock(OrderRepository.class);

@@ -22,11 +22,7 @@ import java.time.format.DateTimeParseException;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * Chạy công cụ Gemini yêu cầu. Chỉ có 4 công cụ chỉ đọc; tham số do mô hình sinh ra luôn được kiểm
- * tra lại ở đây, vì mô hình có thể bị dụ (prompt injection) gửi tham số bậy. Không bao giờ ném lỗi:
- * lỗi trả về thành {"error": "..."} để Gemini giải thích lại cho khách.
- */
+// Chạy công cụ Gemini yêu cầu, kiểm tra lại tham số và trả lỗi dạng JSON thay vì ném lỗi
 @Component
 public class ToolExecutor {
 
@@ -37,10 +33,7 @@ public class ToolExecutor {
     private static final int MAX_SERVICES = 20;
     private static final int MAX_PRODUCTS = 8;
     private static final int MAX_CATEGORIES = 30;
-    /**
-     * slug / id dùng để ghép liên kết nội bộ. Dữ liệu từ service khác là không tin cậy: slug kiểu
-     * "../../x" hay "x)[bấm](https://..." không được biến thành liên kết mà bot chép lại cho khách.
-     */
+    // Mẫu slug và id an toàn để ghép liên kết nội bộ
     static final Pattern SAFE_PATH_SEGMENT = Pattern.compile("[A-Za-z0-9-]{1,100}");
 
     private final RestClient client;
@@ -77,7 +70,7 @@ public class ToolExecutor {
         }
     }
 
-    // ---------- list_clinic_services ----------
+    // Công cụ liệt kê dịch vụ phòng khám
 
     private ObjectNode listClinicServices() {
         JsonNode body = client.get().uri("http://booking-service/booking/services")
@@ -106,10 +99,10 @@ public class ToolExecutor {
         return result;
     }
 
-    // ---------- get_clinic_hours ----------
+    // Công cụ xem giờ khám còn trống
 
     private ObjectNode getClinicHours(JsonNode args, Caller caller) {
-        // clinic-hours của booking-service yêu cầu đăng nhập; khách vãng lai thì hướng dẫn đăng nhập.
+        // API giờ khám cần đăng nhập, khách vãng lai thì hướng dẫn đăng nhập
         if (caller == null || !caller.loggedIn() || caller.bearerToken() == null) {
             return loginRequired();
         }
@@ -148,7 +141,7 @@ public class ToolExecutor {
         return result;
     }
 
-    // ---------- search_products ----------
+    // Công cụ tìm sản phẩm
 
     private ObjectNode searchProducts(JsonNode args) {
         UriComponentsBuilder uri = UriComponentsBuilder.fromUriString("http://product-service/products")
@@ -208,7 +201,7 @@ public class ToolExecutor {
         return result;
     }
 
-    // ---------- list_categories ----------
+    // Công cụ liệt kê danh mục sản phẩm
 
     private ObjectNode listCategories() {
         JsonNode body = client.get().uri("http://product-service/categories")
@@ -228,9 +221,9 @@ public class ToolExecutor {
         return result;
     }
 
-    // ---------- tiện ích ----------
+    // Các hàm tiện ích
 
-    /** Phản hồi có thể là mảng trần hoặc trang {content: [...]}. */
+    // Lấy danh sách từ phản hồi dạng mảng hoặc dạng trang
     private static Iterable<JsonNode> asItems(JsonNode body) {
         if (body == null || body.isNull()) {
             return java.util.List.of();

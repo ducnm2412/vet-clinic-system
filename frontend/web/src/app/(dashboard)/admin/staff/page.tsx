@@ -18,15 +18,9 @@ import {
 
 type StaffRow = { user: CurrentUser; profile: StaffProfile | undefined };
 
-/**
- * Danh sách nhân viên = tài khoản vai trò STAFF (auth-service, có họ tên và email), ghép với
- * hồ sơ nhân sự (profile-service, có vị trí, điện thoại, ngày vào làm) theo userId.
- *
- * Đi từ tài khoản chứ không từ hồ sơ: hồ sơ chỉ sinh ra khi người đó mở trang hồ sơ lần đầu,
- * nên nhân viên mới chưa có; và admin mở trang đó cũng sinh ra một hồ sơ "nhân viên".
- */
+// Trang danh sách nhân viên, ghép tài khoản với hồ sơ nhân sự
 export default function AdminStaffPage() {
-  // Phòng khám có vài chục nhân viên — một trang 100 là đủ, backend không cho lớn hơn.
+  // Lấy tối đa 100 tài khoản nhân viên
   const users = useQuery({
     queryKey: ["admin-users", { role: "STAFF", size: 100 }],
     queryFn: () => authApi.listUsers({ role: "STAFF", size: 100 }),
@@ -64,7 +58,7 @@ export default function AdminStaffPage() {
   ];
 
   const loading = users.isLoading || profiles.isLoading;
-  // Thiếu hồ sơ thì vẫn hiện được tên và email; thiếu danh sách tài khoản thì không có gì để hiện.
+  // Chỉ báo lỗi khi không tải được danh sách tài khoản
   const failed = users.isError ? users : null;
 
   return (

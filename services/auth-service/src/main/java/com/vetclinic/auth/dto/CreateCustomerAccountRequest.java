@@ -5,13 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * CN-19: lễ tân mở tài khoản cho khách đang đứng ở quầy.
- *
- * Khác {@link RegisterRequest} ở hai chỗ: không có confirmPassword (khách không tự gõ, nhân viên
- * gõ hộ rồi đọc lại cho khách), và có số điện thoại — khách vãng lai thì số điện thoại mới là
- * cách gọi lại được, không phải email.
- */
+// Dữ liệu lễ tân mở tài khoản cho khách tại quầy, có số điện thoại, không cần nhập lại mật khẩu
 public record CreateCustomerAccountRequest(
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,

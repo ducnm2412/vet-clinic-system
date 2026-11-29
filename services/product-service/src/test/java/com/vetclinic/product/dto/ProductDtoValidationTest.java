@@ -96,7 +96,7 @@ class ProductDtoValidationTest {
 
     @Test
     void stockAdjustment_saleType_isRejectedFromApi() {
-        // SALE chỉ được sinh từ sự kiện RabbitMQ, không cho gọi thủ công qua API.
+        // SALE không được nhập tay qua API
         StockAdjustmentRequest request = new StockAdjustmentRequest(StockMovementType.SALE, 5, null);
 
         assertThat(violationPaths(request)).contains("signConsistentWithType");

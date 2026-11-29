@@ -8,10 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Có đơn hàng chờ xác nhận, qua thông báo trong app (không email). Đơn đã được chia cho một nhân viên thì chỉ báo
- * người đó; chưa chia được (hôm đó không ai có ca) thì báo mọi nhân viên để đơn không bị bỏ sót. Admin luôn được báo.
- */
+// Báo nhân viên phụ trách hoặc mọi nhân viên khi có đơn hàng chờ xác nhận
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -38,10 +35,7 @@ public class OrderPlacedStaffListener {
         notifyAdmins(event);
     }
 
-    /**
-     * Admin cũng được báo (kèm ai phụ trách) để theo dõi. Làm SAU phần nhân viên và nuốt lỗi: nếu tra danh sách
-     * admin hỏng mà ném lỗi ra, RabbitMQ gửi lại cả sự kiện và nhân viên nhận thông báo lần hai.
-     */
+    // Báo admin sau cùng và nuốt lỗi để nhân viên không bị báo hai lần
     private void notifyAdmins(OrderPlacedEvent event) {
         try {
             var content = StaffNotificationFactory.newOrderForAdmin(event);

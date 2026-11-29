@@ -20,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Đơn mẫu theo bệnh. Transaction rollback sau mỗi test, chạy trên product_db_test (VD-12). */
+// Kiểm tra dịch vụ đơn mẫu
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class PrescriptionTemplateServiceTest {
@@ -48,14 +48,14 @@ class PrescriptionTemplateServiceTest {
         MedicationResponse b = medication("Tpl Thuoc B");
         MedicationResponse c = medication("Tpl Thuoc C");
 
-        // Cố tình không theo thứ tự tên để chứng tỏ thứ tự là thứ tự gửi lên, không phải thứ tự DB tự trả.
+        // Thứ tự thuốc phải giữ đúng thứ tự gửi lên
         PrescriptionTemplateResponse created = templateService.create(doctor,
                 new PrescriptionTemplateRequest("  Tpl Tieu chay  ", "  Viêm ruột  ", "  ", null,
                         List.of(item(c, "1 gói"), item(a, "2 viên"), item(b, "3 ml"))));
 
         assertThat(created.name()).isEqualTo("Tpl Tieu chay");
         assertThat(created.diagnosis()).isEqualTo("Viêm ruột");
-        // Ô để trống thành null — "chưa ghi" khác "ghi rỗng".
+        // Ô trống thành null
         assertThat(created.treatment()).isNull();
         assertThat(created.createdBy()).isEqualTo(doctor);
 
@@ -116,7 +116,7 @@ class PrescriptionTemplateServiceTest {
         assertThat(updated.notes()).isEqualTo("Ghi chú");
         assertThat(updated.items()).extracting(PrescriptionTemplateResponse.Item::medicationName)
                 .containsExactly("Tpl Sua B");
-        // Người sửa không đổi người tạo.
+        // Người sửa không làm đổi người tạo
         assertThat(updated.createdBy()).isEqualTo(doctor);
         assertThat(otherDoctor).isNotEqualTo(updated.createdBy());
     }
@@ -130,14 +130,14 @@ class PrescriptionTemplateServiceTest {
 
         medicationService.deactivate(hiddenLater.id());
 
-        // Sửa chẩn đoán nhưng giữ nguyên danh sách thuốc: không bị chặn vì thuốc đã ẩn từ trước.
+        // Giữ nguyên thuốc đã ẩn trong mẫu thì vẫn sửa được
         PrescriptionTemplateResponse kept = templateService.update(created.id(),
                 new PrescriptionTemplateRequest("Tpl Giu", "Chẩn đoán khác", null, null,
                         List.of(item(a, "1"), item(hiddenLater, "2"))));
         assertThat(kept.items()).hasSize(2);
         assertThat(kept.items().get(1).medicationActive()).isFalse();
 
-        // Nhưng thuốc ẩn không nằm sẵn trong mẫu thì không thêm được.
+        // Không thêm được thuốc đã ẩn mới vào mẫu
         MedicationResponse other = medication("Tpl Giu Khac");
         medicationService.deactivate(other.id());
         assertThatThrownBy(() -> templateService.update(created.id(),
@@ -179,7 +179,7 @@ class PrescriptionTemplateServiceTest {
         assertThat(found.get(0).itemCount()).isEqualTo(2);
         assertThat(templateService.search("tpl")).extracting(PrescriptionTemplateSummary::name)
                 .containsExactly("Tpl Tiêu chảy", "Tpl Viêm da");
-        // "_" không được thành ký tự đại diện.
+        // Dấu gạch dưới không thành ký tự đại diện
         assertThat(templateService.search("tpl_")).isEmpty();
     }
 

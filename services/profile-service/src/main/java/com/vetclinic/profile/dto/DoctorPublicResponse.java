@@ -2,12 +2,11 @@ package com.vetclinic.profile.dto;
 
 import java.util.UUID;
 
-// Dùng cho GET /profile/doctors (public) — cố ý KHÔNG có phone, đây là dữ liệu liên hệ cá nhân
-// không nên lộ ra ngoài trang đặt lịch công khai.
+// Thông tin bác sĩ công khai cho trang đặt lịch, cố ý không có số điện thoại
 public record DoctorPublicResponse(
         UUID id,
         UUID userId,
-        // VD-20: có thể null với hồ sơ lập trước khi có cột này.
+        // Họ tên có thể null với hồ sơ cũ
         String fullName,
         String specialty,
         String bio,

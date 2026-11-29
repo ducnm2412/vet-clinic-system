@@ -11,6 +11,6 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, UU
 
     Optional<DoctorProfile> findByUserId(UUID userId);
 
-    /** Hồ sơ có ảnh trên đĩa mà chưa có URL Cloudinary — đối tượng của LegacyPhotoMigration. */
+    // Tìm hồ sơ còn ảnh trên đĩa nhưng chưa có URL Cloudinary
     List<DoctorProfile> findByPhotoVersionGreaterThanAndPhotoUrlIsNull(int photoVersion);
 }

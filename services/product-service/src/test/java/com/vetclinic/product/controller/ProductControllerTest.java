@@ -24,8 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
-        // Test HTTP/phân quyền không cần broker; tắt listener để không phải dựng RabbitMQ
-        // mới chạy được test. Luồng trừ kho theo sự kiện đã có ProductServiceTest phủ.
+        // Tắt listener RabbitMQ vì test này không cần broker
         "spring.rabbitmq.listener.simple.auto-startup=false"
 })
 @AutoConfigureMockMvc
@@ -45,7 +44,7 @@ class ProductControllerTest {
         return TestJwtSupport.token(jwtSecret, UUID.randomUUID(), List.of(role));
     }
 
-    /** Tạo sẵn một danh mục và trả về id — nhiều test cần có danh mục trước khi tạo sản phẩm. */
+    // Tạo một danh mục và trả về id
     private String createCategory(String slug) throws Exception {
         MvcResult result = mockMvc.perform(post("/categories")
                         .header("Authorization", "Bearer " + tokenFor("ADMIN"))
@@ -57,7 +56,7 @@ class ProductControllerTest {
         return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.id");
     }
 
-    // ---------- VD-03: ẩn thay vì xoá ----------
+    // Ẩn thay vì xoá
 
     @Test
     void hidingKeepsTheProductOutOfTheShopButStaffStillSeeIt() throws Exception {
@@ -76,7 +75,7 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
-        // Khách vãng lai không thấy nữa (VD-01, VD-24), nhưng hàng vẫn còn trong kho của phòng khám.
+        // Khách không thấy nhưng nhân viên vẫn thấy hàng đã ẩn
         mockMvc.perform(get("/products/" + id)).andExpect(status().isNotFound());
         mockMvc.perform(get("/products/" + id).header("Authorization", "Bearer " + tokenFor("STAFF")))
                 .andExpect(status().isOk())
@@ -91,7 +90,7 @@ class ProductControllerTest {
 
     @Test
     void thereIsNoWayToDeleteAProductAnyMore() throws Exception {
-        // VD-03: xoá sản phẩm kéo theo cả lịch sử kho, nên endpoint đó đã bị gỡ hẳn.
+        // Không còn endpoint xoá sản phẩm
         mockMvc.perform(delete("/products/" + UUID.randomUUID())
                         .header("Authorization", "Bearer " + tokenFor("ADMIN")))
                 .andExpect(status().isMethodNotAllowed());
@@ -106,7 +105,7 @@ class ProductControllerTest {
         }
     }
 
-    // ---------- CN-29: tra cứu công khai ----------
+    // Tra cứu công khai
 
     @Test
     void search_withoutToken_isPublic() throws Exception {
@@ -123,8 +122,7 @@ class ProductControllerTest {
 
     @Test
     void search_withAllFilters_runsWithoutTypeError() throws Exception {
-        // Từng lỗi ở đây: bind null vào lower() khiến PostgreSQL báo lower(bytea).
-        // Test đi qua đủ cả 4 bộ lọc để bắt lại lỗi suy kiểu tham số nếu tái diễn.
+        // Dùng đủ bốn bộ lọc để bắt lỗi suy kiểu tham số
         mockMvc.perform(get("/products")
                         .param("keyword", "hat")
                         .param("categoryId", UUID.randomUUID().toString())
@@ -154,9 +152,9 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
 
-    // ---------- VD-01: hàng đã ẩn không được lộ ra qua tìm kiếm công khai ----------
+    // Hàng đã ẩn không lộ ra qua tìm kiếm công khai
 
-    /** Tạo một sản phẩm đã ngừng bán (active=false) và trả về SKU của nó. */
+    // Tạo một sản phẩm đã ẩn và trả về SKU
     private String createHiddenProduct(String slug, String sku) throws Exception {
         String categoryId = createCategory(slug);
         mockMvc.perform(post("/products")
@@ -171,7 +169,7 @@ class ProductControllerTest {
 
     @Test
     void search_anonymousWithActiveOnlyFalse_stillHidesInactive() throws Exception {
-        // Kịch bản gốc của VD-01: khách vãng lai tự thêm ?activeOnly=false và thấy hàng đã ẩn.
+        // Khách vãng lai không thấy hàng ẩn dù gửi activeOnly=false
         String sku = createHiddenProduct("vd01-anon", "SKU-VD01-ANON");
 
         mockMvc.perform(get("/products").param("activeOnly", "false").param("size", "200"))
@@ -181,7 +179,7 @@ class ProductControllerTest {
 
     @Test
     void search_customerWithActiveOnlyFalse_stillHidesInactive() throws Exception {
-        // Đăng nhập rồi cũng không đủ — khách hàng không phải người quản lý kho.
+        // Khách hàng đã đăng nhập cũng không thấy hàng ẩn
         String sku = createHiddenProduct("vd01-customer", "SKU-VD01-CUS");
 
         mockMvc.perform(get("/products")
@@ -193,7 +191,7 @@ class ProductControllerTest {
 
     @Test
     void search_staffAndAdminWithActiveOnlyFalse_seeInactive() throws Exception {
-        // Nhân viên kho và quản trị vẫn phải thấy hàng ẩn để còn bật lại hoặc kiểm kê.
+        // Nhân viên và quản trị vẫn thấy hàng ẩn
         String sku = createHiddenProduct("vd01-staff", "SKU-VD01-STAFF");
 
         for (String role : List.of("STAFF", "ADMIN")) {
@@ -207,7 +205,7 @@ class ProductControllerTest {
 
     @Test
     void search_staffWithoutActiveOnlyFalse_keepsDefaultOfActiveOnly() throws Exception {
-        // Có quyền nhưng không xin xem hàng ẩn thì vẫn giữ mặc định — không tự bật thay họ.
+        // Không xin xem hàng ẩn thì giữ bộ lọc mặc định
         String sku = createHiddenProduct("vd01-default", "SKU-VD01-DEF");
 
         mockMvc.perform(get("/products")
@@ -217,9 +215,9 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.content[?(@.sku == '%s')]".formatted(sku)).doesNotExist());
     }
 
-    // ---------- VD-24: hàng đã ẩn không tra được theo UUID ----------
+    // Hàng đã ẩn không tra được theo id
 
-    /** Tạo hàng ẩn và trả về id của nó. */
+    // Tạo hàng ẩn và trả về id
     private String createHiddenProductId(String slug, String sku) throws Exception {
         String categoryId = createCategory(slug);
         String body = mockMvc.perform(post("/products")
@@ -235,7 +233,7 @@ class ProductControllerTest {
 
     @Test
     void getById_hiddenProduct_isNotFoundForOutsiders() throws Exception {
-        // Kịch bản của VD-24: có UUID trong tay là đọc được hàng chưa bán / đã ngừng bán.
+        // Người ngoài tra theo id hàng ẩn nhận 404
         String id = createHiddenProductId("vd24-outsider", "SKU-VD24-OUT");
 
         mockMvc.perform(get("/products/{id}", id)).andExpect(status().isNotFound());
@@ -273,7 +271,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.sku").value("SKU-VD24-PUB"));
     }
 
-    // ---------- CN-27, CN-28: quản trị ----------
+    // Quản trị danh mục và sản phẩm
 
     @Test
     void createCategory_withoutToken_returns401() throws Exception {
@@ -311,8 +309,7 @@ class ProductControllerTest {
 
     @Test
     void createProduct_responseIncludesTimestamps() throws Exception {
-        // Từng lỗi ở đây: save() chưa flush nên @CreationTimestamp còn null và response
-        // của POST trả createdAt/updatedAt rỗng, dù DB đã ghi đúng.
+        // Response tạo sản phẩm phải có thời gian tạo và cập nhật
         String categoryId = createCategory("thuc-an-ts");
 
         mockMvc.perform(post("/products")
@@ -364,7 +361,7 @@ class ProductControllerTest {
 
     @Test
     void createProduct_withStaffToken_returns403() throws Exception {
-        // STAFF được sửa kho nhưng không được tạo sản phẩm mới.
+        // STAFF không được tạo sản phẩm mới
         mockMvc.perform(post("/products")
                         .header("Authorization", "Bearer " + tokenFor("STAFF"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -374,7 +371,7 @@ class ProductControllerTest {
                 .andExpect(status().isForbidden());
     }
 
-    // ---------- CN-30: tồn kho ----------
+    // Tồn kho
 
     @Test
     void lowStock_withCustomerToken_returns403() throws Exception {
@@ -413,7 +410,7 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stockQuantity").value(12));
 
-        // Lịch sử phải có 2 dòng: tồn khởi tạo và lần nhập vừa rồi.
+        // Lịch sử có hai dòng: tồn khởi tạo và lần nhập
         mockMvc.perform(get("/products/" + productId + "/stock-movements")
                         .header("Authorization", "Bearer " + tokenFor("STAFF")))
                 .andExpect(status().isOk())

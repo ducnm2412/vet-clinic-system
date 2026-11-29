@@ -29,13 +29,12 @@ public class SlotService {
     @Transactional
     public List<AppointmentSlotResponse> generateSlots(UUID doctorId, LocalDate date) {
         List<AppointmentSlotResponse> created = new ArrayList<>();
-        // CN-08: bác sĩ đang bị khoá tài khoản thì không mở thêm giờ khám.
+        // Bác sĩ đang bị khoá thì không sinh slot
         if (blockedDoctorRepository.existsById(doctorId)) {
             return created;
         }
 
-        // CN-39 / VD-11: chỉ mở giờ khám trong ca đã xếp. Ngày không có ca thì bác sĩ nghỉ, và
-        // khách không đặt được — trước đây mọi bác sĩ đều có đủ khung giờ mọi ngày.
+        // Chỉ sinh slot trong ca đã xếp, không có ca thì bỏ qua
         List<DoctorShift> shifts = doctorShiftRepository.findByDoctorUserIdAndDate(doctorId, date);
         if (shifts.isEmpty()) {
             return created;
@@ -70,8 +69,7 @@ public class SlotService {
     @Transactional(readOnly = true)
     public List<AvailableTimeResponse> getAvailableTimes(LocalDate date) {
         List<AvailableTimeResponse> times = appointmentSlotRepository.countAvailableByDate(date);
-        // Nếu ngày đang xem là hôm nay, bỏ những khung giờ đã bắt đầu (hoặc đang diễn ra) —
-        // khách không thể đặt vào giờ đã trôi qua.
+        // Hôm nay thì bỏ các khung giờ đã bắt đầu
         if (date.isEqual(LocalDate.now(ClinicSchedule.ZONE_ID))) {
             LocalTime now = LocalTime.now(ClinicSchedule.ZONE_ID);
             times = times.stream().filter(t -> t.startTime().isAfter(now)).toList();

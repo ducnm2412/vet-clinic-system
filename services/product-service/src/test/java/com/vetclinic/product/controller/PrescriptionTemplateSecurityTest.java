@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Đơn mẫu: bác sĩ và ADMIN dùng và quản lý; khách, quầy và người chưa đăng nhập bị chặn. */
+// Kiểm tra phân quyền đơn mẫu
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -113,7 +113,7 @@ class PrescriptionTemplateSecurityTest {
                 .andReturn().getResponse().getContentAsString();
         UUID id = idOf(created);
 
-        // Mẫu dùng chung: ADMIN (người khác) thấy, sửa và xoá được mẫu của bác sĩ.
+        // ADMIN xem, sửa và xoá được mẫu của bác sĩ
         mockMvc.perform(get("/prescription-templates?q=tplsec").header("Authorization", bearer("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -133,14 +133,14 @@ class PrescriptionTemplateSecurityTest {
     void invalidBodiesAreRejected() throws Exception {
         UUID medicationId = givenMedication("Tplsec Thuoc Loi");
 
-        // Thiếu tên / chẩn đoán.
+        // Thiếu tên hoặc chẩn đoán
         mockMvc.perform(post("/prescription-templates").header("Authorization", bearer("DOCTOR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  \",\"diagnosis\":\"y\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/prescription-templates").header("Authorization", bearer("DOCTOR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))
                 .andExpect(status().isBadRequest());
-        // Dòng thuốc thiếu liều, thiếu medicationId, số ngày không hợp lệ.
+        // Dòng thuốc thiếu dữ liệu hoặc số ngày không hợp lệ
         mockMvc.perform(post("/prescription-templates").header("Authorization", bearer("DOCTOR"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"x\",\"diagnosis\":\"y\",\"items\":[{\"medicationId\":\"" + medicationId
@@ -155,7 +155,7 @@ class PrescriptionTemplateSecurityTest {
                         .content("{\"name\":\"x\",\"diagnosis\":\"y\",\"items\":[{\"medicationId\":\"" + medicationId
                                 + "\",\"dosage\":\"1\",\"frequency\":\"1\",\"durationDays\":0}]}"))
                 .andExpect(status().isBadRequest());
-        // Thuốc không có trong danh mục.
+        // Thuốc không có trong danh mục
         mockMvc.perform(post("/prescription-templates").header("Authorization", bearer("DOCTOR"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(templateJson("Tplsec Thuoc la", UUID.randomUUID())))

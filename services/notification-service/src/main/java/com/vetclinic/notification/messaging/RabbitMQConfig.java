@@ -18,32 +18,29 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    // auth-service là chủ khai báo gốc của exchange này — phải khớp chính xác durable/autoDelete
-    // (true, false), khai lệch sẽ bị Rabbit throw PRECONDITION_FAILED khi redeclare một exchange
-    // đã tồn tại với thuộc tính khác.
+    // Exchange do auth-service khai báo, thuộc tính phải khớp để không lỗi khi khai lại
     public static final String USER_EVENTS_EXCHANGE = "user.events";
     public static final String USER_REGISTERED_QUEUE = "notification.user-registered";
     private static final String ROUTING_KEY_USER_REGISTERED = "user.registered";
     public static final String PASSWORD_RESET_REQUESTED_QUEUE = "notification.password-reset-requested";
     private static final String ROUTING_KEY_PASSWORD_RESET_REQUESTED = "user.password-reset-requested";
 
-    // booking-service là chủ khai báo gốc — thuộc tính (durable=true, autoDelete=false) phải khớp.
+    // Exchange do booking-service khai báo, thuộc tính phải khớp
     public static final String BOOKING_EVENTS_EXCHANGE = "booking.events";
     public static final String APPOINTMENT_CREATED_QUEUE = "notification.appointment-created";
     private static final String ROUTING_KEY_APPOINTMENT_CREATED = "appointment.created";
     public static final String APPOINTMENT_NOTIFICATION_QUEUE = "notification.appointment-notification";
     private static final String ROUTING_KEY_APPOINTMENT_NOTIFICATION = "appointment.notification";
 
-    // Thông báo cho phía phòng khám nghe CÙNG routing key với thư báo khách nhưng bằng hàng đợi riêng:
-    // hai việc thử lại độc lập, lỗi gửi email không làm thông báo nhân viên bị lưu trùng.
+    // Hàng đợi riêng cho thông báo phía phòng khám để thử lại độc lập với email
     public static final String APPOINTMENT_STAFF_NOTICE_QUEUE = "notification.appointment-staff-notice";
 
-    // pet-service là chủ khai báo gốc (durable=true, autoDelete=false).
+    // Exchange do pet-service khai báo
     public static final String PET_EVENTS_EXCHANGE = "pet.events";
     public static final String PRESCRIPTION_CREATED_QUEUE = "notification.prescription-created";
     private static final String ROUTING_KEY_PRESCRIPTION_CREATED = "prescription.created";
 
-    // order-service là chủ khai báo gốc (durable=true, autoDelete=false).
+    // Exchange do order-service khai báo
     public static final String ORDER_EVENTS_EXCHANGE = "order.events";
     public static final String ORDER_PLACED_QUEUE = "notification.order-placed";
     private static final String ROUTING_KEY_ORDER_PLACED = "order.placed";
@@ -53,7 +50,7 @@ public class RabbitMQConfig {
         return new TopicExchange(ORDER_EVENTS_EXCHANGE, true, false);
     }
 
-    // Báo khách khi đơn đổi trạng thái: chuông và email nghe cùng routing key bằng hai hàng đợi riêng.
+    // Hai hàng đợi riêng cho chuông và email khi đơn đổi trạng thái
     public static final String ORDER_STATUS_INAPP_QUEUE = "notification.order-status-inapp";
     public static final String ORDER_STATUS_EMAIL_QUEUE = "notification.order-status-email";
     private static final String ROUTING_KEY_ORDER_STATUS_CHANGED = "order.status-changed";
@@ -199,19 +196,13 @@ public class RabbitMQConfig {
                 .with(ROUTING_KEY_APPOINTMENT_NOTIFICATION);
     }
 
-    // Bắt buộc phải có để @RabbitListener parse được JSON auth-service gửi thành record Java
-    // (mặc định Spring Boot dùng SimpleMessageConverter, không hiểu JSON).
+    // Chuyển JSON trong message thành record Java
     @Bean
     public MessageConverter messageConverter() {
         return new Jackson2JsonMessageConverter();
     }
 
-    // Không có DB nên không track "đã gửi chưa" — nếu để listener throw exception thẳng ra,
-    // RabbitMQ sẽ requeue và gửi lại mail vô hạn cho cùng 1 user (ví dụ MailHog/SMTP tạm thời
-    // sập). Ghi đè container factory mặc định: retry tối đa 3 lần (backoff 2s -> 4s) ngay trong
-    // container, hết lượt thì log lỗi và ACK message (không rethrow, không requeue) — đúng tinh
-    // thần "log warning, không throw" như markPrescriptionPaid bên booking-service, chỉ khác là
-    // áp dụng ở tầng container vì đây là lỗi hạ tầng gửi mail, không phải lỗi dữ liệu nghiệp vụ.
+    // Thử lại tối đa 3 lần, hết lượt thì ghi log và bỏ message để không gửi mail lặp vô hạn
     @Bean
     public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
             SimpleRabbitListenerContainerFactoryConfigurer configurer, ConnectionFactory connectionFactory) {
@@ -222,8 +213,7 @@ public class RabbitMQConfig {
                 .backOffOptions(2000L, 2.0, 10000L)
                 .recoverer((message, cause) -> log.error(
                         "Giving up processing message after 3 attempts, message={}", message, cause))
-                // MessageRecoverer.recover() trả về void và không rethrow -> container ACK
-                // message, dừng requeue vô hạn.
+                // Không ném lại lỗi nên message được xác nhận và không bị đưa lại hàng đợi
                 .build());
         return factory;
     }

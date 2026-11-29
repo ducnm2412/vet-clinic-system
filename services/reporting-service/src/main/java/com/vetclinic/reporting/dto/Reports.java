@@ -7,15 +7,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Hình dạng dữ liệu reporting-service trả cho frontend.
- *
- * Quy ước khi một nguồn không trả lời: field của nguồn đó là null (KHÔNG phải 0) và tên nguồn
- * nằm trong {@code unavailable}. Số 0 nghĩa là "đã hỏi, thật sự không có" — hai chuyện khác nhau,
- * admin không được nhìn nhầm "chưa lấy được doanh thu" thành "doanh thu bằng 0".
- * Tên nguồn: {@code sales} (order-service), {@code services} (payment-service),
- * {@code appointments} (booking-service).
- */
+// Dữ liệu báo cáo trả cho frontend, nguồn không trả lời thì field là null
+// và tên nguồn nằm trong unavailable
 public final class Reports {
 
     private Reports() {
@@ -25,7 +18,7 @@ public final class Reports {
                           RevenueTotals totals, List<String> unavailable) {
     }
 
-    /** Doanh thu một kỳ. {@code periodEnd} bị cắt theo khoảng đang xem, nên kỳ đầu/cuối có thể ngắn hơn. */
+    // Doanh thu của một kỳ, kỳ đầu và cuối có thể bị cắt ngắn
     public record RevenuePoint(LocalDate periodStart, LocalDate periodEnd, BigDecimal sales, BigDecimal services,
                                BigDecimal total) {
     }
@@ -42,7 +35,7 @@ public final class Reports {
     public record AppointmentPoint(LocalDate periodStart, LocalDate periodEnd, AppointmentCounts counts) {
     }
 
-    /** {@code doctorName} null khi hồ sơ chưa có tên hoặc profile-service không trả lời. */
+    // Số lịch khám theo bác sĩ, tên có thể null
     public record DoctorRow(UUID doctorUserId, String doctorName, AppointmentCounts counts,
                             Double cancellationRate) {
     }

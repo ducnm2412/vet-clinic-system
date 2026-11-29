@@ -22,15 +22,11 @@ const schema = z.object({
   active: z.boolean(),
 });
 
-// `z.coerce` nhận vào chuỗi từ <input type="number"> rồi trả ra số, nên input và output
-// của schema khác kiểu nhau. Khai báo cả hai để useForm biết mình đang giữ gì và trả gì.
+// Kiểu đầu vào và đầu ra của schema khác nhau do z.coerce
 type FormInput = z.input<typeof schema>;
 type FormValues = z.output<typeof schema>;
 
-/**
- * Dùng chung cho tạo mới và sửa. Khi sửa, ô tồn kho ban đầu bị ẩn: backend bỏ qua trường
- * đó lúc cập nhật, và mọi thay đổi tồn phải đi qua phiếu nhập/điều chỉnh để có vết.
- */
+// Hộp thoại tạo hoặc sửa sản phẩm
 export function ProductFormDialog({
   open,
   onClose,

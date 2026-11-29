@@ -41,7 +41,7 @@ class ShippedOrderAutoCompleteJobTest {
 
         verify(orderService).autoCompleteShippedOrder(a, 7);
         verify(orderService).autoCompleteShippedOrder(b, 7);
-        // Mốc cắt = bây giờ trừ 7 ngày.
+        // Mốc cắt là thời điểm hiện tại trừ 7 ngày
         ArgumentCaptor<Instant> cutoff = ArgumentCaptor.forClass(Instant.class);
         verify(orderRepository).findShippingOrderIdsShippedBefore(cutoff.capture(), any(Pageable.class));
         assertThat(cutoff.getValue()).isBetween(before.minus(Duration.ofDays(7)),

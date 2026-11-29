@@ -21,13 +21,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * Hồ sơ một con thú cưng.
- *
- * Chủ nuôi lưu bằng userId của auth-service, không phải customer_profile_id như hồi còn nằm
- * trong profile-service — nhờ vậy pet-service không phải biết gì về cách profile-service lưu
- * hồ sơ khách.
- */
+// Hồ sơ một thú cưng, chủ nuôi lưu bằng userId của auth-service
 @Entity
 @Table(name = "pets")
 @Getter
@@ -63,20 +57,20 @@ public class Pet {
     @Column(name = "weight_kg", precision = 5, scale = 2)
     private BigDecimal weightKg;
 
-    /** Dị ứng thuốc hoặc thức ăn — bác sĩ phải thấy trước khi kê đơn (VD-22). */
+    // Dị ứng thuốc hoặc thức ăn để bác sĩ xem trước khi kê đơn
     @Column(columnDefinition = "TEXT")
     private String allergies;
 
-    /** Thói quen, tính nết, những thứ chủ nuôi dặn người khám. */
+    // Ghi chú về thói quen, tính nết do chủ nuôi dặn
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    /** 0 = chưa có ảnh; tăng 1 mỗi lần tải ảnh mới để URL đổi và cache cũ bị bỏ. */
+    // Phiên bản ảnh, tăng mỗi lần tải ảnh mới để đổi URL và bỏ cache cũ
     @Column(name = "photo_version", nullable = false)
     @Builder.Default
     private int photoVersion = 0;
 
-    /** URL ảnh trên Cloudinary (đã kèm phiên bản). Null: chưa có ảnh trên Cloudinary, ảnh cũ (nếu có) nằm trên đĩa. */
+    // URL ảnh trên Cloudinary, null khi chưa có ảnh trên Cloudinary
     @Column(name = "photo_url", length = 500)
     private String photoUrl;
 

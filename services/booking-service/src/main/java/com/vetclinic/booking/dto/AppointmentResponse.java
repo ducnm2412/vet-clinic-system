@@ -9,29 +9,26 @@ import java.util.UUID;
 
 public record AppointmentResponse(
         UUID id,
-        // slotId và doctorUserId để trống khi lịch còn chờ xếp bác sĩ (AWAITING_*): date/startTime
-        // lúc đó là giờ khách mong muốn.
+        // Để trống khi lịch còn chờ xếp bác sĩ, lúc đó ngày giờ là giờ khách mong muốn
         UUID slotId,
-        // VD-16: bác sĩ phụ trách. Lấy từ slot — khách không chọn bác sĩ, hệ thống tự xếp, nên
-        // response là chỗ duy nhất người ta biết được mình được xếp cho ai.
+        // Bác sĩ phụ trách, lấy từ slot để khách biết mình được xếp cho ai
         UUID doctorUserId,
         LocalDate date,
         LocalTime startTime,
         LocalTime endTime,
         UUID customerUserId,
         UUID petId,
-        // Tên dịch vụ trả kèm để màn hình không phải gọi thêm lượt nữa; null khi khách không chọn.
+        // Tên dịch vụ trả kèm, null khi khách không chọn
         UUID serviceId,
         String serviceName,
         String reason,
         AppointmentStatus status,
         Instant createdAt,
         Instant updatedAt,
-        // Giờ phòng khám đề xuất khi không xếp được đúng giờ khách chọn (AWAITING_CUSTOMER).
+        // Giờ phòng khám đề xuất khi không xếp được đúng giờ khách chọn
         LocalDate proposedDate,
         LocalTime proposedStartTime,
-        // Giờ khách đã chọn lúc gửi yêu cầu — khi phòng khám đề xuất giờ khác, date/startTime là giờ
-        // đề xuất còn đây là giờ ban đầu, để so sánh.
+        // Giờ khách chọn ban đầu, để so sánh với giờ đề xuất
         LocalDate preferredDate,
         LocalTime preferredStartTime
 ) {

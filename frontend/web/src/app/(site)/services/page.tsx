@@ -1,11 +1,6 @@
 "use client";
 
-/*
-  Trang dịch vụ — cùng bố cục với trang sản phẩm: banner cam có ô tìm kiếm, cột bộ lọc trái,
-  lưới thẻ, phân trang, banner cuối sát footer. Chỉ hiển thị dịch vụ khám (booking-service).
-  Backend trả cả danh sách một lần nên tìm kiếm / lọc / sắp xếp / phân trang làm ở phía trình duyệt.
-  "Nhóm dịch vụ" là cách nhóm của giao diện theo slug, backend chưa có trường nhóm.
-*/
+// Trang danh sách dịch vụ khám
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
@@ -13,8 +8,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, Clock, Minus, PawPrint, Search, SlidersHorizontal } from "lucide-react";
 import { clinicServiceApi } from "@/lib/api";
-import { mockServiceDetails } from "@/lib/api/mock-data"; // MOCK-TẠM: ảnh đầu bài làm ảnh thẻ
-import { extraServiceArticles } from "@/lib/content/service-content"; // MOCK-TẠM
+import { mockServiceDetails } from "@/lib/api/mock-data"; // MOCK-TẠM: lấy ảnh đầu bài làm ảnh thẻ
+import { extraServiceArticles } from "@/lib/content/service-content"; // MOCK-TẠM: dữ liệu mẫu tạm thời
 import { formatPrice } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { CareBanner } from "@/components/site/CareBanner";
@@ -95,7 +90,7 @@ export default function ServicesPage() {
 
   return (
     <div className="bg-white">
-      {/* ---------- Banner ---------- */}
+      {/* Banner */}
       <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
         <section className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fffaf4_0%,#ffeedd_45%,#ffd9b3_100%)] md:min-h-[420px]">
           <div aria-hidden className="absolute -bottom-24 right-[4%] hidden aspect-square h-[115%] rounded-full bg-[radial-gradient(circle,#ffc48f_0%,#f7ad62_55%,transparent_72%)] md:block" />
@@ -141,7 +136,7 @@ export default function ServicesPage() {
         </section>
       </div>
 
-      {/* ---------- Nội dung ---------- */}
+      {/* Nội dung */}
       <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
         <div className="lg:hidden">
           <button onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#eee] px-4 text-sm">

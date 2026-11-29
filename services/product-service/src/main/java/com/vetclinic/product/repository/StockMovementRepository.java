@@ -11,9 +11,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
 
     List<StockMovement> findByProductIdOrderByCreatedAtDesc(UUID productId);
 
-    /**
-     * CN-31: RabbitMQ giao message theo kiểu at-least-once, nên cùng một sự kiện đơn hàng
-     * có thể tới hai lần. Kiểm tra đã ghi nhận chưa trước khi trừ kho lần nữa.
-     */
+    // Kiểm tra sự kiện đơn hàng đã được ghi nhận chưa
     boolean existsByProductIdAndReferenceIdAndType(UUID productId, UUID referenceId, StockMovementType type);
 }

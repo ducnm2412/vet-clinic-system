@@ -9,8 +9,7 @@ public class ClinicSchedule {
     private ClinicSchedule() {
     }
 
-    // Container chạy UTC nhưng phòng khám ở giờ Việt Nam — mọi so sánh "bây giờ" với slot phải
-    // dùng múi giờ này, không dùng LocalDate/LocalTime.now() mặc định (server timezone).
+    // Múi giờ Việt Nam dùng cho mọi so sánh thời gian hiện tại với slot
     public static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
 
     public static final List<LocalTime> SLOT_TIMES = List.of(
@@ -22,13 +21,12 @@ public class ClinicSchedule {
 
     public static final int SLOT_DURATION_MINUTES = 30;
 
-    // SlotGenerationScheduler dùng để biết sinh slot trước bao nhiêu ngày mỗi lần chạy.
+    // Số ngày sinh slot trước mỗi lần chạy tự động
     public static final int SLOT_GENERATION_HORIZON_DAYS = 14;
 
-    // Đặt theo yêu cầu: khách gửi trước tối đa bao nhiêu ngày (tính cả hôm nay).
+    // Khách được gửi yêu cầu trước tối đa bao nhiêu ngày, tính cả hôm nay
     public static final int REQUEST_HORIZON_DAYS = 30;
 
-    // Mỗi khách giữ tối đa bấy nhiêu yêu cầu chưa được xử lý — chặn một người gửi hàng loạt làm
-    // đầy giờ của khách khác trước khi admin kịp xếp.
+    // Số yêu cầu chưa xử lý tối đa của một khách, chặn gửi hàng loạt
     public static final int MAX_OPEN_REQUESTS_PER_CUSTOMER = 3;
 }

@@ -3,16 +3,12 @@ import { formatDate, formatDateTime, formatPrice, formatTime } from "@/lib/utils
 import { StatusTag, type Column } from "@/components/ui";
 import type { Appointment, OrderSummary } from "@/types";
 
-/**
- * Cột bảng dùng chung cho các trang tổng quan. Bốn vai trò nhìn cùng dữ liệu nhưng cần
- * khác nhau vài cột, nên khác biệt để thành tham số thay vì chép bảng ra nhiều nơi —
- * sửa nhãn hay định dạng một lần là mọi trang theo.
- */
+// Cột bảng lịch hẹn dùng chung cho các trang tổng quan
 
 export function appointmentColumns(
   options: {
     showDate?: boolean;
-    /** Truyền vào thì có cột bác sĩ. Màn hình của chính bác sĩ không cần cột này. */
+    // Truyền vào thì có thêm cột bác sĩ
     doctorLabel?: (doctorUserId: string | null) => string;
   } = {},
 ): Column<Appointment>[] {

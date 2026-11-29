@@ -11,16 +11,13 @@ import { Button, IconButton, Spinner, TextField } from "@/components/ui";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Một sản phẩm khách mua thêm: giá và tồn kho lấy từ kho thật, số lượng không vượt tồn. */
+// Một sản phẩm khách mua thêm, giá và tồn lấy từ kho
 export interface ProductLine {
   product: Product;
   quantity: number;
 }
 
-/**
- * Chọn sản phẩm của cửa hàng khách mua thêm ngay trên phiếu thu. Chỉ giữ danh sách ở phía gọi
- * (`lines`/`onChange`); lưu vào hoá đơn quầy là việc của chỗ chốt phiếu.
- */
+// Chọn sản phẩm khách mua thêm ngay trên phiếu thu
 export function ProductAddOn({
   lines,
   onChange,
@@ -35,7 +32,7 @@ export function ProductAddOn({
     queryFn: () => productApi.searchLive({ keyword: debounced, size: 8 }),
     enabled: debounced.length >= 2,
   });
-  // Chỉ nhận sản phẩm có id thật (UUID): backend từ chối cả hoá đơn nếu có một id lạ.
+  // Chỉ nhận sản phẩm có id UUID thật
   const results = (found.data?.content ?? []).filter((p) => p.active && UUID_RE.test(p.id));
 
   function add(product: Product) {

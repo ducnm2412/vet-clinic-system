@@ -14,13 +14,7 @@ type Row =
   | { kind: "hidden" }
   | { kind: "invalid"; reason: string };
 
-/**
- * Lưu đơn đang soạn thành mẫu dùng chung. Đơn thuốc thật cho gõ tên tự do, còn mẫu bắt buộc
- * thuốc nằm trong danh mục — nên mỗi dòng được đối chiếu với danh mục theo tên (không phân biệt
- * dấu và hoa/thường) và bác sĩ xử lý dòng chưa khớp: thêm vào danh mục hoặc bỏ khỏi mẫu.
- *
- * Chỉ đọc nội dung form lúc mở, không đụng tới bệnh án: lưu mẫu không lưu bệnh án.
- */
+// Lưu đơn đang soạn thành mẫu, đối chiếu từng dòng với danh mục
 export function SaveAsTemplateDialog({
   diagnosis,
   treatment,
@@ -39,13 +33,13 @@ export function SaveAsTemplateDialog({
 
   const [name, setName] = useState(() => diagnosis.trim().split("\n")[0].slice(0, 150));
   const [nameError, setNameError] = useState<string>();
-  // Chỉ số các dòng bị bỏ khỏi mẫu, và thuốc vừa thêm vào danh mục (khoá theo tên đã chuẩn hoá).
+  // Dòng bị bỏ và thuốc vừa thêm vào danh mục
   const [dropped, setDropped] = useState<Set<number>>(new Set());
   const [created, setCreated] = useState<Record<string, Medication>>({});
 
   const names = [...new Set(items.map((it) => fold(it.medicationName)).filter(Boolean))];
 
-  // Tìm cả thuốc đã ẩn để phân biệt "chưa có trong danh mục" với "có nhưng đã ẩn".
+  // Tìm cả thuốc đã ẩn
   const catalog = useQuery({
     queryKey: ["medications", "resolve", names],
     queryFn: async () => {
@@ -92,7 +86,7 @@ export function SaveAsTemplateDialog({
     });
   }
 
-  // Thuốc thêm từ đây chỉ có tên; đơn vị và lưu ý bổ sung sau ở Danh mục thuốc.
+  // Thêm nhanh thuốc vào danh mục chỉ với tên
   const addToCatalog = useMutation({
     mutationFn: (medicationName: string) => medicationApi.create({ name: medicationName.trim() }),
     onSuccess: (m, medicationName) => {
@@ -117,7 +111,7 @@ export function SaveAsTemplateDialog({
         treatment: treatment.trim() || undefined,
         notes: notes.trim() || undefined,
         items: kept.map(({ item, row }) => ({
-          // Đã qua kiểm tra: mọi dòng còn lại đều là "ok".
+          // Mọi dòng còn lại đều đã khớp danh mục
           medicationId: row.kind === "ok" ? row.medication.id : "",
           dosage: item.dosage.trim(),
           frequency: item.frequency.trim(),
@@ -131,7 +125,7 @@ export function SaveAsTemplateDialog({
       onClose();
     },
     onError: (err) => {
-      // Trùng tên (không phân biệt hoa/thường và dấu): chỉ đúng ô tên.
+      // Trùng tên mẫu thì báo lỗi ở ô tên
       if (err instanceof ApiError && err.status === 409) {
         setNameError(err.message);
         return;

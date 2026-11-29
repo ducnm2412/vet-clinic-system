@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** Gửi thư báo khách khi đơn đang giao, đã giao hoặc bị huỷ (các bước còn lại chỉ báo trên chuông). */
+// Gửi email cho khách khi đơn đang giao, đã giao hoặc bị huỷ
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -19,8 +19,7 @@ public class OrderStatusEmailListener {
         if (event.byCustomer()) {
             return;
         }
-        // Đơn cũ và đơn đặt trước khi có tính năng này không có email: bỏ qua chứ không ném lỗi,
-        // ném lỗi chỉ khiến RabbitMQ thử lại vô ích.
+        // Đơn không có email thì bỏ qua, không ném lỗi
         if (event.customerEmail() == null || event.customerEmail().isBlank()) {
             log.warn("Skip order email {}: no customer email, order={}", event.status(), event.orderCode());
             return;

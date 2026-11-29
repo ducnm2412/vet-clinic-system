@@ -2,10 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import type { ReportSource } from "@/types";
 import { SOURCE_LABEL } from "./format";
 
-/**
- * Nói rõ phần nào đang thiếu. Không có dòng này, admin sẽ đọc "—" hay cột trống thành
- * "hôm nay không bán được gì".
- */
+// Ghi chú nguồn dữ liệu đang thiếu
 export function UnavailableNote({ sources }: { sources: ReportSource[] }) {
   if (sources.length === 0) return null;
   const list = sources.map((s) => SOURCE_LABEL[s]).join(", ");

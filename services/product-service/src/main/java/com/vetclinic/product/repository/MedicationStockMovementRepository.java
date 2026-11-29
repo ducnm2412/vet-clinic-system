@@ -11,6 +11,6 @@ public interface MedicationStockMovementRepository extends JpaRepository<Medicat
 
     List<MedicationStockMovement> findByMedicationIdOrderByCreatedAtDesc(UUID medicationId);
 
-    /** RabbitMQ giao at-least-once: kiểm tra phiếu thu này đã trừ kho thuốc đó chưa. */
+    // Kiểm tra phiếu thu này đã trừ kho thuốc chưa
     boolean existsByMedicationIdAndReferenceIdAndType(UUID medicationId, UUID referenceId, StockMovementType type);
 }

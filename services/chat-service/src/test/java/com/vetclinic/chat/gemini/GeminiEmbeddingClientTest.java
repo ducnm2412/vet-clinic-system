@@ -22,19 +22,19 @@ import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Giả lập Gemini embedContent bằng HTTP server cục bộ: header, thân yêu cầu, timeout, 429, ngắt mạch, trần, cache. */
+// Kiểm tra client embedding với HTTP server giả: timeout, 429, ngắt mạch, trần ngày, cache
 class GeminiEmbeddingClientTest {
 
     private static final int DIM = 4;
 
     private final ObjectMapper mapper = new ObjectMapper();
-    private final MutableClock clock = new MutableClock(Instant.parse("2026-11-24T03:00:00Z")); // 10:00 giờ VN
+    private final MutableClock clock = new MutableClock(Instant.parse("2026-11-24T03:00:00Z")); // 10 giờ sáng giờ Việt Nam
 
     private HttpServer server;
     private final List<String> paths = new CopyOnWriteArrayList<>();
     private final List<String> keys = new CopyOnWriteArrayList<>();
     private final List<JsonNode> bodies = new CopyOnWriteArrayList<>();
-    /** Mã HTTP lần trả lời kế tiếp, độ trễ ms, thân phản hồi lỗi. */
+    // Kịch bản cho lần trả lời kế tiếp: mã HTTP, độ trễ, thân lỗi
     private volatile int status = 200;
     private volatile int delayMillis = 0;
     private volatile String errorBody = "{\"error\":{\"code\":500}}";
@@ -68,7 +68,7 @@ class GeminiEmbeddingClientTest {
                 exchange.sendResponseHeaders(status, bytes.length);
                 exchange.getResponseBody().write(bytes);
             } catch (IOException ignored) {
-                // client đã bỏ vì timeout
+                // Client đã bỏ vì timeout
             } finally {
                 exchange.close();
             }
@@ -149,14 +149,14 @@ class GeminiEmbeddingClientTest {
         GeminiEmbeddingClient client = client();
 
         assertThat(client.embed("Giá tiêm phòng  cho chó").status()).isEqualTo(Status.OK);
-        // Khác hoa/thường và khoảng trắng → cùng khoá cache.
+        // Khác hoa thường và khoảng trắng vẫn dùng chung khoá cache
         Result again = client.embed("  giá tiêm phòng cho CHÓ ");
 
         assertThat(again.status()).isEqualTo(Status.CACHED);
         assertThat(again.values()).containsExactly(1, 2, 3, 4);
         assertThat(paths).hasSize(1);
         assertThat(client.callsToday()).isEqualTo(1);
-        // Dấu tiếng Việt vẫn phân biệt: câu khác dấu là câu khác.
+        // Khác dấu tiếng Việt là câu khác
         assertThat(client.embed("gia tiem phong cho cho").status()).isEqualTo(Status.OK);
         assertThat(paths).hasSize(2);
     }
@@ -166,8 +166,8 @@ class GeminiEmbeddingClientTest {
         GeminiEmbeddingClient client = client("k", settings(900, 1200, 2));
         client.embed("câu số một nè");
         client.embed("câu số hai nè");
-        client.embed("câu số một nè"); // dùng lại → câu hai thành cũ nhất
-        client.embed("câu số ba nè");  // đẩy câu hai ra
+        client.embed("câu số một nè"); // dùng lại câu một nên câu hai thành cũ nhất
+        client.embed("câu số ba nè"); // đẩy câu hai ra khỏi cache
 
         assertThat(client.embed("câu số một nè").status()).isEqualTo(Status.CACHED);
         assertThat(client.embed("câu số hai nè").status()).isEqualTo(Status.OK);
@@ -183,10 +183,10 @@ class GeminiEmbeddingClientTest {
         assertThat(client.isAvailable()).isFalse();
         assertThat(paths).hasSize(2);
 
-        // 10:00 → 23:59 giờ VN vẫn là hôm nay
+        // Đến cuối ngày giờ Việt Nam vẫn tính là hôm nay
         clock.advance(Duration.ofHours(13).plusMinutes(59));
         assertThat(client.embed("câu thứ ba nè").status()).isEqualTo(Status.DAILY_CAP);
-        // qua 0 giờ VN → ngày mới
+        // Qua nửa đêm giờ Việt Nam thì sang ngày mới
         clock.advance(Duration.ofMinutes(2));
         assertThat(client.embed("câu thứ ba nè").status()).isEqualTo(Status.OK);
     }
@@ -201,7 +201,7 @@ class GeminiEmbeddingClientTest {
         status = 200;
         assertThat(client.embed("câu thứ hai nè").status()).isEqualTo(Status.RATE_LIMITED);
         assertThat(client.isAvailable()).isFalse();
-        assertThat(paths).hasSize(1); // lần sau không gọi mạng
+        assertThat(paths).hasSize(1); // lần sau lấy từ cache, không gọi mạng
 
         clock.advance(Duration.ofSeconds(50));
         assertThat(client.embed("câu thứ hai nè").status()).isEqualTo(Status.RATE_LIMITED);
@@ -211,7 +211,7 @@ class GeminiEmbeddingClientTest {
 
     @Test
     void dailyQuota429OnlyPausesForConfiguredMinutesToo() {
-        // Không tắt A2 tới nửa đêm Pacific nữa: đổi key / nâng gói phải có tác dụng sau ~1 phút.
+        // Gặp 429 chỉ tạm dừng ít phút rồi thử lại
         GeminiEmbeddingClient client = client();
         status = 429;
         errorBody = "{\"error\":{\"code\":429,\"details\":[{\"violations\":[{\"quotaId\":"
@@ -252,7 +252,7 @@ class GeminiEmbeddingClientTest {
         client.embed("câu số bốn nè");
         client.embed("câu số năm nè");
 
-        assertThat(client.embed("câu số sáu nè").status()).isEqualTo(Status.FAILED); // mới 3 lỗi liên tiếp ở lần này
+        assertThat(client.embed("câu số sáu nè").status()).isEqualTo(Status.FAILED); // mới có 3 lỗi liên tiếp ở lần này
         assertThat(client.embed("câu số bảy nè").status()).isEqualTo(Status.CIRCUIT_OPEN);
     }
 

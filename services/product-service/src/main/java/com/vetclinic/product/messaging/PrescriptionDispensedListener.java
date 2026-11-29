@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Trừ kho thuốc khi phiếu thu đơn thuốc đã thu tiền. Không bao giờ chặn việc thu tiền (nghe bất đồng bộ). */
+// Trừ kho thuốc khi phiếu thu đã thu tiền
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -23,15 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Bệnh án của một lượt khám, kèm đơn thuốc. Một lịch hẹn có tối đa một bệnh án.
- *
- * {@code appointmentId} là UUID thường — lịch hẹn nằm ở booking-service, khác database nên không
- * có khoá ngoại. Còn {@code petId} có khoá ngoại thật tới {@code pets} vì thú cưng ở ngay đây.
- *
- * {@code customerUserId} và {@code doctorUserId} chép lại lúc lập bệnh án, không hỏi lại
- * booking-service mỗi lần đọc: bệnh án phải đọc được cả khi booking-service đang tắt.
- */
+// Bệnh án của một lượt khám kèm đơn thuốc, mỗi lịch hẹn có tối đa một bệnh án
+// Lưu sẵn khách và bác sĩ để đọc được cả khi booking-service tắt
 @Entity
 @Table(name = "medical_records")
 @Getter

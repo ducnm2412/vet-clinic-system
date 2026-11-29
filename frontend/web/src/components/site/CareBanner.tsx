@@ -6,10 +6,7 @@ import { Leaf, Paw } from "./Decor";
 const ORANGE = "#f57c1f";
 const FADE = "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)";
 
-/**
- * Banner cam sát footer (mép sóng footer đè lên phần đệm dưới). Nền, dấu chân, lá cây vẽ bằng
- * CSS; ảnh hiển thị tối đa đúng cỡ gốc để không vỡ nét.
- */
+// Banner cam sát footer
 export function CareBanner({
   title,
   subtitle,
@@ -20,7 +17,7 @@ export function CareBanner({
   title: React.ReactNode;
   subtitle: string;
   cta: { href: string; label: string };
-  /** displayWidth: cỡ hiển thị tối đa; mặc định = width gốc. Ảnh nhỏ có thể cho to hơn chút. */
+  // displayWidth là cỡ hiển thị tối đa của ảnh
   image: { src: string; alt: string; width: number; height: number; displayWidth?: number };
   extra?: React.ReactNode;
 }) {
@@ -60,7 +57,7 @@ export function CareBanner({
         </div>
 
         <div className="relative w-[85%] shrink-0 sm:w-full md:mr-16" style={{ maxWidth: image.displayWidth ?? image.width }}>
-          {/* Mảng cam hữu cơ + vòng nét đứt phía sau ảnh */}
+          {/* Mảng cam và vòng nét đứt phía sau ảnh */}
           <div aria-hidden className="absolute -inset-x-10 -inset-y-8 rounded-[58%_42%_55%_45%/48%_60%_40%_52%] bg-[linear-gradient(135deg,#ffcf9f,#f7a65a)] opacity-80" />
           <div aria-hidden className="absolute -right-14 -top-12 size-32 rounded-full border-2 border-dashed border-[#f57c1f]/50" />
           <div aria-hidden className="absolute -bottom-8 -left-12 size-20 rounded-full bg-white/70" />

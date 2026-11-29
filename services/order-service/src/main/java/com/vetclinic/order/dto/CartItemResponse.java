@@ -11,7 +11,7 @@ public record CartItemResponse(
         BigDecimal price,
         Integer quantity,
         BigDecimal lineTotal,
-        /** Còn bán và còn đủ hàng không — để giao diện cảnh báo trước khi khách bấm đặt. */
+        // Sản phẩm còn bán và còn đủ hàng hay không
         Boolean available,
         String unavailableReason
 ) {

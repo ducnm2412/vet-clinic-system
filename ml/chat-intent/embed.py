@@ -62,7 +62,7 @@ class ApiError(RuntimeError):
     def __init__(self, status: int, detail: str, daily: bool = False):
         super().__init__(f"HTTP {status}: {detail}")
         self.status = status
-        self.daily = daily  # 429 do hạn mức theo NGÀY → thử lại vô ích
+        self.daily = daily  # 429 do hạn mức theo NGÀY nên thử lại vô ích
 
 
 def _post(url: str, body: dict, key: str, timeout: float = 60.0) -> dict:
@@ -90,7 +90,7 @@ def _post(url: str, body: dict, key: str, timeout: float = 60.0) -> dict:
 
 
 def post_with_backoff(url: str, body: dict, key: str, kind: str) -> dict:
-    """Gọi POST; 429/5xx/lỗi mạng → chờ 2^i giây (+ nhiễu), tối đa MAX_RETRIES lần thử lại."""
+    """Gọi POST; 429/5xx/lỗi mạng thì chờ 2^i giây (+ nhiễu), tối đa MAX_RETRIES lần thử lại."""
     for attempt in range(MAX_RETRIES + 1):
         CALLS[kind] += 1
         try:

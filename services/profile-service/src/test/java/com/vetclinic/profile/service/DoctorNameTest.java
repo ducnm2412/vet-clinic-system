@@ -12,7 +12,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** VD-20 — họ tên bác sĩ đi từ auth-service sang danh sách công khai. */
+// Test họ tên bác sĩ từ auth-service hiện trong danh sách công khai
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false"})
 @Transactional
 class DoctorNameTest {
@@ -30,7 +30,7 @@ class DoctorNameTest {
 
     @Test
     void doctorAccountCreated_appearsPubliclyWithName() {
-        // Trước đây bác sĩ phải tự mở trang hồ sơ một lần mới có mặt trong danh sách công khai.
+        // Bác sĩ có trong danh sách công khai ngay khi tài khoản được tạo
         UUID userId = UUID.randomUUID();
         listener.onStaffAccountCreated(new StaffAccountCreatedEvent(userId, "bs@example.com", "Trần Minh Khoa", "DOCTOR"));
 
@@ -48,7 +48,7 @@ class DoctorNameTest {
 
     @Test
     void sameEventTwice_isSafe_andKeepsProfileDetails() {
-        // RabbitMQ giao ít nhất một lần — nhận lại không được tạo trùng hay xoá chuyên môn đã khai.
+        // Nhận lại sự kiện không tạo trùng hay xóa chuyên môn đã khai
         UUID userId = UUID.randomUUID();
         StaffAccountCreatedEvent event = new StaffAccountCreatedEvent(userId, "bs@example.com", "Phạm Thu Hà", "DOCTOR");
         listener.onStaffAccountCreated(event);

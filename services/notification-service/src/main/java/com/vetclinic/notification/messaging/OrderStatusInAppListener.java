@@ -7,10 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Báo khách trên chuông khi đơn hàng đổi trạng thái. Tách khỏi thư báo (hàng đợi riêng) để lỗi gửi
- * email không làm thông báo bị lưu trùng ở mỗi lần RabbitMQ thử lại.
- */
+// Báo khách trên chuông khi đơn hàng đổi trạng thái
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -20,7 +17,7 @@ public class OrderStatusInAppListener {
 
     @RabbitListener(queues = RabbitMQConfig.ORDER_STATUS_INAPP_QUEUE)
     public void onOrderStatusChanged(OrderStatusChangedEvent event) {
-        // Khách vừa tự bấm huỷ / "đã nhận hàng" thì không cần báo lại chính họ.
+        // Khách tự thao tác thì không cần báo lại chính họ
         if (event.byCustomer()) {
             return;
         }

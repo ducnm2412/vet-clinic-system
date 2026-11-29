@@ -18,12 +18,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * CN-18, VD-21: một dịch vụ của phòng khám (khám tổng quát, tiêm phòng, phẫu thuật…).
- *
- * Tên lớp là ClinicService chứ không phải Service: trong dự án này "service" còn nghĩa là
- * microservice, và package {@code service} đã có sẵn.
- */
+// Một dịch vụ của phòng khám như khám tổng quát, tiêm phòng, phẫu thuật
 @Entity
 @Table(name = "clinic_services")
 @Getter
@@ -37,7 +32,7 @@ public class ClinicService {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    /** Ổn định theo thời gian: frontend chọn biểu tượng theo slug, đổi tên hiển thị không sao. */
+    // Mã cố định để frontend chọn biểu tượng, đổi tên hiển thị không ảnh hưởng
     @Column(nullable = false, unique = true, length = 80)
     private String slug;
 
@@ -47,12 +42,12 @@ public class ClinicService {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    /** Để nhân viên ước lượng và hiện cho khách. Chưa dùng để chia khung giờ — mọi ca vẫn 30 phút. */
+    // Thời lượng ước tính để hiện cho khách, chưa dùng để chia khung giờ
     @Column(name = "duration_minutes", nullable = false)
     @Builder.Default
     private Integer durationMinutes = 30;
 
-    /** Có thể để trống: nhiều ca phải khám xong mới báo giá được. */
+    // Giá tham khảo, có thể để trống khi phải khám xong mới báo giá
     @Column(name = "reference_price", precision = 12, scale = 2)
     private BigDecimal referencePrice;
 

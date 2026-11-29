@@ -20,10 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * CN-39 / VD-11: ca trực quyết định giờ khám. Chạy trên booking_db_test (VD-12), rollback sau mỗi
- * test.
- */
+// Ca trực quyết định giờ khám, chạy trên database test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class DoctorShiftTest {
@@ -53,7 +50,7 @@ class DoctorShiftTest {
 
         assertThat(slotTimes()).isNotEmpty()
                 .allSatisfy(time -> assertThat(time).isBetween(LocalTime.of(8, 0), LocalTime.of(11, 30)));
-        // Giờ chiều nằm ngoài ca sáng nên không mở.
+        // Giờ chiều ngoài ca sáng nên không mở
         assertThat(slotTimes()).doesNotContain(LocalTime.of(13, 0), LocalTime.of(16, 30));
     }
 

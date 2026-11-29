@@ -9,7 +9,7 @@ export interface Category {
 
 export interface CategoryRequest {
   name: string;
-  /** Chỉ chữ thường, số và dấu gạch ngang — backend chặn bằng regex. */
+  // Đường dẫn ngắn của danh mục
   slug: string;
   description?: string;
 }
@@ -40,7 +40,7 @@ export interface ProductRequest {
   price: number;
   unit: string;
   imageUrl?: string;
-  /** Chỉ dùng khi tạo mới. Đổi tồn sau đó phải đi qua endpoint kho để có vết. */
+  // Tồn kho ban đầu khi tạo mới
   initialStock?: number;
   lowStockThreshold?: number;
   active?: boolean;
@@ -55,37 +55,34 @@ export interface StockMovement {
   quantityChange: number;
   quantityAfter: number;
   note: string | null;
-  /** Với dòng SALE/RETURN đây là id đơn hàng sinh ra biến động. */
+  // Mã đơn hàng gây ra biến động
   referenceId: string | null;
   createdBy: string | null;
   createdAt: string;
 }
 
 export interface StockAdjustmentRequest {
-  /** SALE và RETURN do RabbitMQ sinh ra, người dùng không nhập tay. */
+  // Chỉ cho nhập kho hoặc điều chỉnh
   type: Extract<StockMovementType, "IMPORT" | "ADJUSTMENT">;
-  /** Âm được khi kiểm kê thiếu (ADJUSTMENT), nhưng không bao giờ bằng 0. */
+  // Số lượng thay đổi, có thể âm
   quantityChange: number;
   note?: string;
 }
 
 export interface ProductFilter {
   keyword?: string;
-  /** Trang quản lý: "all" = cả hàng đang bán lẫn đã ẩn, "hidden" = chỉ hàng đã ẩn. Khách luôn chỉ thấy hàng đang bán. */
+  // Lọc sản phẩm theo trạng thái hiện hoặc ẩn
   visibility?: "active" | "all" | "hidden";
   categoryId?: string;
   minPrice?: number;
   maxPrice?: number;
   page?: number;
   size?: number;
-  /**
-   * Dạng "trường,chiều" — ví dụ "price,asc". Không phải tham số riêng của product-service
-   * mà do Spring Pageable đọc, nên chỉ nhận đúng tên cột của entity: name, price, createdAt.
-   */
+  // Sắp xếp dạng trường,chiều
   sort?: string;
 }
 
-/** Trạng thái tồn suy ra từ product, dùng chung cho badge và bộ lọc. */
+// Trạng thái tồn kho của sản phẩm
 export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
 
 export function stockStatusOf(p: Product): StockStatus {

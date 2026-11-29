@@ -53,7 +53,7 @@ class CustomerInfoLookupTest {
         assertThat(lookup.find(userId, TOKEN).name()).isNull();
         assertThat(lookup.find(userId, TOKEN).phone()).isEqualTo("0901234567");
 
-        // doReturn/doThrow: gọi lại when(mock.x()) sẽ chạy chính stub cũ và ném lỗi ngay trong test.
+        // Dùng doReturn để không chạy lại stub cũ
         doReturn(new AuthClient.CustomerAccountView(userId, "A", "B")).when(authClient).getCustomer(any(), any());
         doThrow(down()).when(profileClient).getCustomerProfile(any(), any());
         assertThat(lookup.find(userId, TOKEN).name()).isEqualTo("A B");

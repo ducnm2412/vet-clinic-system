@@ -15,13 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// @Transactional (giống MedicalRecordServiceTest/PaymentServiceTest): gọi thẳng listener để test
-// LOGIC xử lý message (tạo Payment đúng, idempotent) với DB thật, không đi qua vòng publish/consume
-// RabbitMQ thật — việc đó (routing key, exchange, message thực sự tới được consumer) đã được verify
-// end-to-end thủ công (xem báo cáo Phase 7) và đúng pattern AppointmentEventPublisherTest cho chiều
-// publish ở PaymentEventPublisherTest. Tách riêng để test logic không phụ thuộc thời gian khởi động
-// consumer container (có thể mất vài giây khi Spring context vừa lên, không liên quan gì tới
-// đúng/sai của logic tạo Payment).
+// Gọi thẳng listener để kiểm tra logic tạo khoản thu, không đi qua RabbitMQ
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class PrescriptionCreatedEventListenerTest {
@@ -54,10 +48,10 @@ class PrescriptionCreatedEventListenerTest {
         assertThat(found.get().getItems().get(0).getDosage()).isEqualTo("250mg");
         assertThat(found.get().getItems().get(0).getFrequency()).isEqualTo("2x/day");
         assertThat(found.get().getItems().get(0).getDurationDays()).isEqualTo(7);
-        // Giá chốt theo lúc kê; số lượng để quầy nhập.
+        // Đơn giá lấy theo lúc kê, số lượng để quầy nhập
         assertThat(found.get().getItems().get(0).getUnitPrice()).isEqualByComparingTo("12000");
         assertThat(found.get().getItems().get(0).getQuantity()).isNull();
-        // Tiền dịch vụ đi kèm phiếu, cạnh tiền thuốc.
+        // Tiền dịch vụ đi kèm phiếu cùng tiền thuốc
         assertThat(found.get().getServiceName()).isEqualTo("Khám, tư vấn & điều trị bệnh");
         assertThat(found.get().getServiceAmount()).isEqualByComparingTo("150000");
     }
@@ -68,8 +62,7 @@ class PrescriptionCreatedEventListenerTest {
         PrescriptionCreatedEvent event = new PrescriptionCreatedEvent(medicalRecordId, UUID.randomUUID(),
                 UUID.randomUUID(), List.of(new PrescriptionCreatedEvent.Item("DrugA", "1 tab", "1x/day", 5, null)), null, null);
 
-        // RabbitMQ là at-least-once — giả lập redelivery bằng cách gọi listener 2 lần với event
-        // giống hệt nhau (cùng medicalRecordId).
+        // Giả lập message giao lại bằng cách gọi listener hai lần
         listener.onPrescriptionCreated(event);
         listener.onPrescriptionCreated(event);
 

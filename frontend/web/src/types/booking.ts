@@ -2,35 +2,32 @@ import type { Pet } from "./profile";
 
 export type AppointmentStatus =
   | "PENDING"
-  /** Khách đã gửi yêu cầu theo giờ mong muốn; chờ phòng khám xếp bác sĩ. */
+  // Chờ phòng khám xếp bác sĩ
   | "AWAITING_ASSIGNMENT"
-  /** Phòng khám đề xuất giờ khác; chờ khách đồng ý hoặc huỷ. */
+  // Chờ khách đồng ý giờ đề xuất
   | "AWAITING_CUSTOMER"
   | "CONFIRMED"
   | "CANCELLED"
   | "COMPLETED"
   | "NO_SHOW";
 
-/** Trạng thái đơn thuốc: tạo ra là PENDING, thu tiền xong thành PAID, phát thuốc thành RECEIVED. */
+// Trạng thái đơn thuốc
 export type PrescriptionStatus = "PENDING" | "PAID" | "RECEIVED";
 
-/**
- * Khách chỉ chọn thú cưng và giờ — hệ thống tự gán slot, không chọn bác sĩ.
- * Bác sĩ được xếp trả về trong `Appointment.doctorUserId`.
- */
+// Dữ liệu khách gửi khi đặt lịch
 export interface AppointmentRequest {
   petId: string;
   date: string;
   startTime: string;
-  /** VD-21: không bắt buộc — khách chưa rõ cần gì thì mô tả ở ô lý do khám. */
+  // Dịch vụ khách chọn, không bắt buộc
   serviceId?: string;
   reason?: string;
 }
 
-/** booking-service: ClinicServiceResponse — danh mục dịch vụ của phòng khám (VD-21). */
+// Một dịch vụ trong danh mục của phòng khám
 export interface ClinicService {
   id: string;
-  /** Ổn định theo thời gian: giao diện chọn biểu tượng theo slug. */
+  // Mã định danh dùng để chọn biểu tượng
   slug: string;
   name: string;
   description: string | null;
@@ -51,46 +48,40 @@ export interface ClinicServiceRequest {
 
 export interface Appointment {
   id: string;
-  /** null khi lịch còn chờ xếp bác sĩ (AWAITING_*): chưa có khung giờ của ai. */
+  // Khung giờ đã xếp, null khi chưa xếp bác sĩ
   slotId: string | null;
-  /**
-   * Bác sĩ phụ trách, lấy từ slot (VD-16). Tra tên qua useDoctorDirectory. null khi chưa xếp.
-   * Chưa có slot thì `date`/`startTime` là giờ khách mong muốn.
-   */
+  // Bác sĩ phụ trách, null khi chưa xếp
   doctorUserId: string | null;
   date: string;
   startTime: string;
   endTime: string;
   customerUserId: string;
   petId: string;
-  /** VD-21: dịch vụ khách chọn; null với lịch hẹn cũ hoặc khách không chọn. */
+  // Dịch vụ khách chọn, có thể null
   serviceId: string | null;
   serviceName: string | null;
   reason: string | null;
   status: AppointmentStatus;
   createdAt: string;
   updatedAt: string;
-  /** Giờ phòng khám đề xuất khi không xếp được đúng giờ khách chọn (AWAITING_CUSTOMER). */
+  // Giờ phòng khám đề xuất
   proposedDate: string | null;
   proposedStartTime: string | null;
-  /**
-   * Giờ khách chọn lúc gửi yêu cầu; null với lịch đặt kiểu cũ. Khi có đề xuất, `date`/`startTime`
-   * là giờ đề xuất còn đây là giờ ban đầu.
-   */
+  // Giờ khách chọn ban đầu
   preferredDate: string | null;
   preferredStartTime: string | null;
 }
 
-/** Một bác sĩ trong danh sách admin chọn khi xếp lịch. */
+// Một bác sĩ trong danh sách xếp lịch
 export interface DoctorAvailability {
   doctorUserId: string;
   fullName: string | null;
   specialty: string | null;
-  /** Chưa có lịch khám vào giờ đó — chọn được. */
+  // Bác sĩ còn trống giờ đó
   free: boolean;
-  /** Giờ đó nằm trong ca trực đã xếp; chỉ để gợi ý, bác sĩ ngoài ca vẫn xếp được. */
+  // Giờ đó nằm trong ca trực
   onShift: boolean;
-  /** Số lịch bác sĩ đã có trong ngày. */
+  // Số lịch trong ngày của bác sĩ
   dayLoad: number;
 }
 
@@ -100,12 +91,9 @@ export interface ProposeTimeRequest {
   startTime: string;
 }
 
-/** Bản chi tiết kèm hồ sơ thú cưng, dùng cho màn hình khám của bác sĩ. */
+// Chi tiết lịch hẹn kèm hồ sơ thú cưng
 export interface AppointmentDetail extends Appointment {
-  /**
-   * Dịch vụ và giá (VND) dùng để tính tiền khám: dịch vụ khách chọn, không chọn thì dịch vụ khám mặc định.
-   * Không dùng để hiển thị "khách đã chọn gì" — đó là `serviceName`.
-   */
+  // Dịch vụ và giá dùng để tính tiền khám
   billingServiceName?: string | null;
   billingServicePrice?: number | null;
   pet: Pet | null;
@@ -117,10 +105,7 @@ export interface AvailableTime {
   availableCount: number;
 }
 
-/**
- * Một mốc giờ khách chọn được khi gửi yêu cầu đặt lịch. `remaining` là số yêu cầu còn nhận được
- * ở mốc đó (0 = đã đầy hoặc đã qua).
- */
+// Một mốc giờ đặt lịch và số chỗ còn lại
 export interface ClinicHour {
   startTime: string;
   endTime: string;
@@ -130,7 +115,7 @@ export interface ClinicHour {
 
 export type SlotStatus = "AVAILABLE" | "BOOKED" | "CANCELLED";
 
-/** Khung giờ khám của một bác sĩ trong một ngày. */
+// Khung giờ khám của bác sĩ trong một ngày
 export interface AppointmentSlot {
   id: string;
   doctorUserId: string;
@@ -142,7 +127,7 @@ export interface AppointmentSlot {
   updatedAt: string;
 }
 
-/** Khi khung giờ đã kín, backend trả 409 kèm tối đa 3 gợi ý thay thế. */
+// Khung giờ gợi ý khi giờ đã chọn bị kín
 export interface SuggestedSlot {
   date: string;
   startTime: string;
@@ -169,7 +154,7 @@ export interface PrescriptionItemRequest {
 export interface MedicalRecord {
   id: string;
   appointmentId: string;
-  /** pet-service chép sẵn ba trường này lúc lập bệnh án — xem services/pet-service/README.md. */
+  // Thông tin thú cưng chép vào bệnh án
   petId: string;
   customerUserId: string;
   doctorUserId: string;

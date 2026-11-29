@@ -12,19 +12,19 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-/** Quầy chốt số tiền: tiền dịch vụ + từng dòng thuốc (đơn giá, số lượng thực tế phát ra). */
+// Yêu cầu chốt tiền: tiền dịch vụ và từng dòng thuốc
 public record SetItemsRequest(
-        // Có thể rỗng: lượt khám không kê thuốc thì phiếu chỉ có tiền dịch vụ.
+        // Danh sách dòng thuốc, có thể rỗng nếu không kê thuốc
         @NotNull(message = "Thiếu danh sách dòng thuốc")
         @Valid
         List<Line> items,
 
-        // Tiền dịch vụ quầy xác nhận (giá tham khảo sửa được). Null = giữ nguyên số đang có trên phiếu.
+        // Tiền dịch vụ, null thì giữ nguyên số hiện có
         @DecimalMin(value = "0", message = "Tiền dịch vụ không được âm")
         @DecimalMax(value = "9999999999", message = "Tiền dịch vụ quá lớn")
         BigDecimal serviceAmount,
 
-        // Tên dịch vụ để ghi vào phiếu khi phiếu cũ chưa có; null = giữ nguyên.
+        // Tên dịch vụ, null thì giữ nguyên
         @Size(max = 120, message = "Tên dịch vụ tối đa 120 ký tự")
         String serviceName
 ) {

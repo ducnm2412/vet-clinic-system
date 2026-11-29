@@ -11,20 +11,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Mô hình TF-IDF + hồi quy logistic xuất từ Python (ml/chat-intent/train.py) ra JSON. Định dạng và
- * cách tính phải khớp hệt ml/chat-intent/MODEL_FORMAT.md — sửa một phía thì sửa cả phía kia và chạy
- * lại MlIntentParityTest.
- *
- * Bất biến sau khi nạp (immutable), dùng chung an toàn giữa các luồng.
- */
+// Mô hình TF-IDF và hồi quy logistic đọc từ JSON, cách tính phải khớp với code Python
 public final class MlIntentModel {
 
-    /** Kết quả dự đoán. {@code probs[k]} ứng với {@link #labels()}{@code .get(k)}. */
+    // Kết quả dự đoán kèm xác suất từng nhãn
     public record Prediction(Intent intent, double confidence, double[] probs) {
     }
 
-    /** File mô hình đọc được nhưng không đúng hợp đồng (nhãn lạ, sai kích thước...). */
+    // Lỗi khi file mô hình đọc được nhưng sai hợp đồng
     public static final class InvalidModelException extends IllegalArgumentException {
         public InvalidModelException(String message) {
             super(message);
@@ -211,7 +205,7 @@ public final class MlIntentModel {
         return labels;
     }
 
-    /** Ngưỡng tin cậy ghi trong file mô hình. */
+    // Ngưỡng tin cậy ghi trong file mô hình
     public double threshold() {
         return threshold;
     }
@@ -220,10 +214,7 @@ public final class MlIntentModel {
         return featureCount;
     }
 
-    /**
-     * Dự đoán ý định. Câu chuẩn hoá rỗng → OTHER với confidence 0 và probs toàn 0 (không tính đặc trưng),
-     * nên tầng trên coi là "không chắc chắn".
-     */
+    // Dự đoán ý định, câu rỗng sau chuẩn hoá thì trả OTHER với độ tin cậy 0
     public Prediction predict(String message) {
         String normalized = TextNormalizer.normalize(message);
         if (normalized.isEmpty()) {
@@ -259,7 +250,7 @@ public final class MlIntentModel {
         return new Prediction(labels.get(best), probs[best], probs);
     }
 
-    /** tf → 1 + ln(tf) → × idf → chuẩn hoá L2 trong khối → cộng vào logit. */
+    // Tính TF-IDF cho một khối đặc trưng, chuẩn hoá L2 rồi cộng vào logit
     private void addBlock(Block block, Map<Integer, Integer> counts, double[] logits) {
         if (counts.isEmpty()) {
             return;
@@ -291,7 +282,7 @@ public final class MlIntentModel {
         }
     }
 
-    /** Unigram và bigram ("a b"). */
+    // Sinh unigram và bigram theo từ
     private static Map<Integer, Integer> countWords(String[] tokens, Map<String, Integer> vocab) {
         Map<Integer, Integer> counts = new HashMap<>();
         for (int i = 0; i < tokens.length; i++) {
@@ -303,10 +294,7 @@ public final class MlIntentModel {
         return counts;
     }
 
-    /**
-     * Char n-gram trong từng từ có đệm cách hai đầu (" " + t + " "). Cắt theo code point để khớp
-     * cách Python cắt chuỗi.
-     */
+    // Sinh char n-gram trong từng từ, cắt theo code point để khớp với Python
     private static Map<Integer, Integer> countChars(String[] tokens, Block block) {
         Map<Integer, Integer> counts = new HashMap<>();
         for (String token : tokens) {

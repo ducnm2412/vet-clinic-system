@@ -4,7 +4,7 @@ import org.springframework.security.core.AuthenticatedPrincipal;
 
 import java.util.UUID;
 
-// getName() trả email (không phải userId) để Authentication#getName() dùng nhất quán như auth-service.
+// Thông tin người dùng lấy từ JWT, getName trả về email
 public record AuthenticatedUser(UUID userId, String email) implements AuthenticatedPrincipal {
 
     @Override

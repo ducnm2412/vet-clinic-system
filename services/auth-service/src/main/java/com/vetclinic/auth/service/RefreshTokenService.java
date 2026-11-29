@@ -13,19 +13,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * VD-05 — vòng đời refresh token.
- *
- * Trước đây refresh token là một JWT ký cùng khoá với access token, không lưu ở đâu cả, và
- * cũng không có endpoint nào nhận nó. Không lưu thì không thu hồi được: lộ ra là kẻ gian dùng
- * được trọn 7 ngày, bấm đăng xuất cũng vô ích.
- *
- * Bây giờ:
- * - Token là 32 byte ngẫu nhiên, không phải JWT — không có cách nào đem nó thay access token.
- * - Server chỉ lưu bản băm SHA-256.
- * - Mỗi lần làm mới là xoay vòng: token cũ bị thu hồi, sinh token mới.
- * - Token đã xoay vòng mà vẫn bị đem ra dùng thì thu hồi sạch mọi phiên của tài khoản đó.
- */
+// Quản lý vòng đời refresh token: sinh ngẫu nhiên, lưu bản băm, xoay vòng mỗi lần dùng
+// Token cũ bị dùng lại thì thu hồi mọi phiên
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
@@ -33,7 +22,7 @@ public class RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProperties jwtProperties;
 
-    /** Sinh một refresh token mới cho người dùng. Trả về chuỗi gốc — lần duy nhất nó tồn tại. */
+    // Tạo refresh token mới và trả về chuỗi gốc
     @Transactional
     public String issue(UUID userId) {
         String raw = TokenHasher.newRawToken();
@@ -47,13 +36,8 @@ public class RefreshTokenService {
         return raw;
     }
 
-    /**
-     * Dùng một refresh token: kiểm tra rồi thu hồi nó ngay, trả về chủ của nó.
-     *
-     * `noRollbackFor` không phải trang trí. Khi phát hiện token bị dùng lại, việc thu hồi mọi
-     * phiên xảy ra NGAY TRƯỚC khi ném lỗi — mà @Transactional mặc định rollback khi có
-     * exception, tức là thu hồi xong lại bị huỷ ngầm và kẻ gian vẫn giữ được phiên.
-     */
+    // Kiểm tra và thu hồi refresh token, trả về chủ sở hữu
+    // Không rollback khi lỗi để giữ lệnh thu hồi
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public UUID consume(String raw) {
         RefreshToken token = refreshTokenRepository.findByTokenHash(TokenHasher.hash(raw))
@@ -62,8 +46,7 @@ public class RefreshTokenService {
         Instant now = Instant.now();
 
         if (token.isRevoked()) {
-            // Token đã xoay vòng mà vẫn có người cầm — có hai bên cùng giữ nó, và không biết
-            // bên nào là chủ thật. Cắt hết, buộc đăng nhập lại bằng mật khẩu.
+            // Token đã xoay vòng bị dùng lại, thu hồi mọi phiên của tài khoản
             refreshTokenRepository.revokeAllActiveForUser(token.getUserId(), now);
             throw new InvalidRefreshTokenException();
         }
@@ -76,7 +59,7 @@ public class RefreshTokenService {
         return token.getUserId();
     }
 
-    /** Đăng xuất. Token không tồn tại hay đã thu hồi thì thôi, không báo lỗi. */
+    // Đăng xuất, token không tồn tại hoặc đã thu hồi thì bỏ qua
     @Transactional
     public void revoke(String raw) {
         refreshTokenRepository.findByTokenHash(TokenHasher.hash(raw))

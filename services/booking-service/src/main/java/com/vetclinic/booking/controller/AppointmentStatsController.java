@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 
-/** CN-47: nguồn số liệu lịch khám cho reporting-service. */
+// Cung cấp số liệu lịch khám cho reporting-service
 @RestController
 @RequiredArgsConstructor
 public class AppointmentStatsController {

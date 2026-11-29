@@ -27,7 +27,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class ToolExecutorTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
-    // Hôm nay = 2026-11-24 (giờ Việt Nam)
+    // Hôm nay là 2026-11-24 theo giờ Việt Nam
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-24T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
     private MockRestServiceServer server;
     private ToolExecutor executor;

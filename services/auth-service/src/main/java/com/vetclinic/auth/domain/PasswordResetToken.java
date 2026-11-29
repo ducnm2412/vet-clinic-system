@@ -16,9 +16,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Một yêu cầu đặt lại mật khẩu. Chỉ giữ bản băm của token, không giữ chuỗi gốc.
- */
+// Yêu cầu đặt lại mật khẩu, chỉ lưu bản băm của token
 @Entity
 @Table(name = "password_reset_tokens")
 @Getter

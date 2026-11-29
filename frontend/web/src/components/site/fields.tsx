@@ -5,11 +5,7 @@ import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, 
 import { cn } from "@/lib/utils/cn";
 import { fold } from "@/lib/vnAdmin";
 
-/*
-  Ô nhập của website khách hàng: cao 48px, bo tròn, cỡ chữ 16px.
-  16px là ngưỡng iOS không tự phóng to trang khi người ta chạm vào ô — dưới mức đó thì cả
-  bố cục nhảy một cái mỗi lần gõ.
-*/
+// Class cho ô nhập của website, cỡ chữ 16px để iOS không phóng to
 
 export function fieldClass(invalid?: boolean): string {
   return cn(
@@ -148,10 +144,7 @@ export const SiteSelect = forwardRef<
   );
 });
 
-/**
- * Ô gõ có gợi ý, chỉ nhận giá trị nằm trong `options`. Gõ không dấu cũng khớp ("ben nghe" ra
- * "Phường Bến Nghé"). Rời ô mà chưa chọn thì trả lại giá trị đang có, không để chữ gõ dở lọt ra ngoài.
- */
+// Ô gõ có gợi ý, chỉ nhận giá trị trong danh sách
 export function SiteCombobox({
   label,
   hint,
@@ -172,8 +165,7 @@ export function SiteCombobox({
 }) {
   const id = useId();
   const listId = `${id}-list`;
-  // Chữ đang gõ dở; null nghĩa là không gõ, ô hiện đúng `value` (nên giá trị bị đổi từ nơi khác,
-  // như ghim bản đồ, tự hiện theo mà không cần effect đồng bộ).
+  // Chữ đang gõ dở, null là đang không gõ
   const [typing, setTyping] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -206,7 +198,7 @@ export function SiteCombobox({
       e.preventDefault();
       choose(shown[active]);
     } else if (e.key === "Escape" && open) {
-      // Chỉ đóng danh sách; Esc lần nữa mới đóng hộp thoại.
+      // Esc chỉ đóng danh sách
       e.preventDefault();
       e.stopPropagation();
       setTyping(null);
@@ -262,8 +254,7 @@ export function SiteCombobox({
                   id={`${id}-opt-${i}`}
                   role="option"
                   aria-selected={o === value}
-                  // mousedown (không phải click) + preventDefault: chọn xong rồi ô mới mất focus,
-                  // nếu không onBlur chạy trước và đóng danh sách trước khi kịp nhận lượt chọn.
+                  // Chọn bằng mousedown để kịp nhận trước khi ô mất focus
                   onMouseDown={(e) => {
                     e.preventDefault();
                     choose(o);

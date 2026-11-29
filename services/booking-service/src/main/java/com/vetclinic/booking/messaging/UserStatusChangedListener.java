@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** CN-08: chỉ quan tâm tài khoản bác sĩ — khoá khách hay nhân viên không ảnh hưởng giờ khám. */
+// Chỉ xử lý khoá tài khoản bác sĩ, các vai trò khác bỏ qua
 @Slf4j
 @Component
 @RequiredArgsConstructor

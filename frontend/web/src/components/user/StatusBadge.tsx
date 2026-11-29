@@ -1,7 +1,7 @@
 import { APPOINTMENT_LOOK, orderLook, StatusPill } from "@/components/site/StatusPill";
 import type { AppointmentStatus, OrderSummary } from "@/types";
 
-/** Nhãn trạng thái — bọc StatusPill có sẵn để màu trạng thái thống nhất toàn site. */
+// Nhãn trạng thái lịch hẹn
 export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }) {
   return <StatusPill look={APPOINTMENT_LOOK[status]} />;
 }

@@ -2,7 +2,7 @@ package com.vetclinic.order.messaging;
 
 import com.vetclinic.order.domain.Order;
 
-/** Dựng {@link OrderPlacedEvent} từ đơn, dùng chung cho các chỗ phát. */
+// Dựng sự kiện đơn mới từ đơn hàng
 public final class OrderPlacedEvents {
 
     private OrderPlacedEvents() {

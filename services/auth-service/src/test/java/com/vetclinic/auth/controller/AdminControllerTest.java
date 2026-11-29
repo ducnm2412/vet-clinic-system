@@ -67,7 +67,7 @@ class AdminControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.message").value("Account created for it-doctor@example.com with role DOCTOR"));
 
-        // Tài khoản do Admin tạo phải ACTIVE ngay — login được luôn, không cần verify email.
+        // Tài khoản do admin tạo phải đăng nhập được ngay
         String loginBody = """
                 {"email":"it-doctor@example.com","password":"password123"}
                 """;

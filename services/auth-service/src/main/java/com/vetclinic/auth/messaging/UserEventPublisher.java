@@ -22,7 +22,7 @@ public class UserEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    // AFTER_COMMIT: chỉ đẩy message lên RabbitMQ khi transaction xoá user đã commit thành công.
+    // Chỉ gửi sự kiện xoá tài khoản lên RabbitMQ sau khi transaction commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCustomerAccountCreated(CustomerAccountCreatedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.USER_EVENTS_EXCHANGE, ROUTING_KEY_CUSTOMER_CREATED, event);
@@ -41,7 +41,7 @@ public class UserEventPublisher {
         log.info("Published user.staff-created event for userId={} role={}", event.userId(), event.role());
     }
 
-    // CN-08. AFTER_COMMIT: khoá bị rollback thì booking-service không được chặn lịch của bác sĩ.
+    // Chỉ gửi sự kiện khoá hoặc mở khoá tài khoản sau khi transaction commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUserStatusChanged(UserStatusChangedEvent event) {
         String routingKey = event.locked() ? ROUTING_KEY_USER_LOCKED : ROUTING_KEY_USER_UNLOCKED;
@@ -49,15 +49,14 @@ public class UserEventPublisher {
         log.info("Published {} event for userId={}", routingKey, event.userId());
     }
 
-    // AFTER_COMMIT: chỉ đẩy message lên RabbitMQ khi transaction đăng ký user đã commit thành
-    // công — tránh trường hợp DB rollback nhưng notification-service vẫn lỡ gửi email chào mừng.
+    // Chỉ gửi sự kiện đăng ký sau khi commit để tránh gửi email khi DB đã rollback
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUserRegistered(UserRegisteredEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.USER_EVENTS_EXCHANGE, ROUTING_KEY_USER_REGISTERED, event);
         log.info("Published user.registered event for userId={}", event.userId());
     }
 
-    // AFTER_COMMIT: token chưa commit thì email chứa link chưa có token nào để dùng.
+    // Chỉ gửi email đặt lại mật khẩu sau khi token đã được lưu
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPasswordResetRequested(PasswordResetRequestedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.USER_EVENTS_EXCHANGE, ROUTING_KEY_PASSWORD_RESET_REQUESTED, event);

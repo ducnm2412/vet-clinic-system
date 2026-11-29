@@ -37,7 +37,7 @@ public class CartItem {
     @JoinColumn(name = "cart_id", nullable = false)
     private Cart cart;
 
-    /** Chỉ lưu id — sản phẩm thuộc product_db, không tham chiếu chéo database. */
+    // Chỉ lưu id sản phẩm, không tham chiếu chéo database
     @Column(name = "product_id", nullable = false)
     private UUID productId;
 

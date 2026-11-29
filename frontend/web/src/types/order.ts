@@ -5,13 +5,10 @@ export type OrderStatus =
   | "COMPLETED"
   | "CANCELLED";
 
-/**
- * COD và ONLINE là hai cách khách trả khi đặt qua giỏ hàng. CASH và BANK_TRANSFER do nhân viên
- * chọn khi thu tại quầy.
- */
+// Các phương thức thanh toán
 export type OrderPaymentMethod = "COD" | "ONLINE" | "CASH" | "BANK_TRANSFER";
 
-/** Kênh bán: giỏ hàng giao tận nơi, hay nhân viên lập và thu ngay tại quầy. */
+// Kênh bán: online hoặc tại quầy
 export type OrderChannel = "ONLINE" | "COUNTER";
 
 export type OrderPaymentStatus = "UNPAID" | "PAID";
@@ -24,7 +21,7 @@ export interface CartItem {
   price: number;
   quantity: number;
   lineTotal: number;
-  /** Giá và tồn hỏi product-service mỗi lần tải giỏ, không tin số liệu client giữ. */
+  // Sản phẩm còn mua được hay không
   available: boolean;
   unavailableReason: string | null;
 }
@@ -33,7 +30,7 @@ export interface Cart {
   items: CartItem[];
   totalItems: number;
   subtotal: number;
-  /** false khi có ít nhất một dòng không mua được — backend sẽ từ chối checkout. */
+  // Giỏ hàng có đặt được hay không
   checkoutable: boolean;
 }
 
@@ -57,9 +54,9 @@ export interface OrderSummary {
   total: number;
   recipientName: string;
   createdAt: string;
-  /** Đơn online đã trả tiền nhưng bị huỷ: nhân viên cần hoàn tiền thủ công. */
+  // Đơn cần hoàn tiền thủ công
   refundRequired: boolean;
-  /** Nhân viên phụ trách đơn (hệ thống chia cho người có ca, hoặc tự nhận). null nếu chưa ai. */
+  // Nhân viên phụ trách đơn
   assignedStaffId: string | null;
   assignedStaffName: string | null;
 }
@@ -69,11 +66,11 @@ export type RefundStatus = "PENDING" | "REFUNDED" | "FAILED" | "MANUAL_REQUIRED"
 export interface Order {
   id: string;
   orderCode: string;
-  /** null với hoá đơn tại quầy của khách lẻ không có tài khoản. */
+  // Người mua, null với khách lẻ
   userId: string | null;
   status: OrderStatus;
   channel: OrderChannel;
-  /** null khi hoá đơn chưa có phương thức thu (không xảy ra với hoá đơn tại quầy). */
+  // Phương thức thanh toán, có thể null
   paymentMethod: OrderPaymentMethod | null;
   paymentStatus: OrderPaymentStatus;
   recipientName: string;
@@ -82,7 +79,7 @@ export interface Order {
   note: string | null;
   subtotal: number;
   shippingFee: number;
-  /** Khoản khám/thuốc gộp vào hoá đơn (payment-service). 0 khi không có. */
+  // Khoản khám gộp vào hoá đơn
   examPaymentId: string | null;
   examAmount: number;
   total: number;
@@ -91,19 +88,16 @@ export interface Order {
   confirmedAt: string | null;
   completedAt: string | null;
   paidAt: string | null;
-  /** Hạn trả của đơn online chưa thanh toán; quá hạn đơn tự huỷ. null với đơn khác. */
+  // Hạn thanh toán của đơn online
   paymentExpiresAt: string | null;
-  /** Mã giao dịch ngân hàng nhân viên ghi khi thu chuyển khoản. */
+  // Mã giao dịch chuyển khoản
   transferReference: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
   refundRequired: boolean;
-  /**
-   * Tiến trình hoàn tiền của đơn online bị huỷ: PENDING = hệ thống đang hoàn tự động qua cổng,
-   * FAILED / MANUAL_REQUIRED = phải hoàn tay, REFUNDED = đã hoàn. null nếu không cần hoàn.
-   */
+  // Trạng thái hoàn tiền của đơn online bị huỷ
   refundStatus: RefundStatus | null;
-  /** Lúc quản trị viên ghi nhận đã hoàn tiền thủ công; null nếu chưa. */
+  // Thời điểm đã hoàn tiền
   refundedAt: string | null;
   refundNote: string | null;
   assignedStaffId: string | null;
@@ -120,15 +114,15 @@ export interface OrderStatusHistory {
 
 export interface CheckoutRequest {
   recipientName: string;
-  /** 10 chữ số bắt đầu bằng 0 — backend chặn bằng regex. */
+  // Số điện thoại 10 chữ số bắt đầu bằng 0
   recipientPhone: string;
   shippingAddress: string;
   note?: string;
-  /** Đặt qua giỏ hàng chỉ có COD hoặc ONLINE — backend từ chối các cách thu tại quầy. */
+  // Chỉ cho chọn COD hoặc ONLINE khi đặt qua giỏ
   paymentMethod: Extract<OrderPaymentMethod, "COD" | "ONLINE">;
 }
 
-/** Link sang cổng để trả tiền cho đơn online. paymentUrl có thể là đường dẫn trong web hoặc địa chỉ ngoài. */
+// Link thanh toán đơn online
 export interface PaymentInit {
   orderId: string;
   paymentUrl: string;
@@ -144,13 +138,13 @@ export type PaymentOutcome =
 
 export interface PaymentResult {
   outcome: PaymentOutcome;
-  /** null khi không tìm thấy giao dịch. */
+  // Mã đơn, null khi không tìm thấy giao dịch
   orderId: string | null;
   orderCode: string | null;
   paymentStatus: OrderPaymentStatus | null;
 }
 
-/** Lựa chọn của khách trên trang cổng giả lập, kèm đúng các tham số (và chữ ký) của link thanh toán. */
+// Dữ liệu gửi từ trang cổng thanh toán giả lập
 export interface MockPaymentSubmit {
   txnRef: string;
   orderCode: string;
@@ -159,24 +153,21 @@ export interface MockPaymentSubmit {
   outcome: "SUCCESS" | "FAILED" | "CANCELLED";
 }
 
-/** Dòng sản phẩm khách mua thêm tại quầy. Giá luôn do server lấy, không gửi lên. */
+// Một dòng sản phẩm mua thêm tại quầy
 export interface CounterInvoiceLine {
   productId: string;
   quantity: number;
 }
 
-/**
- * Lập và thu hoá đơn tại quầy trong một lần. Tiền khám và chủ khoản khám do server đọc từ
- * payment-service theo examPaymentId; hai trường customerName/customerPhone chỉ để in.
- */
+// Dữ liệu lập và thu hoá đơn tại quầy
 export interface CounterInvoiceRequest {
   examPaymentId?: string;
   customerName?: string;
-  /** 10 chữ số bắt đầu bằng 0, hoặc bỏ trống. */
+  // Số điện thoại, có thể bỏ trống
   customerPhone?: string;
   items?: CounterInvoiceLine[];
   paymentMethod: Extract<OrderPaymentMethod, "CASH" | "BANK_TRANSFER">;
-  /** Chỉ có nghĩa với chuyển khoản. */
+  // Mã chuyển khoản, chỉ dùng khi chuyển khoản
   transferReference?: string;
   note?: string;
 }

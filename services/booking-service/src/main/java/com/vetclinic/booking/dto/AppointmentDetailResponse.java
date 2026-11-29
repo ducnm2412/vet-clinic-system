@@ -11,20 +11,18 @@ import java.util.UUID;
 public record AppointmentDetailResponse(
         UUID id,
         UUID slotId,
-        // VD-16: bác sĩ phụ trách. Lấy từ slot — khách không chọn bác sĩ, hệ thống tự xếp, nên
-        // response là chỗ duy nhất người ta biết được mình được xếp cho ai.
+        // Bác sĩ phụ trách, lấy từ slot để khách biết mình được xếp cho ai
         UUID doctorUserId,
         LocalDate date,
         LocalTime startTime,
         LocalTime endTime,
         UUID customerUserId,
         UUID petId,
-        // Tên dịch vụ trả kèm để màn hình không phải gọi thêm lượt nữa; null khi khách không chọn.
+        // Tên dịch vụ trả kèm, null khi khách không chọn
         UUID serviceId,
         String serviceName,
-        // Dịch vụ và giá (VND) dùng để tính tiền khám: dịch vụ khách chọn, không chọn thì dịch vụ khám mặc định
-        // (ClinicServiceCatalog.DEFAULT_BILLING_SLUG). Tách khỏi serviceName để màn hình khách không hiện
-        // một dịch vụ họ không chọn. Null khi dịch vụ chưa có giá hoặc không tìm được dịch vụ mặc định.
+        // Dịch vụ và giá dùng để tính tiền khám, không chọn thì lấy dịch vụ mặc định
+        // Null khi chưa có giá hoặc không tìm được dịch vụ mặc định
         String billingServiceName,
         BigDecimal billingServicePrice,
         String reason,

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/** Thông báo của chính người đang đăng nhập — userId luôn lấy từ token, không nhận từ client. */
+// API thông báo của chính người đang đăng nhập, userId lấy từ token
 @RestController
 @RequiredArgsConstructor
 public class NotificationController {

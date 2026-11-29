@@ -27,7 +27,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/** CN-28, CN-29, CN-30, CN-31: sản phẩm và tồn kho. */
+// Quản lý sản phẩm và tồn kho
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -37,14 +37,13 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final StockMovementRepository stockMovementRepository;
 
-    // ---------- CN-29: tra cứu ----------
+    // Tra cứu sản phẩm
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> search(UUID categoryId, String keyword, BigDecimal minPrice,
                                                 BigDecimal maxPrice, boolean activeOnly, boolean hiddenOnly,
                                                 Pageable pageable) {
-        // Không lọc theo tên thì truyền chuỗi rỗng (khớp mọi bản ghi), không truyền null —
-        // xem ghi chú kiểu tham số ở ProductRepository.search.
+        // Không lọc theo tên thì dùng chuỗi rỗng thay vì null
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? "" : keyword.trim();
 
         Page<ProductResponse> page = productRepository
@@ -59,10 +58,7 @@ public class ProductService {
         return getById(id, true);
     }
 
-    /**
-     * VD-24: hàng đã ẩn coi như không tồn tại với người ngoài. Trả 404 chứ không 403 — 403 là tự
-     * xác nhận "có sản phẩm này, chỉ không cho xem", đủ để dò danh mục hàng sắp bán.
-     */
+    // Lấy sản phẩm theo id, hàng đã ẩn trả 404 với người ngoài
     @Transactional(readOnly = true)
     public ProductResponse getById(UUID id, boolean includeInactive) {
         Product product = findOrThrow(id);
@@ -72,7 +68,7 @@ public class ProductService {
         return toResponse(product);
     }
 
-    // ---------- CN-28: quản lý sản phẩm ----------
+    // Quản lý sản phẩm
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
@@ -98,11 +94,10 @@ public class ProductService {
                 .active(request.active() == null || request.active())
                 .build();
 
-        // saveAndFlush chứ không phải save: @CreationTimestamp chỉ được điền lúc flush,
-        // nếu không response của POST sẽ trả createdAt/updatedAt là null.
+        // Flush ngay để có thời gian tạo trong response
         productRepository.saveAndFlush(product);
 
-        // Tồn ban đầu cũng phải có vết trong lịch sử, nếu không số liệu kho sẽ không đối soát được.
+        // Ghi vết tồn kho ban đầu vào lịch sử
         if (initialStock > 0) {
             recordMovement(product, StockMovementType.IMPORT, initialStock, "Tồn kho khởi tạo", null, null);
         }
@@ -136,18 +131,12 @@ public class ProductService {
         if (request.active() != null) {
             product.setActive(request.active());
         }
-        // initialStock cố tình bị bỏ qua ở đây — đổi tồn kho phải qua adjustStock() để có vết.
+        // Không đổi tồn kho khi cập nhật sản phẩm
 
         return toResponse(product);
     }
 
-    /**
-     * VD-03: không có xoá sản phẩm, chỉ ẩn khỏi cửa hàng.
-     *
-     * {@code stock_movements.product_id} có ON DELETE CASCADE, nên xoá một mặt hàng là cuốn theo
-     * toàn bộ vết nhập xuất của nó — trái hẳn mục đích ghi vết để đối soát. Đơn hàng cũ cũng còn
-     * trỏ tới sản phẩm này. Giống cách đã làm với tài khoản (CN-08): khoá, không xoá.
-     */
+    // Ẩn hoặc hiện sản phẩm, không xoá
     @Transactional
     public ProductResponse setActive(UUID id, boolean active) {
         Product product = findOrThrow(id);
@@ -156,7 +145,7 @@ public class ProductService {
         return toResponse(productRepository.saveAndFlush(product));
     }
 
-    // ---------- CN-30: tồn kho ----------
+    // Tồn kho
 
     @Transactional
     public ProductResponse adjustStock(UUID productId, StockAdjustmentRequest request, UUID actorUserId) {
@@ -188,12 +177,9 @@ public class ProductService {
                 .toList();
     }
 
-    // ---------- CN-31: trừ kho tự động theo sự kiện đơn hàng ----------
+    // Trừ kho theo sự kiện đơn hàng
 
-    /**
-     * Trừ kho cho một dòng hàng của đơn. Trả về false nếu sự kiện này đã xử lý rồi
-     * (RabbitMQ giao at-least-once nên message có thể tới hai lần).
-     */
+    // Trừ kho một dòng hàng, trả false nếu đã xử lý rồi
     @Transactional
     public boolean applySale(UUID productId, int quantity, UUID orderId) {
         if (stockMovementRepository.existsByProductIdAndReferenceIdAndType(
@@ -216,10 +202,7 @@ public class ProductService {
         return true;
     }
 
-    /**
-     * Hoàn hàng về kho khi đơn đã xác nhận bị huỷ. Cũng chống trùng như applySale, nhưng
-     * theo type RETURN nên một đơn có thể vừa có dòng SALE vừa có dòng RETURN.
-     */
+    // Hoàn kho một dòng hàng khi đơn bị huỷ
     @Transactional
     public boolean applyReturn(UUID productId, int quantity, UUID orderId) {
         if (stockMovementRepository.existsByProductIdAndReferenceIdAndType(
@@ -235,22 +218,10 @@ public class ProductService {
         return true;
     }
 
-    /**
-     * VD-14: trừ kho cho TOÀN BỘ một đơn, tất-cả-hoặc-không.
-     *
-     * order-service gọi hàm này ngay lúc nhân viên xác nhận đơn và đợi kết quả. Thiếu một món
-     * là ném lỗi, transaction cuốn lại, kho không đổi gì và đơn không được xác nhận — thay vì
-     * chốt bán rồi mới phát hiện thiếu hàng như cách phát sự kiện trước đây.
-     *
-     * Chạy lại với cùng orderId thì không trừ hai lần: mỗi dòng đã trừ đều có vết trong
-     * stock_movements theo (productId, orderId, SALE).
-     *
-     * @return số dòng thực sự vừa trừ (0 nghĩa là đơn này đã trừ kho từ trước).
-     */
+    // Trừ kho cả đơn, thiếu một món thì không trừ gì
     @Transactional
     public int applyOrderSale(UUID orderId, List<OrderLine> lines) {
-        // Trừ theo thứ tự productId cố định: hai đơn chứa cùng hai sản phẩm mà khoá ngược
-        // chiều nhau sẽ ôm khoá chéo và kẹt (deadlock).
+        // Xử lý theo thứ tự productId để tránh deadlock
         List<OrderLine> ordered = lines.stream()
                 .sorted(Comparator.comparing(line -> line.productId().toString()))
                 .toList();
@@ -264,13 +235,13 @@ public class ProductService {
         return applied;
     }
 
-    /** Một dòng hàng cần trừ kho. */
+    // Một dòng hàng cần trừ kho
     public record OrderLine(UUID productId, int quantity) {
     }
 
-    // ---------- nội bộ ----------
+    // Hàm nội bộ
 
-    /** VD-02: dùng cho mọi thao tác ĐỔI tồn kho. Đọc thường (findOrThrow) chỉ để hiển thị. */
+    // Đọc sản phẩm kèm khoá dòng để đổi tồn kho
     private Product findForUpdateOrThrow(UUID id) {
         return productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + id));

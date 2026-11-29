@@ -35,10 +35,7 @@ const METHODS: Array<{ value: CounterMethod; label: string; hint: string }> = [
   { value: "BANK_TRANSFER", label: "Chuyển khoản", hint: "Đối chiếu với app ngân hàng rồi ghi mã giao dịch" },
 ];
 
-/**
- * Hai lối vào: khách lẻ (lập và thu một lần) và hoá đơn chờ của khoản khám (mở sẵn, thêm sản phẩm,
- * rồi thu). `?payment=` từ phiếu thu thuốc đi vào lối thứ hai.
- */
+// Màn lập và thu hoá đơn tại quầy
 export function CounterInvoiceView({ initialPaymentId }: { initialPaymentId?: string }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -71,8 +68,7 @@ export function CounterInvoiceView({ initialPaymentId }: { initialPaymentId?: st
     refetchOnWindowFocus: false,
   });
 
-  // Sản phẩm mẫu (id không phải UUID) lọt vào từ lúc kho tắt: backend sẽ từ chối CẢ hoá đơn nếu còn một dòng
-  // như vậy, nên tự gỡ và báo rõ thay vì để quầy bấm thu rồi nhận lỗi 400 khó hiểu.
+  // Tự gỡ sản phẩm mẫu không có id thật để backend không từ chối hoá đơn
   useEffect(() => {
     const bad = lines.filter((l) => !UUID_RE.test(l.product.id));
     if (bad.length === 0) return;
@@ -129,8 +125,7 @@ export function CounterInvoiceView({ initialPaymentId }: { initialPaymentId?: st
     }
   }
 
-  // Chỉ nạp lại khi hoá đơn từ server đổi (id/trạng thái); applyInvoice đọc state hiện tại nên
-  // không đưa vào deps, kẻo mỗi lần gõ phím lại nạp đè sản phẩm đang chọn.
+  // Chỉ nạp lại khi hoá đơn trên server đổi id hoặc trạng thái
   useEffect(() => {
     const order = opened.data;
     if (!order) return;
@@ -198,7 +193,7 @@ export function CounterInvoiceView({ initialPaymentId }: { initialPaymentId?: st
       qc.invalidateQueries({ queryKey: ["orders"] });
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["medical-records"] });
-      // Hoá đơn đã thu: bản lưu cũ (còn chờ) không được dùng lại nếu mở lại đúng đường dẫn này.
+      // Bỏ cache hoá đơn chờ vừa thu xong
       qc.removeQueries({ queryKey: ["exam-invoice"] });
       toast.success("Đã thu tiền và lập hoá đơn");
     },
@@ -531,7 +526,7 @@ export function CounterInvoiceView({ initialPaymentId }: { initialPaymentId?: st
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
               />
-              {/* Hoá đơn chờ đã có mã đơn; khách lẻ chưa có thì ghi nội dung chung. */}
+              {/* Nội dung chuyển khoản theo mã đơn hoặc nội dung chung */}
               <TransferQr amount={total} content={draft?.orderCode ?? "Thanh toan quay"} />
             </div>
           )}

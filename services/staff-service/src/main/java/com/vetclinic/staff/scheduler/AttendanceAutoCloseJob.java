@@ -12,16 +12,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Quét định kỳ và tự đóng các ngày công đã qua mà người đi làm quên bấm "Ra ca", để ca không treo "Chưa ra ca"
- * mãi và có giờ công để tính. Quét theo giờ (không hẹn đúng nửa đêm) nên máy chủ tắt qua đêm thì lượt sau tự bù.
- * Đặt {@code attendance.auto-close-enabled=false} để tắt.
- */
+// Định kỳ tự đóng các ngày công đã qua mà quên ra ca
 @Slf4j
 @Component
 public class AttendanceAutoCloseJob {
 
-    // Mỗi lượt xử lý tối đa chừng này bản ghi; phần còn lại để lượt sau.
+    // Số bản ghi tối đa xử lý mỗi lượt
     static final int BATCH_SIZE = 200;
 
     private final AttendanceRecordRepository attendanceRepository;
@@ -51,7 +47,7 @@ public class AttendanceAutoCloseJob {
                     closed++;
                 }
             } catch (RuntimeException e) {
-                // Một bản ghi lỗi không được chặn các bản còn lại; lượt sau sẽ thử lại.
+                // Lỗi một bản ghi không chặn các bản ghi còn lại
                 log.error("Không tự đóng được ngày công {}", id, e);
             }
         }

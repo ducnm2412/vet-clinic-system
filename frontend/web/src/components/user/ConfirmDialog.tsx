@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { SiteButton } from "@/components/site/primitives";
 import { SiteDialog } from "@/components/site/SiteDialog";
 
-/** Hộp xác nhận cho thao tác không hoàn tác được (xoá thú cưng, huỷ lịch, huỷ đơn…). */
+// Hộp xác nhận cho thao tác không hoàn tác được
 export function ConfirmDialog({
   open,
   title,

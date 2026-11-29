@@ -18,9 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// KHÔNG tắt eureka.client.enabled — test này cần đăng ký thật vào Eureka để Feign LoadBalancer
-// resolve được tên "pet-service" ra instance thật đang chạy (bắt buộc pet-service phải đang chạy
-// sẵn cùng Eureka server thật, và pet_db phải có con vật TEST_PET_ID, khi chạy test này).
+// Test tích hợp thật, cần Eureka và pet-service đang chạy
 @SpringBootTest
 class PetServiceClientTest {
 

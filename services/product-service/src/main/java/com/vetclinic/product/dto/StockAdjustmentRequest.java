@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record StockAdjustmentRequest(
         @NotNull StockMovementType type,
-        // Âm được khi ADJUSTMENT (kiểm kê thiếu), nhưng không bao giờ được bằng 0.
+        // Số lượng thay đổi, khác 0
         @NotNull Integer quantityChange,
         @Size(max = 500) String note
 ) {
@@ -21,7 +21,7 @@ public record StockAdjustmentRequest(
         if (type == null || quantityChange == null) {
             return true;
         }
-        // SALE do sự kiện RabbitMQ sinh ra, không nhận qua API thủ công.
+        // Kiểm tra dấu số lượng khớp với loại, không cho nhập SALE tay
         return switch (type) {
             case IMPORT, RETURN -> quantityChange > 0;
             case ADJUSTMENT -> true;

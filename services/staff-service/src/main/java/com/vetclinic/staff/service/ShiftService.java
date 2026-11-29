@@ -19,13 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-39: xếp ca trực. Chỉ ADMIN.
- *
- * Ca của bác sĩ quyết định giờ khám mở ra cho khách: booking-service nghe sự kiện ở đây và chỉ
- * sinh khung giờ trong phạm vi ca. Bác sĩ không có ca thì ngày đó khách không đặt được — đó là
- * điểm chốt của VD-11 (trước đây mọi bác sĩ đều có lịch mọi ngày).
- */
+// Xếp ca trực, ca bác sĩ quyết định giờ khám mở cho khách
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -33,7 +27,7 @@ public class ShiftService {
 
     static final long MAX_RANGE_DAYS = 366;
 
-    /** Giờ làm việc cố định của phòng khám: một ca là cả ngày 08:00–17:00 (nghỉ trưa nằm trong ca). */
+    // Giờ làm việc mặc định của phòng khám
     public static final LocalTime DEFAULT_START = LocalTime.of(8, 0);
     public static final LocalTime DEFAULT_END = LocalTime.of(17, 0);
 
@@ -49,7 +43,7 @@ public class ShiftService {
             throw new StaffExceptions.InvalidRequestException("Giờ kết thúc phải sau giờ bắt đầu");
         }
 
-        // Người đang nghỉ thì không xếp ca vào ngày đó; muốn xếp phải bỏ ngày nghỉ trước.
+        // Không xếp ca vào ngày người đó đang nghỉ
         List<LocalDate> onLeave = leaveRepository.findByUserIdAndDateIn(request.userId(), request.dates()).stream()
                 .map(l -> l.getDate()).sorted().toList();
         if (!onLeave.isEmpty()) {
@@ -62,7 +56,7 @@ public class ShiftService {
         List<LocalDate> skipped = new ArrayList<>();
 
         for (LocalDate date : request.dates().stream().distinct().sorted().toList()) {
-            // Xếp lại đúng ca đã có thì bỏ qua, không báo lỗi: admin bấm lại cả tuần là chuyện thường.
+            // Ca đã có thì bỏ qua, không báo lỗi
             if (shiftRepository.existsByUserIdAndDateAndStartTime(request.userId(), date, start)) {
                 skipped.add(date);
                 continue;

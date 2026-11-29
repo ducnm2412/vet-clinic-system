@@ -13,7 +13,7 @@ const SERIES = [
   { key: "cancelled", label: "Đã huỷ", color: CHART.cancelled },
 ] as const;
 
-/** Số lịch mỗi kỳ, chồng theo kết quả. "Chờ khám" gộp PENDING và CONFIRMED. */
+// Biểu đồ số lịch mỗi kỳ, chồng theo kết quả
 export function AppointmentChart({ report, height = 240 }: { report: AppointmentReport; height?: number }) {
   const data = report.points.map((p) => ({
     label: periodLabel(report.interval, p.periodStart),

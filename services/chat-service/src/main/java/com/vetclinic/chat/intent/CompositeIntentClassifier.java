@@ -17,27 +17,8 @@ import java.io.InputStream;
 import java.time.Clock;
 import java.util.Optional;
 
-/**
- * Bộ phân loại ý định ChatService dùng, chọn theo app.chat.intent.mode:
- * <ul>
- *   <li>{@code rules}: chỉ RuleIntentClassifier.</li>
- *   <li>{@code hybrid} (mặc định): luật ra EMERGENCY → EMERGENCY ngay; ML đủ tin cậy → nhãn ML (kể cả
- *       EMERGENCY, để bắt câu nguy hiểm mà luật bỏ sót); còn lại → nhãn luật.</li>
- *   <li>{@code ml}: ML đủ tin cậy → nhãn ML, dưới ngưỡng → OTHER; luật EMERGENCY vẫn ghi đè.</li>
- * </ul>
- * Bất biến an toàn: câu luật nhận là EMERGENCY luôn ra EMERGENCY, ở mọi chế độ, với mọi mô hình. Câu luật
- * nhận là OFF_TOPIC (dò prompt, jailbreak, nội dung vi phạm) cũng ghi đè ML như vậy.
- *
- * Tầng phụ A2 (embedding Gemini + hồi quy logistic, app.chat.intent.a2.*), chỉ ở {@code hybrid} và {@code ml}:
- * sau khi luật không ghi đè, A1 dự đoán; CHỈ khi confidence A1 &lt; {@code a2.trigger-below} mới gọi A2. A2 đủ tin
- * cậy (≥ ngưỡng trong file A2) → nhãn A2 (kể cả EMERGENCY); A2 không chắc / lỗi / bị bỏ qua (hết trần, 429, ngắt
- * mạch, timeout, câu quá ngắn) → logic cũ. A2 không bao giờ ném lỗi ra ngoài. Không có API key hoặc không nạp được
- * file A2 (kể cả sai hợp đồng — A2 chỉ là tầng phụ) → cảnh báo và chạy như chưa có A2.
- *
- * Không có file mô hình hoặc không đọc được → cảnh báo và lùi về {@code rules} (service vẫn chạy).
- * File đọc được nhưng sai hợp đồng (nhãn lạ, sai kích thước) → lỗi khởi động, vì đó là lỗi triển khai.
- * Không ghi log nội dung tin nhắn; chỉ ghi nhãn + confidence ở mức DEBUG.
- */
+// Bộ phân loại ý định chính, kết hợp luật, mô hình ML và tầng A2 theo chế độ cấu hình
+// Luật khẩn cấp và luật chặn dò prompt luôn được ưu tiên
 @Primary
 @Component
 public class CompositeIntentClassifier implements IntentClassifier {
@@ -63,15 +44,12 @@ public class CompositeIntentClassifier implements IntentClassifier {
                 properties.intent().a2() == null ? 0 : properties.intent().a2().triggerBelow());
     }
 
-    /** @param ml null = không có mô hình, mọi chế độ lùi về rules */
+    // Khởi tạo không có A2, ml null thì mọi chế độ lùi về luật
     public CompositeIntentClassifier(RuleIntentClassifier rules, IntentMode requestedMode, MlIntentClassifier ml) {
         this(rules, requestedMode, ml, null, 0);
     }
 
-    /**
-     * @param a2             null = không có tầng A2
-     * @param a2TriggerBelow gọi A2 khi confidence A1 nhỏ hơn giá trị này
-     */
+    // Khởi tạo đầy đủ, A2 chỉ được gọi khi độ tin cậy của A1 thấp hơn ngưỡng
     public CompositeIntentClassifier(RuleIntentClassifier rules, IntentMode requestedMode, MlIntentClassifier ml,
                                      EmbeddingIntentClassifier a2, double a2TriggerBelow) {
         this.rules = rules;
@@ -83,7 +61,7 @@ public class CompositeIntentClassifier implements IntentClassifier {
         } else {
             this.mode = requested;
         }
-        // A2 chỉ là tầng sau A1: không có A1 (đã lùi về rules) thì cũng không dùng A2.
+        // Không có A1 thì cũng không dùng A2
         this.a2 = mode == IntentMode.RULES ? null : a2;
         this.a2TriggerBelow = a2TriggerBelow;
         log.info("Bộ phân loại ý định: chế độ {}{}{}", mode.name().toLowerCase(),
@@ -92,10 +70,7 @@ public class CompositeIntentClassifier implements IntentClassifier {
                         + " (ngưỡng A2 " + this.a2.threshold() + ")" : "");
     }
 
-    /**
-     * Nạp tầng A2; trả null (kèm cảnh báo) khi bị tắt, chưa có API key, hoặc không nạp được file mô hình A2
-     * (kể cả file sai hợp đồng: A2 là tầng phụ, không được làm service dừng).
-     */
+    // Nạp tầng A2, trả null kèm cảnh báo nếu bị tắt hoặc không nạp được
     static EmbeddingIntentClassifier loadA2(ResourceLoader resourceLoader, ObjectMapper mapper,
                                             ChatProperties properties, Clock clock) {
         ChatProperties.A2 settings = properties.intent().a2();
@@ -130,11 +105,7 @@ public class CompositeIntentClassifier implements IntentClassifier {
         return new EmbeddingIntentClassifier(model, client, settings.minWords());
     }
 
-    /**
-     * Nạp mô hình; trả null (kèm cảnh báo) nếu không có file hoặc không đọc được.
-     *
-     * @throws MlIntentModel.InvalidModelException file sai hợp đồng — để service dừng với lỗi rõ ràng
-     */
+    // Nạp mô hình ML, trả null nếu không có file, ném lỗi nếu file sai hợp đồng
     static MlIntentClassifier loadModel(ResourceLoader resourceLoader, ObjectMapper mapper,
                                         ChatProperties.IntentSettings settings) {
         String path = settings.modelPath();
@@ -157,12 +128,12 @@ public class CompositeIntentClassifier implements IntentClassifier {
         }
     }
 
-    /** Chế độ đang chạy thật (sau khi lùi về rules nếu thiếu mô hình). */
+    // Chế độ đang chạy thật sau khi đã lùi về luật nếu thiếu mô hình
     public IntentMode effectiveMode() {
         return mode;
     }
 
-    /** Có tầng A2 đang hoạt động không. */
+    // Cho biết tầng A2 có đang hoạt động không
     public boolean hasA2() {
         return a2 != null;
     }
@@ -178,7 +149,7 @@ public class CompositeIntentClassifier implements IntentClassifier {
         if (mode == IntentMode.RULES) {
             return ruleIntent;
         }
-        // Luật khẩn cấp và luật chặn dò prompt/nội dung vi phạm là regex chính xác: luôn ghi đè ML.
+        // Luật khẩn cấp và luật chặn dò prompt luôn ghi đè kết quả ML
         if (ruleIntent == Intent.EMERGENCY || ruleIntent == Intent.OFF_TOPIC) {
             log.debug("intent={} source=rules-override", ruleIntent);
             return ruleIntent;
@@ -188,7 +159,7 @@ public class CompositeIntentClassifier implements IntentClassifier {
         try {
             prediction = ml.predict(message);
         } catch (RuntimeException e) {
-            // Chỉ ghi tên lớp lỗi: thông điệp lỗi có thể chứa nội dung tin nhắn của khách.
+            // Chỉ ghi tên lớp lỗi vì thông điệp có thể chứa nội dung tin nhắn
             log.warn("Mô hình ý định lỗi khi dự đoán, dùng nhãn luật: {}", e.getClass().getSimpleName());
             return ruleIntent;
         }

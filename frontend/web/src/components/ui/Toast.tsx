@@ -20,7 +20,7 @@ interface Toast {
 }
 
 interface ToastApi {
-  /** Báo việc đã xong. Dùng thể hoàn thành: "Đã lưu bệnh án". */
+  // Báo thao tác thành công
   success: (message: string) => void;
   error: (message: string) => void;
 }
@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (kind: ToastKind, message: string) => {
       const id = nextId++;
       setItems((list) => [...list, { id, kind, message }]);
-      // Lỗi ở lâu hơn vì người dùng thường cần đọc kỹ rồi mới xử lý.
+      // Lỗi hiện lâu hơn thông báo thường
       window.setTimeout(() => remove(id), kind === "error" ? 7000 : 4000);
     },
     [remove],

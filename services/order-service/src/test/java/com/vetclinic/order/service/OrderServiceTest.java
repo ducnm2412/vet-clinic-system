@@ -94,7 +94,7 @@ class OrderServiceTest {
         ReflectionTestUtils.setField(orderService, "shippingFee", new BigDecimal("30000"));
         ReflectionTestUtils.setField(orderService, "onlinePaymentTimeoutMinutes", 30L);
 
-        // Huỷ/hết hạn đọc đơn bằng bản khoá dòng; test dùng chung kho đơn giả với findById.
+        // Bản khoá dòng dùng chung kho đơn giả với findById
         when(orderRepository.findByIdForUpdate(any())).thenAnswer(inv -> orderRepository.findById(inv.getArgument(0)));
 
         userId = UUID.randomUUID();
@@ -105,7 +105,7 @@ class OrderServiceTest {
 
         when(cartService.getOrCreateCart(userId)).thenReturn(cart);
         when(orderRepository.existsByOrderCode(any())).thenReturn(false);
-        // Mặc định product-service trừ kho thành công; test nào cần hỏng thì stub đè lên.
+        // Mặc định trừ kho thành công
         when(productClient.deductStock(any(), any()))
                 .thenReturn(new ProductClient.StockDeductionResponse(UUID.randomUUID(), 1));
     }
@@ -119,7 +119,7 @@ class OrderServiceTest {
         return new CheckoutRequest("Nguyen Van A", "0901234567", "12 Le Loi", null, PaymentMethod.COD);
     }
 
-    // ---------- CN-33: checkout ----------
+    // Đặt hàng
 
     @Test
     void checkout_computesTotalsAndSnapshotsPrice() {
@@ -128,11 +128,11 @@ class OrderServiceTest {
         OrderResponse response = orderService.checkout(userId, request());
 
         assertThat(response.status()).isEqualTo(OrderStatus.PENDING);
-        assertThat(response.subtotal()).isEqualByComparingTo("300000");   // 150000 x 2
+        assertThat(response.subtotal()).isEqualByComparingTo("300000"); // Giá 150000 nhân 2
         assertThat(response.shippingFee()).isEqualByComparingTo("30000");
         assertThat(response.total()).isEqualByComparingTo("330000");
         assertThat(response.items()).hasSize(1);
-        // Giá phải được chụp lại vào đơn, không phải tham chiếu sang product-service.
+        // Giá được chụp lại vào đơn
         assertThat(response.items().get(0).unitPrice()).isEqualByComparingTo("150000");
         assertThat(response.items().get(0).sku()).isEqualTo("SKU-1");
     }
@@ -160,7 +160,7 @@ class OrderServiceTest {
         assertThat(response.paymentMethod()).isEqualTo(PaymentMethod.ONLINE);
         assertThat(response.paymentStatus()).isEqualTo(PaymentStatus.UNPAID);
         assertThat(response.paidAt()).isNull();
-        // Hạn trả = lúc đặt + 30 phút (cho phép lệch vài giây do thời gian chạy test).
+        // Hạn trả là lúc đặt cộng 30 phút
         assertThat(response.paymentExpiresAt())
                 .isBetween(before.plus(Duration.ofMinutes(30)), Instant.now().plus(Duration.ofMinutes(30)));
         assertThat(response.total()).isEqualByComparingTo("330000");
@@ -173,8 +173,7 @@ class OrderServiceTest {
         orderService.checkout(userId, new CheckoutRequest(
                 "Nguyen Van A", "0901234567", "12 Le Loi", null, PaymentMethod.ONLINE));
 
-        // Kho chỉ trừ khi nhân viên xác nhận đơn (sau khi đã trả tiền), không phải lúc đặt. Đơn online
-        // cũng chưa báo nhân viên: chưa trả tiền thì chưa có gì để xác nhận.
+        // Đặt hàng chưa trừ kho, đơn online chưa trả thì chưa báo nhân viên
         verifyNoInteractions(eventPublisher);
     }
 
@@ -203,7 +202,7 @@ class OrderServiceTest {
 
         String code = orderService.checkout(userId, request()).orderCode();
 
-        // Dạng VCyyMMdd-XXXX để khách đọc qua điện thoại.
+        // Mã đơn có dạng VCyyMMdd-XXXX
         assertThat(code).matches("VC\\d{6}-[A-Z2-9]{4}");
     }
 
@@ -213,7 +212,7 @@ class OrderServiceTest {
 
         orderService.checkout(userId, request());
 
-        // Giỏ phải rỗng sau khi đặt, tránh khách bấm đặt hai lần.
+        // Giỏ phải rỗng sau khi đặt
         assertThat(cart.getItems()).isEmpty();
     }
 
@@ -227,7 +226,7 @@ class OrderServiceTest {
 
     @Test
     void checkout_insufficientStock_throws() {
-        stubProduct(1, true, "150000");   // khách đặt 2, kho còn 1
+        stubProduct(1, true, "150000"); // Khách đặt 2, kho chỉ còn 1
 
         assertThatThrownBy(() -> orderService.checkout(userId, request()))
                 .isInstanceOf(ProductUnavailableException.class)
@@ -262,11 +261,11 @@ class OrderServiceTest {
 
         orderService.checkout(userId, request());
 
-        // Đặt hàng chưa trừ kho — chỉ xác nhận mới trừ.
+        // Đặt hàng chưa trừ kho
         verify(eventPublisher, never()).publishEvent(any(OrderCompletedEvent.class));
     }
 
-    // ---------- CN-37: xác nhận đơn phát sự kiện trừ kho ----------
+    // Xác nhận đơn và trừ kho
 
     @Test
     void confirm_publishesOrderCompletedEvent() {
@@ -298,7 +297,7 @@ class OrderServiceTest {
                 .satisfies(line -> assertThat(line.quantity()).isEqualTo(2));
     }
 
-    // VD-14: thiếu hàng thì đơn KHÔNG được xác nhận, và không phát sự kiện nào.
+    // Thiếu hàng thì không xác nhận và không phát sự kiện
     @Test
     void confirm_whenStockRunsOut_keepsOrderPendingAndTellsStaffWhichItem() {
         Order order = existingOrder(OrderStatus.PENDING);
@@ -348,14 +347,14 @@ class OrderServiceTest {
         Order order = existingOrder(OrderStatus.PENDING);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
 
-        // Không được bỏ qua bước xác nhận.
+        // Không được bỏ qua bước xác nhận
         assertThatThrownBy(() -> orderService.ship(order.getId(), UUID.randomUUID(), null))
                 .isInstanceOf(InvalidOrderStateException.class);
     }
 
-    // ---------- Báo khách khi đơn đổi trạng thái ----------
+    // Báo khách khi đơn đổi trạng thái
 
-    /** Mọi OrderStatusChangedEvent đã phát (các sự kiện khác như trừ kho/hoàn kho bị bỏ qua). */
+    // Lấy các sự kiện đổi trạng thái đã phát
     private List<OrderStatusChangedEvent> statusEvents() {
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(eventPublisher, org.mockito.Mockito.atLeast(0)).publishEvent(captor.capture());
@@ -449,7 +448,7 @@ class OrderServiceTest {
         assertThat(saved.getValue().getCustomerEmail()).isEqualTo("khach@example.com");
     }
 
-    // ---------- Khách xác nhận đã nhận hàng ----------
+    // Khách xác nhận đã nhận hàng
 
     @Test
     void confirmReceived_completesTheShippingOrderAndLogsWhoDidIt() {
@@ -459,7 +458,7 @@ class OrderServiceTest {
         OrderResponse response = orderService.confirmReceived(userId, order.getId());
 
         assertThat(response.status()).isEqualTo(OrderStatus.COMPLETED);
-        // COD: nhận hàng xong coi như đã thu tiền, giống nhân viên bấm Hoàn tất.
+        // Đơn COD nhận hàng xong coi như đã thu tiền
         assertThat(response.paymentStatus()).isEqualTo(PaymentStatus.PAID);
         ArgumentCaptor<OrderStatusHistory> history = ArgumentCaptor.forClass(OrderStatusHistory.class);
         verify(historyRepository).save(history.capture());
@@ -491,7 +490,7 @@ class OrderServiceTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
     }
 
-    // ---------- Chia đơn cho nhân viên ----------
+    // Chia đơn cho nhân viên
 
     @Test
     void checkout_cod_assignsAStaffMemberBeforeAnnouncingTheOrder() {
@@ -553,7 +552,7 @@ class OrderServiceTest {
         }
     }
 
-    // ---------- Tự hoàn tất đơn đã giao ----------
+    // Tự hoàn tất đơn đã giao
 
     @Test
     void autoComplete_completesAShippingOrderAsTheSystemAndTellsTheCustomer() {
@@ -568,7 +567,7 @@ class OrderServiceTest {
         verify(historyRepository).save(history.capture());
         assertThat(history.getValue().getChangedBy()).isNull();
         assertThat(history.getValue().getNote()).contains("Tự động").contains("7 ngày");
-        // Không phải khách tự bấm nên khách vẫn được báo đơn đã hoàn tất.
+        // Hệ thống tự hoàn tất nên vẫn báo khách
         assertThat(statusEvents()).singleElement().satisfies(e -> assertThat(e.byCustomer()).isFalse());
     }
 
@@ -585,7 +584,7 @@ class OrderServiceTest {
         verify(historyRepository, never()).save(any());
     }
 
-    // ---------- Huỷ đơn ----------
+    // Huỷ đơn
 
     @Test
     void cancelPendingOrder_doesNotRestock() {
@@ -595,7 +594,7 @@ class OrderServiceTest {
         orderService.cancel(order.getId(), userId, false, "Đổi ý");
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
-        // Chưa từng trừ kho thì không phát sự kiện hoàn kho.
+        // Chưa trừ kho thì không phát sự kiện hoàn kho
         verify(eventPublisher, never()).publishEvent(any(OrderCancelledEvent.class));
     }
 
@@ -627,14 +626,14 @@ class OrderServiceTest {
         Order order = existingOrder(OrderStatus.PENDING);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
 
-        // Trả 404 chứ không phải 403, để người lạ không dò được id đơn nào có thật.
+        // Trả 404 thay vì 403
         assertThatThrownBy(() -> orderService.getMyOrder(UUID.randomUUID(), order.getId()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void counterOrderWithoutAccount_isInvisibleToCustomersInsteadOfCrashing() {
-        // Hoá đơn của khách lẻ có userId NULL: không được NPE, chỉ trả 404 như đơn của người khác.
+        // Đơn có userId null không được gây NPE
         Order order = existingOrder(OrderStatus.COMPLETED);
         order.setUserId(null);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
@@ -660,7 +659,7 @@ class OrderServiceTest {
         assertThat(response.paidAt()).isNotNull().isEqualTo(response.completedAt());
     }
 
-    // ---------- đơn thanh toán online: xác nhận, giao, huỷ, hết hạn ----------
+    // Đơn thanh toán online
 
     private Order onlineOrder(OrderStatus status, PaymentStatus paymentStatus) {
         Order order = existingOrder(status);
@@ -739,7 +738,7 @@ class OrderServiceTest {
         Order order = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
         orderService.cancel(order.getId(), userId, false, "Đổi ý");
-        // Hoàn tự động không được (cổng từ chối) → quản trị viên hoàn tay rồi ghi nhận.
+        // Hoàn tự động thất bại thì quản trị viên hoàn tay
         order.setRefundStatus(RefundStatus.FAILED);
         UUID adminId = UUID.randomUUID();
 
@@ -764,7 +763,7 @@ class OrderServiceTest {
         Order paid = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
         when(orderRepository.findById(paid.getId())).thenReturn(Optional.of(paid));
         orderService.cancel(paid.getId(), userId, false, "x");
-        // Đang chờ hoàn tự động thì không cho ghi nhận hoàn tay (tránh hoàn hai lần).
+        // Đang chờ hoàn tự động thì không cho ghi nhận hoàn tay
         assertThatThrownBy(() -> orderService.markRefunded(paid.getId(), UUID.randomUUID(), null))
                 .isInstanceOf(InvalidOrderStateException.class)
                 .hasMessageContaining("tự động");
@@ -842,7 +841,7 @@ class OrderServiceTest {
             assertThat(orderService.cancelExpiredUnpaidOrder(o.getId())).isFalse();
         }
 
-        // Khách vừa trả đúng lúc job chạy: đơn phải còn nguyên, không bị huỷ.
+        // Khách vừa trả thì đơn không bị huỷ
         assertThat(paid.getStatus()).isEqualTo(OrderStatus.PENDING);
         assertThat(notYetDue.getStatus()).isEqualTo(OrderStatus.PENDING);
         assertThat(orderService.cancelExpiredUnpaidOrder(UUID.randomUUID())).isFalse();
@@ -892,7 +891,7 @@ class OrderServiceTest {
 
     @Test
     void listOrderItems_areIndependentSnapshots() {
-        // Đơn giữ tên/giá riêng, nên sản phẩm bị xoá khỏi product-service vẫn đọc được đơn cũ.
+        // Đơn cũ vẫn đọc được dù sản phẩm đã bị xoá
         Order order = existingOrder(OrderStatus.COMPLETED);
         List<OrderItem> items = order.getItems();
 

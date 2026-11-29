@@ -6,12 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { homeFor } from "@/config/nav";
 import { consumeInitialLoadAt } from "@/lib/initialPath";
 
-/**
- * Bác sĩ, nhân viên, admin đã đăng nhập mà mở lại web (gõ địa chỉ, mở tab mới, F5) ở trang chủ
- * thì đưa thẳng vào khu làm việc của mình. Chỉ áp dụng cho lần tải trang đầu tiên: họ vẫn xem
- * được trang chủ khi bấm "Trang chủ" trên website, hoặc mở bằng nút "Mở website khách hàng"
- * trong dashboard (nút đó gắn `?xem=website` nên không khớp "/").
- */
+// Đưa nhân viên nội bộ vào khu làm việc khi mở web lần đầu ở trang chủ
 export function WorkspaceRedirect() {
   const { ready, roles } = useAuth();
   const router = useRouter();
@@ -19,7 +14,7 @@ export function WorkspaceRedirect() {
   useEffect(() => {
     if (!ready) return;
     const home = homeFor(roles);
-    // Phải gọi consume dù là khách hay chưa đăng nhập, để lần quay lại "/" sau đó không bị chuyển.
+    // Luôn gọi để chỉ chuyển hướng ở lần tải đầu
     const firstLoadAtHome = consumeInitialLoadAt("/");
     if (home !== "/" && firstLoadAtHome) router.replace(home);
   }, [ready, roles, router]);

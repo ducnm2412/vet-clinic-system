@@ -34,12 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-33, CN-35, CN-36. Phân quyền khai trong SecurityConfig.
- *
- * Đường dẫn cho nhân viên đặt dưới /orders/manage/** thay vì /admin/** — gateway đã dành
- * /admin/** cho auth-service.
- */
+// API đơn hàng cho khách và nhân viên, đường dẫn nhân viên nằm dưới /orders/manage
 @RestController
 @RequestMapping("/orders")
 @RequiredArgsConstructor
@@ -48,7 +43,7 @@ public class OrderController {
     private final OrderService orderService;
     private final ExamInvoiceService examInvoiceService;
 
-    // ---------- CN-33, CN-35: khách hàng ----------
+    // Các API dành cho khách hàng
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -64,13 +59,12 @@ public class OrderController {
         return orderService.listMyOrders(userId(authentication), pageable);
     }
 
-    // ---------- CN-36: nhân viên ----------
-    // Khai TRƯỚC /{id} để "manage" không bị bắt nhầm thành một UUID.
+    // Các API dành cho nhân viên, khai trước /{id} để không bị nhầm thành UUID
 
     @GetMapping("/manage")
     public PageResponse<OrderSummaryResponse> listAllOrders(
             @RequestParam(required = false) OrderStatus status,
-            // Chỉ đơn của một nhân viên phụ trách (tab "Đơn của tôi" truyền id của chính mình).
+            // Lọc theo nhân viên phụ trách đơn
             @RequestParam(required = false) UUID assignedTo,
             @PageableDefault(size = 20) Pageable pageable) {
         return orderService.listAllOrders(status, assignedTo, pageable);
@@ -81,7 +75,7 @@ public class OrderController {
         return orderService.getOrderAsStaff(id);
     }
 
-    /** Lập và thu hoá đơn gộp (khám + sản phẩm) tại quầy. Token nhân viên dùng để trừ kho và đọc khoản khám. */
+    // Lập và thu hoá đơn gộp khám và sản phẩm tại quầy
     @PostMapping("/manage/counter")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse createCounterInvoice(@Valid @RequestBody CounterInvoiceRequest request,
@@ -90,24 +84,21 @@ public class OrderController {
         return orderService.createCounterInvoice(userId(authentication), request, bearerToken);
     }
 
-    /**
-     * Mở hoá đơn chờ thanh toán của một khoản khám, chưa có thì lập bù (khoản khám cũ hoặc sự kiện bị lỡ).
-     * Lặp lại bao nhiêu lần cũng trả về cùng một hoá đơn.
-     */
+    // Mở hoá đơn chờ thu của một khoản khám, chưa có thì tạo bù
     @PostMapping("/manage/exam-invoice/{paymentId}")
     public OrderResponse openExamInvoice(@PathVariable UUID paymentId,
                                          @RequestHeader("Authorization") String bearerToken) {
         return examInvoiceService.getOrCreate(paymentId, bearerToken);
     }
 
-    /** Thay sản phẩm trên hoá đơn quầy đang chờ thu. Giá và kho lấy từ product-service, chưa trừ kho. */
+    // Thay danh sách sản phẩm trên hoá đơn quầy đang chờ thu
     @PutMapping("/manage/{id}/items")
     public OrderResponse replaceCounterItems(@PathVariable UUID id,
                                              @Valid @RequestBody ReplaceCounterItemsRequest request) {
         return orderService.replaceCounterItems(id, request.items());
     }
 
-    /** Thu tiền hoá đơn quầy đang chờ: kiểm lại giá/kho, trừ kho, chốt hoá đơn, hoàn tất khoản khám. */
+    // Thu tiền hoá đơn quầy: kiểm lại giá và kho, trừ kho rồi chốt hoá đơn
     @PostMapping("/manage/{id}/collect")
     public OrderResponse collectCounterInvoice(@PathVariable UUID id,
                                                @Valid @RequestBody CollectCounterInvoiceRequest request,
@@ -116,7 +107,7 @@ public class OrderController {
         return orderService.collectCounterInvoice(id, userId(authentication), request, bearerToken);
     }
 
-    /** Nhận phụ trách đơn: khi người được chia đang bận hoặc đơn chưa chia cho ai. */
+    // Nhân viên tự nhận phụ trách đơn
     @PostMapping("/manage/{id}/claim")
     public OrderResponse claim(@PathVariable UUID id, Authentication authentication) {
         return orderService.claim(id, userId(authentication));
@@ -127,7 +118,7 @@ public class OrderController {
                                  @Valid @RequestBody(required = false) UpdateStatusRequest request,
                                  @RequestHeader("Authorization") String bearerToken,
                                  Authentication authentication) {
-        // Token của chính nhân viên này được chuyển sang product-service để trừ kho (VD-14).
+        // Chuyển token nhân viên sang product-service để trừ kho
         return orderService.confirm(id, userId(authentication), noteOf(request), bearerToken);
     }
 
@@ -152,7 +143,7 @@ public class OrderController {
         return orderService.cancel(id, userId(authentication), true, request.reason());
     }
 
-    /** Quản trị viên ghi nhận đã hoàn tiền (thủ công) cho đơn online bị huỷ. Chỉ ADMIN — xem SecurityConfig. */
+    // Quản trị viên ghi nhận đã hoàn tiền thủ công cho đơn online bị huỷ
     @PostMapping("/manage/{id}/refunded")
     public OrderResponse markRefunded(@PathVariable UUID id,
                                       @Valid @RequestBody(required = false) UpdateStatusRequest request,
@@ -160,13 +151,13 @@ public class OrderController {
         return orderService.markRefunded(id, userId(authentication), noteOf(request));
     }
 
-    /** Quản trị viên cho hoàn tiền tự động thử lại sau khi thất bại. Chỉ ADMIN — xem SecurityConfig. */
+    // Quản trị viên cho hoàn tiền tự động thử lại sau khi thất bại
     @PostMapping("/manage/{id}/refund/retry")
     public OrderResponse retryRefund(@PathVariable UUID id, Authentication authentication) {
         return orderService.retryRefund(id, userId(authentication));
     }
 
-    // ---------- Đường dẫn chung, đặt SAU /manage ----------
+    // Các đường dẫn chung, phải đặt sau /manage
 
     @GetMapping("/{id}")
     public OrderResponse getMyOrder(@PathVariable UUID id, Authentication authentication) {
@@ -185,7 +176,7 @@ public class OrderController {
         return orderService.cancel(id, userId(authentication), isStaff(authentication), request.reason());
     }
 
-    /** Khách xác nhận đã nhận được hàng (đơn đang giao). */
+    // Khách xác nhận đã nhận được hàng
     @PostMapping("/{id}/received")
     public OrderResponse confirmReceived(@PathVariable UUID id, Authentication authentication) {
         return orderService.confirmReceived(userId(authentication), id);

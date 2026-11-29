@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** CN-32: giỏ hàng. */
+// Xử lý giỏ hàng
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -35,8 +35,7 @@ public class CartService {
 
     @Transactional
     public CartResponse addItem(UUID userId, UUID productId, int quantity) {
-        // Kiểm tra sản phẩm có thật và còn bán ngay lúc thêm, để khách biết sớm
-        // thay vì đến bước checkout mới báo lỗi.
+        // Kiểm tra sản phẩm còn bán ngay lúc thêm vào giỏ
         ProductClient.ProductView product = fetchProduct(productId);
         if (Boolean.FALSE.equals(product.active())) {
             throw new ProductUnavailableException("Sản phẩm đã ngừng bán: " + product.name());
@@ -46,7 +45,7 @@ public class CartService {
 
         CartItem existing = findItem(cart, productId);
         if (existing != null) {
-            // Thêm lại sản phẩm đã có thì cộng dồn, không tạo dòng thứ hai.
+            // Sản phẩm đã có trong giỏ thì cộng dồn số lượng
             existing.setQuantity(existing.getQuantity() + quantity);
         } else {
             cart.getItems().add(CartItem.builder()
@@ -94,19 +93,14 @@ public class CartService {
         cartRepository.saveAndFlush(cart);
     }
 
-    /** Dùng lại bởi OrderService sau khi đặt hàng xong. */
+    // Xoá giỏ hàng, OrderService gọi sau khi đặt hàng
     @Transactional
     public Cart getOrCreateCart(UUID userId) {
         return cartRepository.findByUserId(userId)
                 .orElseGet(() -> cartRepository.save(Cart.builder().userId(userId).build()));
     }
 
-    /**
-     * Lấy thông tin sản phẩm từ product-service.
-     *
-     * VD-24: 404 giờ có hai nghĩa — sản phẩm đã bị xoá, hoặc đã ẩn khỏi cửa hàng. product-service
-     * cố tình không phân biệt với người ngoài, nên câu báo cho khách cũng gộp làm một.
-     */
+    // Lấy thông tin sản phẩm từ product-service, sản phẩm bị xoá hay bị ẩn đều báo chung
     public ProductClient.ProductView fetchProduct(UUID productId) {
         try {
             return productClient.getProduct(productId);
@@ -122,11 +116,7 @@ public class CartService {
                 .orElse(null);
     }
 
-    /**
-     * Dựng response kèm giá và tình trạng còn hàng lấy trực tiếp từ product-service.
-     * Giỏ chỉ lưu productId + quantity, nên giá luôn là giá mới nhất chứ không phải giá
-     * lúc bỏ vào giỏ — đúng với cách các sàn thương mại điện tử hoạt động.
-     */
+    // Dựng response giỏ hàng với giá và tồn kho mới nhất
     private CartResponse toResponse(Cart cart) {
         List<CartItemResponse> items = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;

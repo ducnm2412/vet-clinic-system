@@ -5,10 +5,7 @@ import { formatDate, formatPrice } from "@/lib/utils/format";
 import type { RevenueReport } from "@/types";
 import { CHART, compactNumber, periodLabel } from "./format";
 
-/**
- * Cột chồng: bán hàng (đơn đã giao) và thu tại phòng khám (đơn thuốc đã thanh toán).
- * Nguồn nào không trả lời thì không vẽ lớp đó — không vẽ thành cột 0.
- */
+// Biểu đồ doanh thu chồng theo nguồn
 export function RevenueChart({ report, height = 280 }: { report: RevenueReport; height?: number }) {
   const hasSales = !report.unavailable.includes("sales");
   const hasServices = !report.unavailable.includes("services");

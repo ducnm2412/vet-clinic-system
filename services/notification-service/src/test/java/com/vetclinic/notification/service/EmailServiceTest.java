@@ -14,8 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Pure unit test (không @SpringBootTest) — notification-service không có DB, EmailService chỉ
-// phụ thuộc JavaMailSender nên mock thẳng là đủ, không cần dựng Spring context.
+// Unit test EmailService với JavaMailSender giả, không dựng Spring context
 class EmailServiceTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -23,25 +22,22 @@ class EmailServiceTest {
 
     @BeforeEach
     void setUp() {
-        // @Value không chạy ngoài Spring context -> set thủ công giống giá trị mặc định trong
-        // application.yml (app.frontend-url).
+        // Gán tay giá trị frontend-url vì không có Spring
         ReflectionTestUtils.setField(emailService, "frontendUrl", "http://localhost:3000");
     }
 
     @Test
     void sendVerificationEmail_buildsCorrectSubjectLinkAndExpiryInHtmlBody() throws Exception {
-        // JavaMailSender.createMimeMessage() phải trả về 1 MimeMessage thật (không mock được nội
-        // dung dễ dàng) để MimeMessageHelper ghi header/body vào rồi đọc lại kiểm tra.
+        // Trả MimeMessage thật để đọc lại header và nội dung
         MimeMessage mimeMessage = new MimeMessage((jakarta.mail.Session) null);
         when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
 
-        Instant expiresAt = Instant.parse("2026-09-09T00:34:00Z"); // 07:34 ngày 09/09/2026 giờ VN
+        Instant expiresAt = Instant.parse("2026-09-09T00:34:00Z"); // 7 giờ 34 ngày 09/09/2026 giờ Việt Nam
 
         emailService.sendVerificationEmail("jane@example.com", "Jane", "tok-abc123", expiresAt);
 
         verify(mailSender).send(mimeMessage);
-        // saveChanges() bình thường do Transport.send() thật tự gọi trước khi ghi header —
-        // ở đây mailSender.send() bị mock (không làm gì) nên phải tự gọi để đọc lại header cho đúng.
+        // Tự gọi saveChanges để header được ghi trước khi đọc lại
         mimeMessage.saveChanges();
         assertThat(mimeMessage.getSubject()).isEqualTo("Xác thực tài khoản VetClinic");
         assertThat(mimeMessage.getAllRecipients()[0].toString()).isEqualTo("jane@example.com");
@@ -72,7 +68,7 @@ class EmailServiceTest {
         when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
 
         emailService.sendPasswordResetEmail("jane@example.com", "Jane", "reset-abc",
-                Instant.parse("2026-09-09T00:34:00Z")); // 07:34 ngày 09/09/2026 giờ VN
+                Instant.parse("2026-09-09T00:34:00Z")); // 7 giờ 34 ngày 09/09/2026 giờ Việt Nam
 
         verify(mailSender).send(mimeMessage);
         mimeMessage.saveChanges();

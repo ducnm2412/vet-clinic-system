@@ -33,14 +33,11 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // refresh/logout mở công khai: access token lúc đó có thể đã hết hạn, danh
-                        // tính được chứng minh bằng refresh token trong cookie httpOnly.
+                        // Các endpoint công khai, refresh và logout dựa vào cookie nên không cần access token
                         .requestMatchers("/auth/register", "/auth/login", "/auth/google", "/auth/facebook",
                                 "/auth/verify-email", "/auth/forgot-password", "/auth/reset-password",
                                 "/auth/refresh", "/auth/logout", "/error").permitAll()
-                        // CN-19: lễ tân mở tài khoản cho khách tại quầy. KHÔNG dùng @PreAuthorize ở
-                        // auth-service: service này chưa bật @EnableMethodSecurity nên annotation đó
-                        // im lặng không có tác dụng — mọi rule quyền ở đây phải khai bằng matcher.
+                        // Lễ tân hoặc admin mới được mở tài khoản khách tại quầy
                         .requestMatchers(HttpMethod.POST, "/auth/customers").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/auth/customers", "/auth/customers/*").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers("/internal/**").hasRole("INTERNAL")

@@ -1,4 +1,4 @@
-// MOCK-TẠM: nội dung minh hoạ cho trang chi tiết dịch vụ (backend chưa lưu bài viết, quy trình, FAQ).
+// MOCK-TẠM: nội dung minh hoạ cho trang chi tiết dịch vụ
 import type { ArticleBlock } from "@/lib/api/mock-data";
 
 export interface ServiceExtra {
@@ -7,7 +7,7 @@ export interface ServiceExtra {
   faqs: Array<{ q: string; a: string }>;
 }
 
-/** Bài viết cho các dịch vụ chưa có trong mockServiceDetails. */
+// Bài viết cho các dịch vụ khác
 export const extraServiceArticles: Record<string, { title: string; blocks: ArticleBlock[] }> = {
   "cap-cuu-24-7": {
     title: "Cấp cứu thú cưng 24/7 — có bác sĩ trực cả đêm lẫn lễ Tết",

@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 
-/** Xoá thông báo trong app quá cũ để bảng không phình mãi. */
+// Định kỳ xoá thông báo quá cũ
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -4,7 +4,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Đổi mật khẩu khi đang đăng nhập. Cùng quy tắc độ dài với đăng ký và đặt lại mật khẩu. */
+// Dữ liệu đổi mật khẩu khi đang đăng nhập
 public record ChangePasswordRequest(
         @NotBlank String currentPassword,
         @NotBlank @Size(min = 8, max = 100) String newPassword,

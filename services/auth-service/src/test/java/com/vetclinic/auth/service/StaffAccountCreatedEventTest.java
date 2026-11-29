@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** VD-20 — tạo tài khoản bác sĩ phải mang họ tên sang profile-service. */
+// Test tạo tài khoản bác sĩ gửi họ tên sang profile-service
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -26,7 +26,7 @@ class StaffAccountCreatedEventTest {
 
     @Test
     void createDoctor_publishesFullNameInVietnameseOrder() {
-        // Biểu mẫu đặt "Họ" vào firstName, "Tên" vào lastName.
+        // Biểu mẫu đặt họ vào firstName và tên vào lastName
         authService.createStaffAccount(new CreateStaffAccountRequest(
                 "Trần Minh", "Khoa", "bs.event@example.com", "password123", RoleName.DOCTOR));
 

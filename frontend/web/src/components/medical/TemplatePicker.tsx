@@ -16,13 +16,7 @@ import {
 } from "@/components/ui";
 import type { PrescriptionTemplate } from "@/types";
 
-/**
- * Chọn một đơn mẫu để điền sẵn vào bệnh án. Chỉ điền vào form: bệnh án vẫn lưu như thường và
- * không giữ id mẫu, nên luồng thanh toán/trạng thái đơn không bị đụng tới.
- *
- * Có bước xác nhận khi form đã có nội dung (điền mẫu sẽ thay thế chứ không trộn) hoặc khi mẫu có
- * thuốc đã bị ẩn khỏi danh mục — bác sĩ cần biết trước khi nó vào đơn.
- */
+// Chọn đơn mẫu để điền sẵn vào bệnh án
 export function TemplatePicker({
   open,
   onClose,
@@ -31,7 +25,7 @@ export function TemplatePicker({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Form hiện đã có chẩn đoán/điều trị/ghi chú/thuốc — điền mẫu sẽ ghi đè. */
+  // Form đã có nội dung, điền mẫu sẽ ghi đè
   hasContent: boolean;
   onApply: (template: PrescriptionTemplate) => void;
 }) {
@@ -58,7 +52,7 @@ export function TemplatePicker({
     onClose();
   }
 
-  // Danh sách chỉ có tóm tắt nên phải tải chi tiết của mẫu được chọn mới có thuốc để điền.
+  // Tải chi tiết mẫu được chọn để có danh sách thuốc
   const load = useMutation({
     mutationFn: (id: string) => prescriptionTemplateApi.get(id),
     onSuccess: (t) => {

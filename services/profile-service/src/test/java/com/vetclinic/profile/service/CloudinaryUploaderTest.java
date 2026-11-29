@@ -60,7 +60,7 @@ class CloudinaryUploaderTest {
         assertThat(field(sent, "public_id")).isEqualTo(publicId);
         assertThat(field(sent, "overwrite")).isEqualTo("true");
         assertThat(field(sent, "invalidate")).isEqualTo("true");
-        // Chữ ký = SHA-1(các tham số theo thứ tự tên + secret); secret không được gửi đi.
+        // Kiểm tra chữ ký SHA-1 và secret không bị gửi đi
         String timestamp = field(sent, "timestamp");
         assertThat(field(sent, "signature")).isEqualTo(sha1(
                 "invalidate=true&overwrite=true&public_id=" + publicId + "&timestamp=" + timestamp + SECRET));

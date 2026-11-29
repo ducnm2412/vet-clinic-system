@@ -21,7 +21,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-/** CN-35: vết chuyển trạng thái — ai đổi, lúc nào, vì sao. */
+// Lịch sử chuyển trạng thái đơn: ai đổi, lúc nào, vì sao
 @Entity
 @Table(name = "order_status_history")
 @Getter
@@ -39,7 +39,7 @@ public class OrderStatusHistory {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    /** Null ở dòng đầu tiên: đơn vừa được tạo, chưa có trạng thái trước đó. */
+    // Để trống ở dòng đầu tiên khi đơn vừa tạo
     @Enumerated(EnumType.STRING)
     @Column(name = "from_status", length = 20)
     private OrderStatus fromStatus;

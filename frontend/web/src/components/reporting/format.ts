@@ -1,18 +1,15 @@
 import type { ReportInterval, ReportSource } from "@/types";
 
-/**
- * Màu biểu đồ. Recharts ghi màu vào thuộc tính SVG, nơi var(--...) không chạy ổn định trên mọi
- * trình duyệt, nên chép giá trị hex từ token trong globals.css. Đổi token thì sửa ở đây.
- */
+// Màu biểu đồ chép từ token trong globals.css
 export const CHART = {
-  sales: "#2d4739", // --moss
-  services: "#3a6b8a", // --info
-  completed: "#2d4739", // --moss
-  upcoming: "#c2ccc2", // --line-strong
-  cancelled: "#a33a2e", // --danger
-  noShow: "#b87514", // --amber
-  grid: "#dde3dd", // --line
-  axis: "#6f6455", // --bark
+  sales: "#2d4739", // Token moss
+  services: "#3a6b8a", // Token info
+  completed: "#2d4739", // Token moss
+  upcoming: "#c2ccc2", // Token line-strong
+  cancelled: "#a33a2e", // Token danger
+  noShow: "#b87514", // Token amber
+  grid: "#dde3dd", // Token line
+  axis: "#6f6455", // Token bark
 } as const;
 
 export const SOURCE_LABEL: Record<ReportSource, string> = {
@@ -23,7 +20,7 @@ export const SOURCE_LABEL: Record<ReportSource, string> = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** yyyy-MM-dd theo giờ máy người dùng. */
+// Ngày dạng yyyy-MM-dd theo giờ máy
 export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -33,14 +30,14 @@ export function shiftDays(iso: string, days: number): string {
   return isoDate(new Date(y, m - 1, d + days));
 }
 
-/** Số ngày tính cả hai đầu. */
+// Số ngày tính cả hai đầu
 export function daysBetween(from: string, to: string): number {
   const a = Date.parse(`${from}T00:00:00Z`);
   const b = Date.parse(`${to}T00:00:00Z`);
   return Math.round((b - a) / 86_400_000) + 1;
 }
 
-/** Nhãn trục của một kỳ: 05/09, 09/2026, Quý 3/2026. */
+// Nhãn trục của một kỳ
 export function periodLabel(interval: ReportInterval, periodStart: string): string {
   const [y, m, d] = periodStart.split("-");
   if (interval === "DAY") return `${d}/${m}`;
@@ -50,12 +47,12 @@ export function periodLabel(interval: ReportInterval, periodStart: string): stri
 
 const compact = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
 
-/** 1.250.000 → "1,3 Tr" — cho trục biểu đồ, nơi không có chỗ cho số đầy đủ. */
+// Rút gọn số lớn cho trục biểu đồ
 export function compactNumber(value: number): string {
   return compact.format(value);
 }
 
-/** 0.125 → "12,5%"; null → "—" (không có lịch nào thì không có tỉ lệ). */
+// Định dạng tỉ lệ phần trăm
 export function percent(rate: number | null | undefined): string {
   if (rate === null || rate === undefined) return "—";
   return `${(rate * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;

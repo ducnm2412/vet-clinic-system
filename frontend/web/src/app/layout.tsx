@@ -3,7 +3,7 @@ import { Be_Vietnam_Pro, Bitter, Fraunces } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-// Giao diện, bảng, biểu mẫu — dấu tiếng Việt đầy đủ, đọc tốt ở cỡ nhỏ.
+// Font chữ chính cho giao diện
 const sans = Be_Vietnam_Pro({
   variable: "--font-sans",
   subsets: ["latin", "vietnamese"],
@@ -11,7 +11,7 @@ const sans = Be_Vietnam_Pro({
   display: "swap",
 });
 
-// Slab serif cho tiêu đề: gợi tài liệu lâm sàng, chắc chắn, không thanh mảnh kiểu tạp chí.
+// Font tiêu đề kiểu slab serif
 const display = Bitter({
   variable: "--font-display",
   subsets: ["latin", "vietnamese"],
@@ -19,12 +19,7 @@ const display = Bitter({
   display: "swap",
 });
 
-/*
-  Chữ tiêu đề của website khách hàng. Fraunces là serif mềm, có trục SOFT và WONK làm
-  chân chữ hơi lệch một cách có duyên — ấm và thân thiện, không nghiêm nghị kiểu bệnh
-  viện, cũng không phải Playfair mà trang nào cũng dùng. Xin cả hai trục đó ở đây vì
-  next/font chỉ tải trục `wght` nếu không kê tên trục ra.
-*/
+// Font tiêu đề cho website khách hàng
 const brand = Fraunces({
   variable: "--font-brand",
   subsets: ["latin", "vietnamese"],

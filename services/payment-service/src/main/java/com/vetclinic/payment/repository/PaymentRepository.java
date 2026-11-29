@@ -15,11 +15,10 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByMedicalRecordId(UUID medicalRecordId);
 
-    // Hàng đợi cho staff: PENDING_AMOUNT (chờ nhập tiền) + PENDING_PAYMENT (chờ thu tiền).
+    // Lấy các khoản đang chờ nhập tiền hoặc chờ thu tiền
     List<Payment> findByStatusInOrderByCreatedAtAsc(List<PaymentStatus> statuses);
 
-    // CN-46: tiền đã thu, gộp theo NGÀY GIỜ VIỆT NAM lúc thu (paid_at), không theo UTC.
-    // Mỗi dòng: [ngày, số lượt thu, tổng tiền]. Ngày không thu đồng nào thì không có dòng.
+    // Tổng tiền đã thu gộp theo ngày giờ Việt Nam
     @Query(value = """
             SELECT CAST(paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) AS day, COUNT(*), COALESCE(SUM(amount), 0)
             FROM payments WHERE status = 'COMPLETED' AND paid_at >= :start AND paid_at < :end

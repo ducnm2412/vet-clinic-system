@@ -8,11 +8,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/**
- * Chuyển ảnh thú cưng cũ trên đĩa lên Cloudinary, chạy lúc khởi động khi Cloudinary đã được cấu hình. Chỉ đụng
- * con còn ảnh trên đĩa mà chưa có URL, nên chạy lại bao nhiêu lần cũng không làm gì thêm. Lỗi một ảnh chỉ ghi log
- * rồi để lần khởi động sau thử lại — không làm service hỏng.
- */
+// Lúc khởi động, chuyển ảnh thú cưng cũ trên đĩa lên Cloudinary
+// Chạy lại nhiều lần vẫn an toàn, lỗi từng ảnh chỉ ghi log
 @Slf4j
 @Component
 @RequiredArgsConstructor

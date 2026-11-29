@@ -29,7 +29,7 @@ class PaymentStatsServiceTest {
     void mapsRowsSortedByDayUsingVietnamDayBoundaries() {
         LocalDate d1 = LocalDate.of(2026, 9, 1);
         LocalDate d2 = LocalDate.of(2026, 9, 2);
-        // 00:00 ngày 1 giờ VN = 17:00 ngày 31/8 UTC; hết ngày 2 = 17:00 ngày 2 UTC.
+        // Khoảng thời gian một ngày giờ Việt Nam đổi sang UTC
         when(paymentRepository.sumCompletedPerDay(Instant.parse("2026-08-31T17:00:00Z"), Instant.parse("2026-09-02T17:00:00Z")))
                 .thenReturn(List.of(
                         new Object[]{d2, 1L, new BigDecimal("300000.00")},

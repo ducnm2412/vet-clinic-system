@@ -16,7 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Thông báo trên chuông và thư báo khách khi đơn hàng đổi trạng thái. */
+// Kiểm tra thông báo chuông và email khi đơn hàng đổi trạng thái
 class OrderStatusNotificationTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -43,7 +43,7 @@ class OrderStatusNotificationTest {
         return mime.getSubject() + "\n" + mime.getContent();
     }
 
-    // ---------- chuông ----------
+    // Thông báo trên chuông
 
     @Test
     void everyStepHasABellMessageLinkingToTheOrder() {
@@ -77,7 +77,7 @@ class OrderStatusNotificationTest {
         assertThat(InAppNotificationFactory.forOrder(event("PENDING", "COD", null, false))).isEmpty();
     }
 
-    // ---------- email ----------
+    // Email
 
     @Test
     void shippingMail_linksToTheOrderAndAsksToConfirmReceipt() throws Exception {

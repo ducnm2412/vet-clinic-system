@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** CN-43 — gửi email xác nhận khi khách đặt lịch khám. */
+// Gửi email xác nhận khi khách đặt lịch khám
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -16,9 +16,7 @@ public class AppointmentCreatedEventListener {
 
     @RabbitListener(queues = RabbitMQConfig.APPOINTMENT_CREATED_QUEUE)
     public void onAppointmentCreated(AppointmentCreatedEvent event) {
-        // Lịch do nhân viên tạo hộ, hoặc message từ bản booking-service cũ chưa gửi email,
-        // thì không có địa chỉ để gửi. Bỏ qua chứ không ném lỗi — ném lỗi chỉ khiến RabbitMQ
-        // thử lại vô ích.
+        // Không có email thì bỏ qua, không ném lỗi để RabbitMQ khỏi thử lại vô ích
         if (event.customerEmail() == null || event.customerEmail().isBlank()) {
             log.warn("Skip appointment confirmation: no customer email, appointmentId={}", event.appointmentId());
             return;

@@ -28,12 +28,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
-                        // VD-21: trang chủ và trang đặt lịch đọc danh mục dịch vụ khi khách chưa
-                        // đăng nhập. Chỉ GET công khai; thêm và sửa vẫn phải là ADMIN (@PreAuthorize).
+                        // Cho xem danh mục dịch vụ khi chưa đăng nhập
                         .requestMatchers(HttpMethod.GET, "/booking/services").permitAll()
-                        // Rule role cụ thể (vd CUSTOMER-only cho /booking/appointments) đặt bằng
-                        // @PreAuthorize ngay trên controller — ở đây chỉ cần yêu cầu đã xác thực
-                        // cho mọi route, giống pattern PetController bên profile-service.
+                        // Mọi route khác phải đăng nhập, quyền theo vai trò đặt ở controller
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->
                         response.sendError(HttpStatus.UNAUTHORIZED.value(), "Unauthorized")))

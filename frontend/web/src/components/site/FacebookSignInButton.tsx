@@ -57,13 +57,7 @@ function loadFacebookSdk(appId: string): Promise<FacebookSdk> {
   return sdkPromise;
 }
 
-/**
- * Nút icon tròn "Đăng nhập bằng Facebook" — cùng vai trò với GoogleSignInButton, xếp cạnh nhau
- * trong SocialSignInButtons. Facebook không có sẵn nút icon dựng thẳng như Google nên tự vẽ
- * (nền xanh thương hiệu + logo "f"), bấm vào mới gọi FB.login(). Cố tình LUÔN hiện — kể cả khi
- * chưa cấu hình NEXT_PUBLIC_FACEBOOK_APP_ID (App ID/Secret sẽ bổ sung sau) — bấm vào lúc đó chỉ
- * báo "chưa sẵn sàng" thay vì im lặng không phản hồi.
- */
+// Nút đăng nhập bằng Facebook
 export function FacebookSignInButton() {
   const { signInWithFacebook } = useAuth();
   const router = useRouter();
@@ -99,11 +93,10 @@ export function FacebookSignInButton() {
     setError(null);
     setLoading(true);
 
-    // Callback của FB.login BẮT BUỘC là hàm thường — SDK ném lỗi "Expression is of type
-    // asyncfunction, not function" nếu truyền hàm async. Nên tách phần async ra riêng.
+    // Callback của FB.login phải là hàm thường, không được là hàm async
     fbRef.current.login((response) => {
       if (!response.authResponse) {
-        // Người dùng đóng hộp thoại hoặc bấm huỷ — không phải lỗi, im lặng thôi.
+        // Người dùng huỷ đăng nhập, không phải lỗi
         setLoading(false);
         return;
       }

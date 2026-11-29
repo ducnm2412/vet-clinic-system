@@ -18,12 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/**
- * CN-39: ca trực của một bác sĩ trong một ngày, sao từ staff-service qua sự kiện.
- *
- * Nguồn sự thật nằm ở staff-service; bảng này chỉ để trả lời nhanh câu "hôm đó bác sĩ làm từ
- * mấy giờ tới mấy giờ" khi sinh khung giờ khám.
- */
+// Ca trực của bác sĩ trong một ngày, sao chép từ staff-service qua sự kiện
 @Entity
 @Table(name = "doctor_shifts")
 @Getter
@@ -53,7 +48,7 @@ public class DoctorShift {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    /** Khung giờ khám bắt đầu lúc này có nằm trong ca không. */
+    // Kiểm tra khung giờ bắt đầu lúc này có nằm trong ca không
     public boolean covers(LocalTime slotStart) {
         return !slotStart.isBefore(startTime) && slotStart.isBefore(endTime);
     }

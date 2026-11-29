@@ -1,7 +1,4 @@
-/**
- * Design token của khu vực khách hàng (/user). Màu thương hiệu giữ theo website (cam #f57c1f,
- * xanh #1f4a3c); chữ, viền, nền theo hệ trung tính. Dùng các hằng này thay vì gõ lại mã màu.
- */
+// Màu dùng chung cho khu vực khách hàng
 export const C = {
   orange: "#f57c1f",
   orangeHover: "#e46d12",
@@ -14,9 +11,9 @@ export const C = {
   border: "#eeeeee",
 } as const;
 
-/** Thẻ trắng chuẩn: bo 20px, viền nhạt, bóng rất nhẹ. */
+// Thẻ trắng chuẩn
 export const card = "rounded-[20px] border border-[#eeeeee] bg-white shadow-[0_6px_24px_-18px_rgba(36,36,36,0.25)]";
-/** Hiệu ứng nâng 4px khi rê chuột. */
+// Hiệu ứng nâng thẻ khi rê chuột
 export const cardHover =
   "transition duration-200 hover:-translate-y-1 hover:border-[#f9cfa8] hover:shadow-[0_16px_32px_-22px_rgba(245,124,31,0.55)]";
 

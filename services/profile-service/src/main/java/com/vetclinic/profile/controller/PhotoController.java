@@ -13,8 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 import java.util.UUID;
 
-// Đọc ảnh đại diện cho cả 4 loại. Bác sĩ và nhân viên mở công khai, thú cưng và khách hàng cần
-// đăng nhập — phân quyền theo path nằm ở SecurityConfig, không phải ở đây.
+// Trả ảnh đại diện; phân quyền theo path nằm ở SecurityConfig
 @RestController
 @RequiredArgsConstructor
 public class PhotoController {
@@ -25,7 +24,7 @@ public class PhotoController {
     public ResponseEntity<Resource> getPhoto(@PathVariable String kind, @PathVariable UUID id) {
         PhotoStorageService.StoredPhoto photo = photoStorageService.load(kind, id);
 
-        // URL luôn kèm ?v=<photoVersion> nên đổi ảnh là đổi URL — cache lâu được.
+        // URL ảnh có kèm phiên bản nên cho phép cache lâu
         boolean isPublic = PhotoUrls.DOCTORS.equals(kind) || PhotoUrls.STAFF.equals(kind);
         CacheControl cache = CacheControl.maxAge(Duration.ofDays(30));
         cache = isPublic ? cache.cachePublic() : cache.cachePrivate();

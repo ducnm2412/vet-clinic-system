@@ -18,11 +18,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Tra hồ sơ nhiều khách một lượt theo userId — đúng các dòng đang hiện trên một trang của bảng
- * Khách hàng, nên không cần endpoint liệt kê toàn bộ. Khách chưa từng mở trang hồ sơ thì không có
- * dòng trả về.
- */
+// Tra tóm tắt hồ sơ nhiều khách một lượt theo userId
 @Service
 @RequiredArgsConstructor
 public class CustomerSummaryService {

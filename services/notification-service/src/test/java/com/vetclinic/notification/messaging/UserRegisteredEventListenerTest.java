@@ -10,9 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
-// Pure unit test: chỉ kiểm tra listener trích đúng field từ event và gọi đúng EmailService,
-// không đi qua RabbitMQ thật (việc exchange/queue/routing key đúng đã verify end-to-end thủ công
-// ở các phase trước).
+// Kiểm tra listener lấy đúng field từ event và gọi đúng EmailService
 class UserRegisteredEventListenerTest {
 
     private final EmailService emailService = mock(EmailService.class);

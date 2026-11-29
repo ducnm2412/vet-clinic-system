@@ -5,7 +5,7 @@ import { ApiError, authApi } from "@/lib/api";
 import { Button, Dialog, ErrorState, useToast } from "@/components/ui";
 import type { CurrentUser } from "@/types";
 
-/** Backend trả câu tiếng Anh cho 409; đổi sang lời admin đọc được. */
+// Đổi lỗi 409 của backend sang câu tiếng Việt dễ hiểu
 function lockErrorText(err: unknown): string {
   if (err instanceof ApiError && err.status === 409) {
     return /own account/i.test(err.message)
@@ -15,10 +15,7 @@ function lockErrorText(err: unknown): string {
   return err instanceof ApiError ? err.message : "Không đổi được trạng thái tài khoản.";
 }
 
-/**
- * Xác nhận khoá / mở khoá. Nói rõ hệ quả trước khi bấm: khoá là việc ảnh hưởng người khác
- * (bác sĩ ngừng nhận lịch), không phải thao tác thử cho vui.
- */
+// Hộp thoại xác nhận khoá hoặc mở khoá tài khoản
 export function LockAccountDialog({ user, onClose }: { user: CurrentUser | null; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();

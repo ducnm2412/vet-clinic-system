@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// Test thuần Mockito, không chạm database — xem VD-12 về test xoá dữ liệu thật.
+// Test thuần Mockito, không dùng database
 @ExtendWith(MockitoExtension.class)
 class AppointmentStatsServiceTest {
 

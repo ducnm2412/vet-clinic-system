@@ -10,11 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * Đối chiếu MlIntentModel với phép tính tay trên mô hình viết tay tiny-intent-model.json:
- * labels [OTHER, PRICE, EMERGENCY]; word vocab {gia, bao nhieu, co giat} idf [1, 2, 1.5];
- * char (2..3) vocab {" g", "ia", " gi"} idf [1, 3, 0.5].
- */
+// Đối chiếu MlIntentModel với phép tính tay trên mô hình nhỏ viết tay
 class MlIntentModelTest {
 
     private static final double[][] COEF = {
@@ -26,7 +22,7 @@ class MlIntentModelTest {
 
     private final MlIntentModel model = TestModels.tiny();
 
-    /** Khối char khi câu có đúng một từ chứa " g", "ia", " gi" (mỗi cái một lần) — chỉ hướng [1, 3, 0.5]. */
+    // Vector char khi câu có một từ chứa đủ ba n-gram
     private static double[] charGia() {
         double norm = Math.sqrt(1 + 9 + 0.25);
         return new double[]{1 / norm, 3 / norm, 0.5 / norm};
@@ -70,7 +66,7 @@ class MlIntentModelTest {
 
     @Test
     void unigramAndBigramWithDiacriticsAndPunctuation() {
-        // "gia bao nhieu": word gia=1, "bao nhieu"=1 → [1·1, 1·2, 0] / √5
+        // Câu "gia bao nhieu" có hai đặc trưng từ, chuẩn hoá L2
         double[] word = {1 / Math.sqrt(5), 2 / Math.sqrt(5), 0};
 
         MlIntentModel.Prediction prediction = model.predict("Giá bao nhiêu?");
@@ -83,7 +79,7 @@ class MlIntentModelTest {
 
     @Test
     void termFrequencyIsSublinear() {
-        // gia xuất hiện 2 lần → 1 + ln 2; khối char: mọi n-gram ×2 → cùng hướng [1, 3, 0.5].
+        // Từ lặp hai lần thì tf được làm mượt bằng logarit, khối char giữ nguyên hướng
         double gia = 1 + Math.log(2);
         double norm = Math.sqrt(gia * gia + 4);
         double[] word = {gia / norm, 2 / norm, 0};
@@ -93,7 +89,7 @@ class MlIntentModelTest {
 
     @Test
     void bigramOnlyMessage() {
-        // "meo co giat": word chỉ có bigram "co giat" → [0, 0, 1]; char từ "giat" → " g", "ia", " gi".
+        // Câu "meo co giat" chỉ có bigram "co giat" và các char n-gram từ "giat"
         MlIntentModel.Prediction prediction = model.predict("mèo co giật");
 
         double[] expected = expectedProbs(new double[]{0, 0, 1}, charGia());

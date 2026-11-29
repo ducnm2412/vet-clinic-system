@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class EmailService {
 
-    // Định dạng hạn dùng token theo giờ Việt Nam cho dễ đọc, không hiện raw Instant (UTC) trong email.
+    // Hiển thị thời hạn token theo giờ Việt Nam
     private static final DateTimeFormatter EXPIRY_FORMAT = DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
@@ -31,8 +31,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    // Link trỏ về TRANG frontend (không phải thẳng API auth-service) — frontend tự gọi
-    // GET /auth/verify-email?token= qua gateway rồi hiển thị kết quả cho người dùng.
+    // Link trỏ về trang frontend, frontend tự gọi API xác thực email
     @Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
@@ -41,8 +40,7 @@ public class EmailService {
         String verificationLink = frontendUrl + "/verify-email?token=" + verificationToken;
         String expiresAtText = EXPIRY_FORMAT.format(verificationTokenExpiresAt);
 
-        // HTML đơn giản, ghép chuỗi trực tiếp — chưa cần template engine (Thymeleaf/Freemarker...)
-        // ở giai đoạn này, chỉ 1 loại email duy nhất.
+        // Ghép HTML trực tiếp, chưa cần template engine
         String html = "<p>Chào " + firstName + ",</p>"
                 + "<p>Vui lòng xác thực tài khoản bằng cách nhấn vào link sau:</p>"
                 + "<p><a href=\"" + verificationLink + "\">" + verificationLink + "</a></p>"
@@ -53,11 +51,7 @@ public class EmailService {
         send(toEmail, "Xác thực tài khoản VetClinic", html);
     }
 
-    /**
-     * Quên mật khẩu. Tên người dùng do họ tự nhập lúc đăng ký nên được escape HTML. Link hết hạn
-     * sau 1 giờ (auth-service quyết định) — hiện cả giờ hết hạn cụ thể thay vì chỉ nói "1 giờ" vì
-     * người đọc có thể mở mail muộn.
-     */
+    // Gửi email đặt lại mật khẩu, escape tên người dùng và hiện giờ hết hạn
     public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken,
                                        Instant resetTokenExpiresAt) {
         String resetLink = frontendUrl + "/reset-password?token=" + resetToken;
@@ -75,13 +69,7 @@ public class EmailService {
         send(toEmail, "Đặt lại mật khẩu VetClinic", html);
     }
 
-    /**
-     * CN-43 — email xác nhận đặt lịch khám.
-     *
-     * Tên thú cưng và lý do khám do khách tự gõ, nên mọi giá trị đều được escape HTML trước khi
-     * ghép vào. Không escape thì khách gõ thẻ HTML là chèn được nội dung tuỳ ý vào email mang tên
-     * phòng khám.
-     */
+    // Gửi email xác nhận đặt lịch khám, mọi giá trị do khách gõ đều được escape HTML
     public void sendAppointmentConfirmation(AppointmentCreatedEvent event) {
         String pet = event.petName() == null || event.petName().isBlank() ? "thú cưng của bạn" : event.petName();
         String doctor = event.doctorName() == null || event.doctorName().isBlank()
@@ -102,17 +90,11 @@ public class EmailService {
                 .append(esc(link)).append("</a></p>")
                 .append("<p>VetClinic</p>");
 
-        // Tiêu đề là văn bản thuần nên không cần escape HTML, nhưng phải bỏ ký tự xuống dòng:
-        // tên thú cưng chứa CR/LF là chèn được thêm header vào email.
+        // Bỏ ký tự xuống dòng trong tiêu đề để không chèn được header
         send(event.customerEmail(), "Đã đặt lịch khám cho " + pet.replaceAll("[\r\n]+", " "), html.toString());
     }
 
-    /**
-     * Thư báo khách về lịch đặt theo yêu cầu. Trả {@code false} nếu loại thư không biết (booking-service
-     * mới hơn bản này) — chỗ gọi bỏ qua chứ không coi là lỗi.
-     *
-     * Tên bé, lý do khám, tên dịch vụ do khách hoặc admin gõ nên mọi giá trị đều được escape.
-     */
+    // Gửi email báo khách về lịch hẹn, trả false nếu không biết loại thư
     public boolean sendAppointmentNotification(AppointmentNotificationEvent event) {
         String pet = event.petName() == null || event.petName().isBlank() ? "thú cưng của bạn" : event.petName();
         String doctor = event.doctorName() == null || event.doctorName().isBlank()
@@ -180,18 +162,12 @@ public class EmailService {
         }
         html.append("<p>VetClinic</p>");
 
-        // Tiêu đề là văn bản thuần nên không escape HTML, nhưng phải bỏ ký tự xuống dòng: tên bé
-        // chứa CR/LF là chèn được thêm header vào email.
+        // Bỏ ký tự xuống dòng trong tiêu đề để không chèn được header
         send(event.customerEmail(), subject.replaceAll("[\r\n]+", " "), html.toString());
         return true;
     }
 
-    /**
-     * Thư báo khách khi đơn hàng đang giao, đã giao hoặc bị huỷ. Trả {@code false} với trạng thái không gửi
-     * thư (đã xác nhận chỉ báo trên chuông) — chỗ gọi bỏ qua chứ không coi là lỗi.
-     *
-     * Mã đơn, tên người nhận và lý do huỷ do khách hoặc nhân viên gõ nên mọi giá trị đều được escape.
-     */
+    // Gửi email báo khách về đơn hàng, trả false với trạng thái không cần gửi thư
     public boolean sendOrderStatus(OrderStatusChangedEvent event) {
         String code = event.orderCode() == null || event.orderCode().isBlank() ? "" : event.orderCode().trim();
         String name = event.recipientName() == null || event.recipientName().isBlank()
@@ -243,7 +219,7 @@ public class EmailService {
         return true;
     }
 
-    /** "Ngày 15/09/2026, từ 09:00 đến 09:30." — đã escape. */
+    // Ghép câu ngày giờ khám đã escape
     private static String when(AppointmentNotificationEvent event) {
         if (event.date() == null || event.startTime() == null) {
             return "";
@@ -283,8 +259,7 @@ public class EmailService {
             mailSender.send(message);
             log.info("Sent email \"{}\" to {}", subject, toEmail);
         } catch (MessagingException e) {
-            // Ném lại unchecked để @RabbitListener thấy lỗi và requeue message (đúng hành vi
-            // at-least-once) thay vì âm thầm mất email khi build message thất bại.
+            // Ném lại lỗi để RabbitMQ thử lại thay vì âm thầm mất email
             throw new IllegalStateException("Failed to build email for " + toEmail, e);
         }
     }

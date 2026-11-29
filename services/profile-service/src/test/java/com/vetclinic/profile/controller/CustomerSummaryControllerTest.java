@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Trang Khách hàng của admin. Transaction rollback, chạy trên profile_db_test (VD-12). */
+// Test API tóm tắt hồ sơ khách cho admin
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional

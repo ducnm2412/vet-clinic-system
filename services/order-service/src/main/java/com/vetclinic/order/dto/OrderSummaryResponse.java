@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Bản rút gọn cho danh sách đơn — không kèm chi tiết dòng hàng. */
+// Bản rút gọn của đơn cho danh sách
 public record OrderSummaryResponse(
         UUID id,
         String orderCode,
@@ -22,7 +22,7 @@ public record OrderSummaryResponse(
         String recipientName,
         Instant createdAt,
         boolean refundRequired,
-        // Nhân viên phụ trách đơn (được chia hoặc tự nhận); null nếu chưa ai.
+        // Nhân viên phụ trách đơn, null nếu chưa có
         UUID assignedStaffId,
         String assignedStaffName
 ) {

@@ -23,11 +23,7 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>;
 
-/**
- * Đích đến của link trong email đặt lại mật khẩu (`/reset-password?token=...`). Token nằm ở
- * query string nên chỉ đọc ở client và gửi nguyên trong body POST — không bao giờ đặt vào URL
- * của request API.
- */
+// Biểu mẫu đặt lại mật khẩu, đọc token từ query string và gửi trong body
 function ResetPasswordForm() {
   const token = useSearchParams().get("token");
 
@@ -53,8 +49,7 @@ function ResetPasswordForm() {
           if (field in schema.shape) setError(field as keyof FormValues, { message });
         }
       } else if (err instanceof ApiError && err.status === 400) {
-        // Link sai, hết hạn hoặc đã dùng rồi — backend trả chung một lỗi; nhập lại mật khẩu cũng
-        // vô ích nên chuyển sang màn "xin link mới" thay vì để người dùng thử đi thử lại.
+        // Link không hợp lệ thì chuyển sang màn xin link mới
         setLinkInvalid(true);
       } else {
         setFormError(err instanceof Error ? err.message : "Không đặt lại được mật khẩu.");

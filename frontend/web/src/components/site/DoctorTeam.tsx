@@ -6,21 +6,13 @@ import { apiUrl, doctorApi } from "@/lib/api";
 import type { DoctorPublic } from "@/types";
 import { ButtonLink, Section, SectionHead } from "./primitives";
 
-/**
- * Đội ngũ bác sĩ, lấy từ GET /profile/doctors (công khai, không cần đăng nhập).
- *
- * Tiêu đề thẻ là họ tên (VD-20); hồ sơ cũ chưa có tên thì dùng chuyên môn.
- *
- * Ảnh chân dung do chính bác sĩ tải lên (photoUrl, công khai). Chưa có thì giữ mái vòm kèm ống
- * nghe — không lấy ảnh người lạ gán tên bác sĩ của phòng khám, đó là dựng chuyện.
- */
+// Đội ngũ bác sĩ lấy từ GET /profile/doctors
 export function DoctorTeam() {
   const doctors = useQuery({ queryKey: ["doctors", "public"], queryFn: doctorApi.listPublic });
 
   const list = doctors.data ?? [];
 
-  // Trang giới thiệu không phải chỗ bày lỗi kỹ thuật. Chưa có bác sĩ nào khai hồ sơ, hoặc
-  // gọi hỏng, thì bỏ hẳn dải này đi còn hơn để một khoảng trống có chữ "không tải được".
+  // Lỗi hoặc chưa có bác sĩ thì ẩn hẳn phần này
   if (doctors.isLoading) return <DoctorSkeleton />;
   if (doctors.isError || list.length === 0) return null;
 
@@ -61,7 +53,7 @@ function DoctorCard({ doctor }: { doctor: DoctorPublic }) {
           />
         </span>
       ) : (
-        // Chưa có ảnh: mái vòm mòng két kèm ống nghe, cùng mô-típ với mọi khung ảnh khác của trang.
+        // Chưa có ảnh thì hiện mái vòm kèm ống nghe
         <span
           aria-hidden
           className="arch-sm grid h-24 w-18 shrink-0 place-items-center bg-pine text-white/80"

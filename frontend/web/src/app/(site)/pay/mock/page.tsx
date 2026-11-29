@@ -10,11 +10,7 @@ import type { MockPaymentSubmit } from "@/types";
 import { ButtonLink, Container, SiteButton } from "@/components/site/primitives";
 import { CustomerOnly } from "@/components/site/CustomerOnly";
 
-/*
-  Trang cổng thanh toán GIẢ LẬP — dùng để chạy thử luồng trả tiền online khi chưa có tài khoản
-  merchant của cổng thật. Không trừ tiền thật. Khi có cổng thật, link thanh toán sẽ trỏ ra ngoài
-  và trang này không còn được dùng.
-*/
+// Trang cổng thanh toán giả lập để chạy thử
 
 export default function MockGatewayPage() {
   return (

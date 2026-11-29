@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils/cn";
 
-/** Dấu chân vẽ bằng CSS: 1 đệm lớn + 4 ngón tròn. */
+// Dấu chân vẽ bằng CSS
 export function Paw({ className }: { className?: string }) {
   return (
     <span aria-hidden className={cn("pointer-events-none absolute block", className)}>
@@ -13,7 +13,7 @@ export function Paw({ className }: { className?: string }) {
   );
 }
 
-/** Chiếc lá vẽ bằng CSS: hai góc đối bo tròn + gân giữa. */
+// Chiếc lá vẽ bằng CSS
 export function Leaf({ className }: { className?: string }) {
   return (
     <span

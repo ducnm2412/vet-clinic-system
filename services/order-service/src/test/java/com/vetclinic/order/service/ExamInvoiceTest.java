@@ -47,7 +47,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Hoá đơn chờ thanh toán của khoản khám: lập từ sự kiện, lập bù khi nhân viên mở, và các luật chặn. */
+// Kiểm tra hoá đơn chờ thanh toán của khoản khám
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ExamInvoiceTest {
@@ -92,7 +92,7 @@ class ExamInvoiceTest {
         });
     }
 
-    // ---------- lập từ sự kiện ----------
+    // Lập từ sự kiện
 
     @Test
     void amountSetEvent_createsUnpaidPendingCounterInvoiceForTheCustomer() {
@@ -113,7 +113,7 @@ class ExamInvoiceTest {
         assertThat(saved.getRecipientName()).isEqualTo("Khách hàng");
         assertThat(saved.getPaidAt()).isNull();
         assertThat(saved.getCompletedAt()).isNull();
-        // Chưa động tới kho hay phát sự kiện bán hàng nào.
+        // Chưa trừ kho hay phát sự kiện bán hàng
         verify(productClient, never()).deductStock(any(), any());
         verify(eventPublisher, never()).publishEvent(any());
     }
@@ -146,7 +146,7 @@ class ExamInvoiceTest {
         verify(orderRepository, never()).saveAndFlush(any(Order.class));
     }
 
-    // ---------- nhân viên mở hoá đơn ----------
+    // Nhân viên mở hoá đơn
 
     @Test
     void staffOpening_returnsExistingInvoiceWithoutCallingPaymentService() {
@@ -180,9 +180,9 @@ class ExamInvoiceTest {
         when(paymentClient.getPayment(examPaymentId, TOKEN)).thenReturn(
                 new PaymentClient.PaymentView(examPaymentId, customerId, new BigDecimal("200000"), "PENDING_PAYMENT"));
         when(orderRepository.findByExamPaymentId(examPaymentId))
-                .thenReturn(Optional.empty())      // lần 1: chưa có
-                .thenReturn(Optional.empty())      // lần 1 (trong createExamInvoiceIfAbsent): vẫn chưa có
-                .thenReturn(Optional.of(created));  // lần 2: sự kiện đã tạo xong
+                .thenReturn(Optional.empty()) // Lần đầu chưa có
+                .thenReturn(Optional.empty()) // Lần tạo vẫn chưa có
+                .thenReturn(Optional.of(created)); // Lần sau sự kiện đã tạo xong
         when(orderRepository.saveAndFlush(any(Order.class))).thenThrow(new DataIntegrityViolationException("uq"));
 
         OrderResponse response = examInvoiceService.getOrCreate(examPaymentId, TOKEN);
@@ -213,7 +213,7 @@ class ExamInvoiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    // ---------- tự điền thông tin khách ----------
+    // Tự điền thông tin khách
 
     @Test
     void staffOpening_fillsCustomerNameAndPhoneIntoThePendingInvoice() {
@@ -282,7 +282,7 @@ class ExamInvoiceTest {
         org.mockito.Mockito.verifyNoInteractions(customerInfoLookup);
     }
 
-    // ---------- luật chặn ----------
+    // Các luật chặn
 
     @Test
     void pendingCounterInvoice_cannotBeConfirmedShippedOrCompleted() {
@@ -323,7 +323,7 @@ class ExamInvoiceTest {
 
         assertThat(response.status()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(response.refundRequired()).isFalse();
-        // Nhả khoản khám để lập hoá đơn mới được (UNIQUE chỉ cho một hoá đơn mỗi khoản khám).
+        // Khoản khám được nhả để lập hoá đơn mới
         assertThat(invoice.getExamPaymentId()).isNull();
         assertThat(invoice.getCancelReason()).isEqualTo("Khách không lấy");
         verify(eventPublisher, never()).publishEvent(any(OrderCancelledEvent.class));
@@ -393,7 +393,7 @@ class ExamInvoiceTest {
         verify(orderRepository, never()).findByIdForUpdate(any());
     }
 
-    // ---------- đường thu ngay cũ gặp hoá đơn chờ ----------
+    // Thu ngay gặp hoá đơn chờ
 
     @Test
     void oneClickCounterInvoice_supersedesTheEmptyPendingInvoiceOfTheSameExam() {
@@ -412,7 +412,7 @@ class ExamInvoiceTest {
         assertThat(invoice.examPaymentId()).isEqualTo(examPaymentId);
     }
 
-    // ---------- helpers ----------
+    // Hàm hỗ trợ
 
     private Order savedOrder() {
         org.mockito.ArgumentCaptor<Order> captor = org.mockito.ArgumentCaptor.forClass(Order.class);

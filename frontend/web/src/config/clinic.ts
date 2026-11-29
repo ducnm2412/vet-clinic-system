@@ -1,14 +1,5 @@
 
-/*
-  Nội dung thương hiệu của website khách hàng.
-
-  Đây là lời giới thiệu do phòng khám tự viết, không phải dữ liệu lấy từ backend — nên để
-  ở một chỗ, sửa một chỗ. Phần địa chỉ và số điện thoại là thông tin tạm của đồ án; khi
-  triển khai thật thì thay bằng thông tin thật của phòng khám.
-
-  Danh mục dịch vụ KHÔNG còn ở đây: từ 25/09/2026 nó là dữ liệu thật của booking-service
-  (`GET /booking/services`, VD-21), quản trị tự thêm sửa. Xem components/site/ClinicServices.tsx.
-*/
+// Thông tin thương hiệu và liên hệ của phòng khám
 
 export const CLINIC = {
   address: "128 Nguyễn Văn Cừ, phường An Hoà, Thành phố Cần Thơ",
@@ -16,7 +7,7 @@ export const CLINIC = {
   hours: "Thứ Hai đến Chủ Nhật, 7:30 – 20:00",
 } as const;
 
-/** Vì sao chọn chúng tôi — ba điều nói được bằng sự thật, không phải khẩu hiệu. */
+// Các lý do nên chọn phòng khám
 export const REASONS: Array<{ title: string; body: string }> = [
   {
     title: "Bác sĩ có chứng chỉ hành nghề",
@@ -32,13 +23,7 @@ export const REASONS: Array<{ title: string; body: string }> = [
   },
 ];
 
-/**
- * Cam kết chăm sóc — đặt ở chỗ mà một trang thương mại thường để lời khen của khách.
- *
- * Cố tình không viết đánh giá kèm tên người: backend chưa có API đánh giá, nên mọi câu
- * khen ở đây đều là bịa, và bịa lời của người không có thật thì tệ hơn là để trống.
- * Khi có API đánh giá thì thay dải này.
- */
+// Các cam kết chăm sóc của phòng khám
 export const COMMITMENTS: Array<{ title: string; body: string }> = [
   {
     title: "Báo giá trước khi làm",
@@ -54,7 +39,7 @@ export const COMMITMENTS: Array<{ title: string; body: string }> = [
   },
 ];
 
-/** Quy trình đặt lịch — đây thật sự là một chuỗi tuần tự, nên đánh số là đúng chức năng. */
+// Các bước đặt lịch khám
 export const BOOKING_STEPS: Array<{ title: string; body: string }> = [
   {
     title: "Thêm hồ sơ thú cưng",

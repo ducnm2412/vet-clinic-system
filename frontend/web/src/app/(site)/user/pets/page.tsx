@@ -19,7 +19,7 @@ type Species = "ALL" | "Chó" | "Mèo" | "OTHER";
 export default function MyPetsPage() {
   const qc = useQueryClient();
   const toast = useToast();
-  // Thao tác nhanh "Thêm thú cưng" ở dashboard trỏ tới /user/pets?add=1.
+  // Mở sẵn form thêm thú cưng khi có tham số add=1
   const [adding, setAdding] = useState(
     () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("add") === "1",
   );

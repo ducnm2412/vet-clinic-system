@@ -18,7 +18,7 @@ export function Spinner({ label = "Đang tải" }: { label?: string }) {
   );
 }
 
-/** Khối xám nhấp nháy thay cho nội dung đang tải, giữ đúng chiều cao để trang không nhảy. */
+// Khối nhấp nháy khi đang tải
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded bg-line", className)} />;
 }
@@ -37,9 +37,7 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   );
 }
 
-/**
- * Lỗi nói rõ chuyện gì xảy ra và làm gì tiếp — không xin lỗi, không nói chung chung.
- */
+// Hiển thị lỗi kèm hướng xử lý
 export function ErrorState({
   message,
   onRetry,
@@ -70,7 +68,7 @@ export function ErrorState({
   );
 }
 
-/** Màn hình rỗng là lời mời hành động, không phải thông báo buồn. */
+// Hiển thị khi danh sách rỗng
 export function EmptyState({
   title,
   description,
@@ -90,10 +88,7 @@ export function EmptyState({
   );
 }
 
-/**
- * Chỗ dành cho màn hình mà backend chưa có API. Nói thẳng endpoint còn thiếu thay vì
- * dựng số liệu giả — người xem biết ngay đây là việc chưa làm, không phải lỗi.
- */
+// Hiển thị khi backend chưa có API
 export function PendingApi({ endpoint }: { endpoint: MissingEndpoint }) {
   return (
     <div className="rounded-[var(--radius-control)] border border-dashed border-line-strong bg-surface px-5 py-8">

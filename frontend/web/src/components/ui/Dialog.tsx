@@ -4,10 +4,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "./Button";
 
-/**
- * Hộp thoại dựng trên <dialog> gốc: trình duyệt lo giữ focus bên trong, đóng bằng Esc và
- * lớp phủ chặn tương tác — không cần thư viện ngoài cho một hành vi đã có sẵn.
- */
+// Hộp thoại dựng trên thẻ dialog gốc
 export function Dialog({
   open,
   onClose,
@@ -23,7 +20,7 @@ export function Dialog({
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
-  /** Nội dung dài như danh sách bệnh án: rộng hơn và cuộn bên trong, không kéo dài cả trang. */
+  // Hộp thoại rộng, cuộn bên trong
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,7 +32,7 @@ export function Dialog({
     if (!open && el.open) el.close();
   }, [open]);
 
-  // Esc kích hoạt sự kiện "cancel" của <dialog>; chặn mặc định để state cha là nguồn duy nhất.
+  // Chặn đóng mặc định khi nhấn Esc, để cha quyết định
   const onCancel = useCallback(
     (e: React.SyntheticEvent<HTMLDialogElement>) => {
       e.preventDefault();
@@ -49,7 +46,7 @@ export function Dialog({
       ref={ref}
       onCancel={onCancel}
       onClick={(e) => {
-        // Bấm ra ngoài phần nội dung thì đóng.
+        // Bấm ra ngoài nội dung thì đóng
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby="dialog-title"

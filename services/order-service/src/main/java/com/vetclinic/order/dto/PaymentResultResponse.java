@@ -4,7 +4,7 @@ import com.vetclinic.order.domain.PaymentStatus;
 
 import java.util.UUID;
 
-/** Kết quả xử lý một thông báo thanh toán từ cổng. orderId/orderCode null khi không tìm thấy giao dịch. */
+// Kết quả xử lý một thông báo thanh toán từ cổng
 public record PaymentResultResponse(
         Outcome outcome,
         UUID orderId,
@@ -13,15 +13,15 @@ public record PaymentResultResponse(
 ) {
 
     public enum Outcome {
-        /** Vừa ghi nhận đã trả tiền. */
+        // Vừa ghi nhận đã trả tiền
         PAID,
-        /** Đơn đã được ghi nhận đã trả từ trước (cổng gọi lại lần hai); không làm gì thêm. */
+        // Đơn đã được ghi nhận trả từ trước
         ALREADY_PAID,
-        /** Khách trả không thành công hoặc bấm huỷ; đơn vẫn chờ thanh toán, khách trả lại được. */
+        // Trả không thành công, khách có thể trả lại
         FAILED,
-        /** Không có đơn nào mang mã giao dịch này (link cũ đã bị thay hoặc mã lạ). */
+        // Không tìm thấy đơn mang mã giao dịch này
         UNKNOWN_TRANSACTION,
-        /** Số tiền cổng báo khác tổng đơn; không ghi nhận, cần người kiểm tra. */
+        // Số tiền cổng báo khác tổng đơn
         AMOUNT_MISMATCH
     }
 }

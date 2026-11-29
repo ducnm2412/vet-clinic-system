@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Endpoint giữa các service — chỉ vào được bằng khoá nội bộ (xem InternalApiKeyFilter). */
+// API nội bộ giữa các service, chỉ vào được bằng khoá nội bộ
 @RestController
 @RequestMapping("/internal")
 @RequiredArgsConstructor
@@ -22,13 +22,13 @@ public class InternalController {
 
     private final UserRepository userRepository;
 
-    /** Id các tài khoản đang hoạt động có vai trò này — để gửi thông báo cho cả nhóm. */
+    // Lấy id các tài khoản đang hoạt động theo vai trò để gửi thông báo
     @GetMapping("/users/ids")
     public List<UUID> userIdsByRole(@RequestParam RoleName role) {
         return userRepository.findIdsByRoleAndStatus(role, UserStatus.ACTIVE);
     }
 
-    /** Họ tên theo id, để service khác ghi tên người phụ trách lên dữ liệu của mình. Id không có thì bỏ qua. */
+    // Lấy họ tên theo danh sách id, id không tồn tại thì bỏ qua
     @GetMapping("/users/names")
     public Map<UUID, String> userNames(@RequestParam List<UUID> ids) {
         Map<UUID, String> names = new LinkedHashMap<>();

@@ -62,9 +62,7 @@ class AppointmentControllerTest {
         return TestJwtSupport.token(jwtSecret, userId, List.of("CUSTOMER"));
     }
 
-    // Bước 10 - phần lõi quan trọng nhất: khi 2 bác sĩ cùng rảnh đúng 1 khung giờ, hệ thống phải
-    // auto-assign đúng bác sĩ đang có ÍT lịch hẹn active hơn trong ngày, không phải chọn ngẫu
-    // nhiên/theo thứ tự UUID.
+    // Khi hai bác sĩ cùng rảnh, phải chọn bác sĩ ít lịch hơn trong ngày
     @Test
     @Transactional
     void createAppointment_autoAssignsLeastBusyDoctor() throws Exception {
@@ -82,8 +80,7 @@ class AppointmentControllerTest {
                 .doctorUserId(freeDoctor).date(date).startTime(targetTime).endTime(targetTime.plusMinutes(30))
                 .build());
 
-        // busyDoctor đã có 2 appointment active khác trong CÙNG ngày (giờ khác) -> phải bị coi
-        // là bận hơn freeDoctor (0 appointment).
+        // Tạo hai lịch khác trong ngày cho bác sĩ bận
         for (int i = 0; i < 2; i++) {
             AppointmentSlot otherSlot = appointmentSlotRepository.saveAndFlush(AppointmentSlot.builder()
                     .doctorUserId(busyDoctor).date(date)
@@ -102,16 +99,14 @@ class AppointmentControllerTest {
                                 """.formatted(UUID.randomUUID(), date, targetTime)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slotId").value(freeDoctorSlot.getId().toString()))
-                // VD-16: JSON trả về phải nêu tên bác sĩ được xếp, không chỉ slotId.
+                // Response phải có mã bác sĩ được xếp
                 .andExpect(jsonPath("$.doctorUserId").value(freeDoctor.toString()));
 
         AppointmentSlot reloadedBusySlot = appointmentSlotRepository.findById(busyDoctorSlot.getId()).orElseThrow();
         assertThat(reloadedBusySlot.getStatus()).isEqualTo(SlotStatus.AVAILABLE);
     }
 
-    // Race condition thật qua tầng HTTP (không chỉ tầng service/repository như bước 3 và 7):
-    // 2 request đồng thời tranh 1 slot duy nhất -> đúng 1 request thành công (201), request còn
-    // lại phải nhận 409 (SlotFullyBookedException), không có double-booking hay lỗi 500.
+    // Hai request đồng thời tranh một slot: chỉ một thành công, còn lại nhận 409
     @Test
     void createAppointment_underConcurrency_onlyOneRequestSucceeds() throws Exception {
         when(petServiceClient.getMyPet(any(), any())).thenReturn(dummyPet());
@@ -145,8 +140,7 @@ class AppointmentControllerTest {
         appointmentSlotRepository.deleteById(slot.getId());
     }
 
-    // Thứ tự gợi ý (suggestedTimes) trong response 409 phải ưu tiên giờ gần nhất trước, không
-    // phải thứ tự chèn hay thứ tự ngẫu nhiên trong DB.
+    // Gợi ý giờ trong response 409 phải sắp giờ gần nhất trước
     @Test
     @Transactional
     void createAppointment_slotFullyBooked_suggestedTimesOrderedByProximity() throws Exception {
@@ -155,8 +149,7 @@ class AppointmentControllerTest {
         LocalDate date = LocalDate.of(2027, 3, 3);
         LocalTime requestedTime = LocalTime.of(10, 0);
 
-        // Cố tình tạo theo thứ tự KHÔNG gần-nhất-trước để chứng minh service tự sort lại, không
-        // phụ thuộc thứ tự insert.
+        // Tạo slot theo thứ tự lộn xộn để kiểm tra service tự sắp xếp
         appointmentSlotRepository.saveAndFlush(AppointmentSlot.builder()
                 .doctorUserId(UUID.randomUUID()).date(date)
                 .startTime(LocalTime.of(13, 0)).endTime(LocalTime.of(13, 30)).build());

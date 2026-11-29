@@ -10,10 +10,7 @@ import java.net.URL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * Đối chiếu Java với Python: train.py xuất intent-model.json + parity.json (xác suất do sklearn tính).
- * Chép cả hai vào src/test/resources/ml/ để bật test này; chưa có thì bỏ qua.
- */
+// Đối chiếu dự đoán Java với Python, bỏ qua nếu chưa có file mẫu
 class MlIntentParityTest {
 
     private static final double TOLERANCE = 1e-4;
@@ -41,7 +38,7 @@ class MlIntentParityTest {
             MlIntentModel.Prediction prediction = model.predict(text);
 
             if (TextNormalizer.normalize(text).isEmpty()) {
-                // Câu rỗng không tính đặc trưng: chỉ yêu cầu ra OTHER.
+                // Câu rỗng chỉ cần ra OTHER
                 assertThat(prediction.intent()).as("nhãn của %s", quote(text)).isEqualTo(Intent.OTHER);
                 continue;
             }

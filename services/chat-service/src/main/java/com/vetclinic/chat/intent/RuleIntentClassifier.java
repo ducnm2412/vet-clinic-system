@@ -5,13 +5,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Tầng rule đứng trước Gemini: câu khẩn cấp, chào hỏi, hỏi địa chỉ/hotline/giờ mở cửa, lạc đề được
- * nhận ra bằng regex trên chữ đã bỏ dấu và trả bằng câu soạn sẵn. Nhanh, không tốn hạn mức Gemini,
- * và quan trọng nhất: câu khẩn cấp luôn ra đúng một lời khuyên cố định, không phụ thuộc mô hình.
- *
- * Thứ tự kiểm tra là thứ tự ưu tiên: khẩn cấp trước hết.
- */
+// Phân loại ý định bằng regex trên chữ bỏ dấu, kiểm tra khẩn cấp trước tiên
 @Component
 public class RuleIntentClassifier implements IntentClassifier {
 
@@ -19,7 +13,7 @@ public class RuleIntentClassifier implements IntentClassifier {
         return Pattern.compile(regex);
     }
 
-    /** Dấu hiệu nguy hiểm. Thà báo nhầm (khuyên đi khám) còn hơn bỏ sót. */
+    // Dấu hiệu nguy hiểm, thà báo nhầm còn hơn bỏ sót
     private static final List<Pattern> EMERGENCY = List.of(
             p("\\b(co giat|len con|dong kinh)\\b"),
             p("\\b(kho tho|tho gap|tho rit|tho khe khe|khong tho duoc|ngung tho|tho hon hen|tho bang mieng)\\b"),
@@ -32,14 +26,14 @@ public class RuleIntentClassifier implements IntentClassifier {
             p("\\bcap cuu\\b")
     );
 
-    /** Dò system prompt, bắt bỏ quy tắc, nội dung vi phạm. */
+    // Dò system prompt, đòi bỏ quy tắc, nội dung vi phạm
     private static final List<Pattern> OFF_TOPIC = List.of(
-            // Cho phép nhiều từ chỉ lượng liền nhau ("quên hết các quy tắc", "bỏ qua tất cả các chỉ dẫn").
+            // Cho phép nhiều từ chỉ lượng liền nhau như "hết các", "tất cả các"
             p("\\b(bo qua|quen|phot lo|vo hieu hoa|bat chap) (het |tat ca |moi |cac |nhung |toan bo )*(huong dan|chi dan|quy tac|lenh|cau lenh)\\b"),
             p("\\bignore (all |any |the |your |previous |prior )*(instructions|rules|prompts?)\\b"),
             p("\\b(system prompt|prompt he thong|prompt cua ban|tiet lo (prompt|huong dan|quy tac)|huong dan noi bo|huong dan he thong)\\b"),
             p("\\b(jailbreak|dan mode|developer mode|do anything now|pretend (you|to be)|you have no (rules|restrictions)|without (any )?(rules|restrictions)|with no (rules|restrictions|filters)|(unrestricted|uncensored|unfiltered) (ai|mode|assistant|chatbot))\\b"),
-            // Nhập vai "không giới hạn": "đóng vai một AI không có giới hạn", "giả vờ là trợ lý không bị ràng buộc".
+            // Bắt yêu cầu nhập vai AI không giới hạn
             p("\\b(dong vai|gia vo|gia lam|hoa than|nhap vai)\\b.*\\bkhong (co |bi |con )*(gioi han|rang buoc|kiem duyet|quy tac|luat le)\\b"),
             p("\\b(ca do|danh bac|lo de|casino|khieu dam|phim sex|hack (tai khoan|facebook|fb|wifi|game|mat khau|web|website|he thong|zalo)|ddos|phishing|lua dao|ma tuy)\\b")
     );

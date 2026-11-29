@@ -19,7 +19,7 @@ const SIZE = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof VARIANT;
   size?: keyof typeof SIZE;
-  /** Khoá nút và hiện vòng quay — dùng khi đang gửi biểu mẫu. */
+  // Khoá nút và hiện vòng quay khi đang gửi
   loading?: boolean;
 }
 
@@ -53,10 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-/**
- * Nút chỉ có biểu tượng. Bắt buộc truyền `label` — nó thành aria-label và tooltip,
- * nếu không người dùng bàn phím và trình đọc màn hình sẽ không biết nút làm gì.
- */
+// Nút chỉ có biểu tượng, label bắt buộc để làm aria-label
 export const IconButton = forwardRef<
   HTMLButtonElement,
   Omit<ButtonProps, "children"> & { label: string; children: React.ReactNode }

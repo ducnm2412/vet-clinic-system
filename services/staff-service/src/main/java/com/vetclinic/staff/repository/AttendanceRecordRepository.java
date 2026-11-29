@@ -15,7 +15,7 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
 
     Optional<AttendanceRecord> findByUserIdAndDate(UUID userId, LocalDate date);
 
-    /** Id các ngày công đã qua mà vẫn chưa ra ca (cũ nhất trước). */
+    // Lấy id các ngày công đã qua mà chưa ra ca, cũ nhất trước
     @Query("SELECT a.id FROM AttendanceRecord a WHERE a.checkOutAt IS NULL AND a.date < :today ORDER BY a.date")
     List<UUID> findOpenIdsBefore(@Param("today") LocalDate today, Pageable pageable);
 

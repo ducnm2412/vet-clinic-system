@@ -1,17 +1,17 @@
 package com.vetclinic.order.domain;
 
-/** Hoàn tiền cho đơn đã trả online mà bị huỷ. NULL nghĩa là đơn không cần hoàn. */
+// Trạng thái hoàn tiền cho đơn online đã trả mà bị huỷ
 public enum RefundStatus {
 
-    /** Chờ job gọi cổng thanh toán hoàn tiền tự động. */
+    // Chờ job gọi cổng hoàn tiền tự động
     PENDING,
 
-    /** Đã hoàn xong — tự động qua cổng, hoặc quản trị viên ghi nhận đã hoàn tay. */
+    // Đã hoàn tiền xong
     REFUNDED,
 
-    /** Cổng từ chối hoặc gọi lỗi nhiều lần: quản trị viên hoàn tay rồi ghi nhận, hoặc cho thử lại. */
+    // Hoàn tự động thất bại, cần quản trị viên xử lý
     FAILED,
 
-    /** Cổng đang dùng không hoàn tự động được (giả lập, QR) hoặc hoàn tự động đang tắt: hoàn tay. */
+    // Cổng không hỗ trợ hoàn tự động, phải hoàn tay
     MANUAL_REQUIRED
 }

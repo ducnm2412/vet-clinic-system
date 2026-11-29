@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
 
-/**
- * Dấu hiệu nhận diện, vẽ lại đúng theo assets/logo/vet_clinic_icon.svg: dấu chân trắng
- * trên đĩa mòng két, chữ thập y tế san hô ở góc. Để dạng SVG nội tuyến thay vì tệp ảnh
- * để nó ăn theo màu chữ khi đặt trên nền tối.
- */
+// Biểu tượng logo vẽ bằng SVG nội tuyến
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 200 200" role="img" aria-label="Vet Clinic" className={className}>
@@ -36,10 +32,7 @@ export function BrandLockup({
       aria-label="Vet Clinic, về trang chủ"
     >
       <BrandMark className="size-9 shrink-0" />
-      {/*
-        Dưới 640px chỉ còn dấu hiệu, giấu chữ đi — chỗ đó phải nhường cho nút đặt lịch,
-        giỏ hàng và nút menu, ba thứ người ta thật sự bấm.
-      */}
+      {/* Màn hình nhỏ chỉ hiện biểu tượng, ẩn chữ */}
       <span
         className={cn(
           "hidden font-[family-name:var(--font-brand)] text-[19px] font-semibold tracking-tight sm:inline",

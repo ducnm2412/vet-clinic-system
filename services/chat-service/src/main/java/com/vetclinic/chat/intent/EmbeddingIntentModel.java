@@ -8,21 +8,14 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Mô hình A2: embedding Gemini (embedContent) + bộ phân loại nhỏ, xuất từ ml/chat-intent/train_a2.py.
- * Định dạng và cách tính phải khớp ml/chat-intent/MODEL_FORMAT.md mục "A2" (tham chiếu Python:
- * {@code common.predict_a2_from_json}) — sửa một phía thì sửa cả phía kia và chạy lại EmbeddingParityTest.
- *
- * Lớp này chỉ làm phần phân loại từ vector đã có (không gọi mạng). Hỗ trợ {@code embedding-logreg} và
- * {@code embedding-mlp}. Bất biến sau khi nạp, dùng chung an toàn giữa các luồng.
- */
+// Mô hình A2 phân loại từ vector embedding, cách tính phải khớp với code Python huấn luyện
 public final class EmbeddingIntentModel {
 
     static final String KIND_LOGREG = "embedding-logreg";
     static final String KIND_MLP = "embedding-mlp";
     static final int VERSION = 1;
 
-    /** Một lớp MLP: {@code weights} là ma trận số nơ-ron ra × số đầu vào. */
+    // Một lớp MLP gồm ma trận trọng số và bias
     private record Layer(double[][] weights, double[] bias, String activation) {
     }
 
@@ -32,7 +25,7 @@ public final class EmbeddingIntentModel {
     private final String embeddingModel;
     private final String taskType;
     private final int dimension;
-    /** Với logreg: một lớp duy nhất (coef, intercept, softmax). */
+    // Với logreg chỉ có một lớp duy nhất
     private final List<Layer> layers;
 
     private EmbeddingIntentModel(String kind, List<Intent> labels, double threshold, String embeddingModel,
@@ -173,12 +166,12 @@ public final class EmbeddingIntentModel {
         return labels;
     }
 
-    /** Ngưỡng tin cậy ghi trong file mô hình. */
+    // Ngưỡng tin cậy ghi trong file mô hình
     public double threshold() {
         return threshold;
     }
 
-    /** Tên model embedding Gemini (vd. gemini-embedding-2). */
+    // Tên model embedding Gemini
     public String embeddingModel() {
         return embeddingModel;
     }
@@ -187,7 +180,7 @@ public final class EmbeddingIntentModel {
         return taskType;
     }
 
-    /** Số chiều embedding (outputDimensionality gửi lên API). */
+    // Số chiều embedding gửi lên API
     public int dimension() {
         return dimension;
     }
@@ -196,11 +189,7 @@ public final class EmbeddingIntentModel {
         return prediction.confidence() >= threshold;
     }
 
-    /**
-     * Phân loại từ một vector embedding (thô hoặc đã chuẩn hoá — luôn chuẩn hoá L2 lại).
-     *
-     * @throws IllegalArgumentException vector sai số chiều
-     */
+    // Phân loại từ một vector embedding, luôn chuẩn hoá L2 lại trước khi tính
     public MlIntentModel.Prediction predict(double[] embedding) {
         if (embedding == null || embedding.length != dimension) {
             throw new IllegalArgumentException("embedding " + (embedding == null ? 0 : embedding.length)

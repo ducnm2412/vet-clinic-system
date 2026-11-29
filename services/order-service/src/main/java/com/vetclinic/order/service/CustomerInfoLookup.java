@@ -10,22 +10,19 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * Tra họ tên (auth-service) và số điện thoại (profile-service) của một khách. Lỗi ở một bên chỉ làm
- * thiếu đúng phần đó: hoá đơn vẫn mở được, nhân viên gõ tay nếu cần.
- */
+// Tra họ tên và số điện thoại của khách, lỗi bên nào thì chỉ thiếu phần đó
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CustomerInfoLookup {
 
-    // Cùng quy tắc với CollectCounterInvoiceRequest: số lạ định dạng thì bỏ, đừng làm hỏng ô nhập của nhân viên.
+    // Số điện thoại sai định dạng thì bỏ qua
     private static final Pattern PHONE = Pattern.compile("^0[0-9]{9}$");
 
     private final AuthClient authClient;
     private final ProfileClient profileClient;
 
-    /** Tên hoặc số điện thoại có thể null khi tra không ra. */
+    // Tên hoặc số điện thoại có thể null khi tra không ra
     public record CustomerInfo(String name, String phone) {
         public boolean isEmpty() {
             return name == null && phone == null;

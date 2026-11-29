@@ -29,7 +29,7 @@ import { btnOrangeOutline, btnOutline, card, cardHover } from "./ui";
 
 const CLINIC_NAME = "Phòng khám Vet Clinic";
 
-/* ---------------------------------------------------------------- Welcome */
+// Banner chào mừng
 
 export function WelcomeBanner({ name, children }: { name: string; children?: ReactNode }) {
   return (
@@ -69,7 +69,7 @@ function PawMark({ className }: { className?: string }) {
   );
 }
 
-/* ---------------------------------------------------------------- Statistic */
+// Thẻ thống kê
 
 const TONES = {
   orange: { icon: "bg-[#fff1e3] text-[#f57c1f]", bar: "bg-[#f57c1f]" },
@@ -118,7 +118,7 @@ export function StatisticCard({
   );
 }
 
-/* ---------------------------------------------------------------- Pet */
+// Thẻ thú cưng
 
 export function PetCard({ pet, onEdit, onDelete }: { pet: Pet; onEdit: () => void; onDelete: () => void }) {
   const male = pet.gender === "MALE";
@@ -185,7 +185,7 @@ export function PetCard({ pet, onEdit, onDelete }: { pet: Pet; onEdit: () => voi
   );
 }
 
-/* ---------------------------------------------------------------- Appointment */
+// Thẻ lịch hẹn
 
 export function AppointmentCard({
   appointment: a,
@@ -235,7 +235,7 @@ export function AppointmentCard({
           </span>
         </p>
       </div>
-      {/* Trạng thái và nút luôn chung một hàng: trạng thái co lại (cắt chữ) thay vì rớt xuống dòng. */}
+      {/* Trạng thái và nút luôn chung một hàng */}
       <div className="flex w-full flex-nowrap items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end sm:gap-3">
         <div className="min-w-0 [&>*]:max-w-full [&>*]:truncate [&>*]:whitespace-nowrap">
           <AppointmentStatusBadge status={a.status} />
@@ -248,9 +248,9 @@ export function AppointmentCard({
   );
 }
 
-/* ---------------------------------------------------------------- Order */
+// Thẻ đơn hàng
 
-/** Ảnh + tên sản phẩm đầu tiên của đơn: tóm tắt đơn không có, nên đọc chi tiết đơn (cache theo id). */
+// Lấy ảnh và tên sản phẩm đầu tiên của đơn
 function useOrderPreview(orderId: string) {
   const detail = useQuery({ queryKey: ["orders", orderId], queryFn: () => orderApi.byId(orderId), staleTime: 60_000 });
   const first = detail.data?.items[0];
@@ -293,7 +293,7 @@ export function OrderCard({ order, compact }: { order: OrderSummary; compact?: b
           </p>
         )}
       </div>
-      {/* Trạng thái, tổng tiền và nút luôn chung một hàng; trên điện thoại tổng tiền lên cột thông tin cho đủ chỗ. */}
+      {/* Trạng thái, tổng tiền và nút chung một hàng */}
       <div className="flex w-full flex-nowrap items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end sm:gap-3">
         <div className="min-w-0 [&>*]:max-w-full [&>*]:truncate [&>*]:whitespace-nowrap">
           <OrderStatusBadge order={order} />

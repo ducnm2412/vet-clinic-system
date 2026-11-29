@@ -9,11 +9,7 @@ import type {
   StockStatus,
 } from "@/types";
 
-/**
- * Mỗi trạng thái luôn đi kèm chấm màu **và** chữ — không bao giờ chỉ dùng màu, để người
- * mù màu và người xem trên màn hình kém tương phản vẫn đọc được.
- * `dot` là màu chấm, `tint` là nền nhạt khi cần làm nổi cả hàng.
- */
+// Kiểu hiển thị của một trạng thái
 export interface StatusStyle {
   label: string;
   dot: string;
@@ -75,10 +71,7 @@ export const STOCK_STATUS: Record<StockStatus, StatusStyle> = {
   OUT_OF_STOCK: { label: "Hết hàng", dot: "bg-danger", tint: "bg-danger-wash text-ink" },
 };
 
-/**
- * Dải màu định danh loài — điểm nhấn thị giác duy nhất của hệ thống, mượn từ tab màu
- * trên bìa hồ sơ bệnh án giấy. Loài lạ rơi về màu trung tính thay vì bịa màu mới.
- */
+// Màu vạch theo loài
 const SPECIES_STRIPE: Record<string, string> = {
   chó: "bg-[#8a6d3b]",
   mèo: "bg-[#5f7d8c]",

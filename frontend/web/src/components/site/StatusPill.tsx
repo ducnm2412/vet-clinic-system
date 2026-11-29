@@ -8,13 +8,7 @@ import type {
   PrescriptionStatus,
 } from "@/types";
 
-/*
-  Nhãn trạng thái nói bằng lời của khách hàng, không bằng lời của hệ thống.
-  Bên dashboard "PENDING" của đơn hàng là "Chờ xác nhận" — đúng với người trực quầy.
-  Ở đây khách cần biết mình phải làm gì tiếp, nên chữ khác đi một chút.
-
-  Luôn có cả chấm màu lẫn chữ: ai không phân biệt được màu thì chữ vẫn nói đủ.
-*/
+// Kiểu hiển thị của nhãn trạng thái phía khách
 
 interface Look {
   label: string;
@@ -45,10 +39,7 @@ export const ORDER_LOOK: Record<OrderStatus, Look> = {
   CANCELLED: { label: "Đã huỷ", dot: "bg-coral", skin: STOPPED },
 };
 
-/**
- * Hoá đơn tại quầy không có chặng chờ xác nhận hay giao hàng: hoặc đang chờ khách ghé quầy trả tiền,
- * hoặc đã thu xong, hoặc đã bị huỷ.
- */
+// Nhãn cho hoá đơn tại quầy
 export const COUNTER_LOOK: Look = { label: "Đã thanh toán tại quầy", dot: "bg-pine", skin: DONE };
 const COUNTER_WAITING_LOOK: Look = { label: "Chờ thanh toán tại quầy", dot: "bg-[#f2a93b]", skin: WAIT };
 
@@ -56,10 +47,7 @@ const ONLINE_UNPAID_LOOK: Look = { label: "Chờ bạn thanh toán", dot: "bg-[#
 const ONLINE_PAID_LOOK: Look = { label: "Đã thanh toán, chờ xác nhận", dot: "bg-teal", skin: GOING };
 const REFUND_LOOK: Look = { label: "Đã huỷ, chờ hoàn tiền", dot: "bg-coral", skin: STOPPED };
 
-/**
- * Nhãn của đơn theo cả trạng thái lẫn chuyện tiền nong: đơn online đang chờ khách trả phải khác
- * đơn đã trả, và đơn huỷ sau khi trả phải nói rõ tiền sẽ được hoàn.
- */
+// Nhãn đơn hàng theo trạng thái và thanh toán
 export function orderLook(o: {
   status: OrderStatus;
   channel: OrderChannel;

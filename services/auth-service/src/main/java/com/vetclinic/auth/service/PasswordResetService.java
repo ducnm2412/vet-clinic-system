@@ -19,18 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 
-/**
- * Quên mật khẩu. Hai bước: yêu cầu (gửi link qua email) rồi đặt lại (dùng link đó).
- *
- * Token là 32 byte ngẫu nhiên, DB chỉ giữ bản băm SHA-256 — cùng cách với refresh token. Mỗi
- * lúc chỉ một link có hiệu lực: yêu cầu mới huỷ link cũ.
- */
+// Quên mật khẩu: gửi link qua email rồi đặt lại bằng link đó
+// Token chỉ lưu bản băm, mỗi lúc chỉ một link có hiệu lực
 @Service
 @RequiredArgsConstructor
 public class PasswordResetService {
 
     private static final Duration TOKEN_TTL = Duration.ofHours(1);
-    // Chặn spam: một người không bắn được hàng loạt email vào hộp thư của người khác.
+    // Thời gian chờ giữa hai lần yêu cầu để chống spam email
     private static final Duration REQUEST_COOLDOWN = Duration.ofSeconds(60);
 
     static final String REQUEST_ACCEPTED_MESSAGE =
@@ -42,12 +38,8 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    /**
-     * Luôn trả cùng một thông báo dù email có tồn tại hay không — trả khác đi là cho kẻ dò biết
-     * email nào có tài khoản. Chỉ tài khoản ACTIVE mới được gửi: INACTIVE phải xác minh email
-     * trước, LOCKED thì không được tự mở lại bằng đường này. Tài khoản đăng ký qua Google/Facebook
-     * (chưa có mật khẩu) vẫn dùng được để đặt mật khẩu lần đầu.
-     */
+    // Gửi link đặt lại mật khẩu cho tài khoản đang hoạt động
+    // Luôn trả cùng thông báo để không lộ email
     @Transactional
     public MessageResponse requestReset(String email) {
         userRepository.findByEmail(email)
@@ -74,17 +66,12 @@ public class PasswordResetService {
                 .expiresAt(expiresAt)
                 .build());
 
-        // Chỉ đẩy lên RabbitMQ sau khi commit (UserEventPublisher, AFTER_COMMIT) — rollback thì
-        // không có email nào chứa link trỏ tới một token không tồn tại.
+        // Phát sự kiện gửi email, chỉ gửi sau khi transaction commit
         applicationEventPublisher.publishEvent(new PasswordResetRequestedEvent(
                 user.getId(), user.getEmail(), user.getFirstName(), raw, expiresAt));
     }
 
-    /**
-     * Đổi mật khẩu bằng link. Xong thì thu hồi MỌI refresh token của người đó: người đi đặt lại
-     * mật khẩu thường là vì nghi bị lộ tài khoản, nên mọi thiết bị đang đăng nhập phải bị đá ra.
-     * (Access token đã cấp vẫn sống nốt tối đa 15 phút — không có cách thu hồi JWT stateless.)
-     */
+    // Đặt lại mật khẩu bằng link và thu hồi mọi refresh token của người dùng
     @Transactional
     public MessageResponse reset(String rawToken, String newPassword) {
         PasswordResetToken token = passwordResetTokenRepository.findByTokenHash(TokenHasher.hash(rawToken))

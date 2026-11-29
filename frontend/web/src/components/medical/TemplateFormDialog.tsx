@@ -25,7 +25,7 @@ import {
 } from "@/components/ui";
 import type { PrescriptionTemplate } from "@/types";
 
-// Giới hạn khớp PrescriptionTemplateRequest: tên ≤ 150, chẩn đoán bắt buộc.
+// Ràng buộc khớp yêu cầu đơn mẫu của backend
 const schema = z.object({
   name: z.string().trim().min(1, "Nhập tên mẫu").max(150, "Tối đa 150 ký tự"),
   diagnosis: z.string().trim().min(1, "Nhập chẩn đoán"),
@@ -38,15 +38,12 @@ type FormValues = z.infer<typeof schema>;
 const DESCRIPTION =
   "Bác sĩ chọn mẫu này khi lập bệnh án để điền sẵn chẩn đoán, hướng điều trị và đơn thuốc. Sửa hay xoá mẫu không làm đổi các bệnh án đã lập.";
 
-/**
- * Tạo hoặc sửa một đơn mẫu. Danh sách chỉ có tóm tắt, nên khi sửa phải tải chi tiết trước:
- * lớp ngoài lo việc tải, lớp trong (TemplateForm) chỉ dựng khi đã có dữ liệu để defaultValues đúng.
- */
+// Hộp thoại tạo hoặc sửa đơn mẫu, tải chi tiết trước khi sửa
 export function TemplateFormDialog({
   editingId,
   onClose,
 }: {
-  /** Có thì là sửa mẫu đó, null thì là tạo mới. */
+  // Id mẫu đang sửa, null là tạo mới
   editingId: string | null;
   onClose: () => void;
 }) {
@@ -54,7 +51,7 @@ export function TemplateFormDialog({
     queryKey: ["prescription-templates", "detail", editingId],
     queryFn: () => prescriptionTemplateApi.get(editingId as string),
     enabled: editingId !== null,
-    // Luôn lấy bản mới nhất: người khác có thể vừa sửa mẫu này.
+    // Luôn lấy bản mới nhất
     gcTime: 0,
   });
 
@@ -90,7 +87,7 @@ function TemplateForm({
   const [items, setItems] = useState<TemplateItemDraft[]>(() =>
     template ? draftsFrom(template) : [],
   );
-  // Lỗi từng dòng thuốc chỉ hiện sau lần bấm lưu đầu tiên.
+  // Chỉ hiện lỗi từng dòng sau lần bấm lưu đầu
   const [showErrors, setShowErrors] = useState(false);
 
   const {
@@ -110,7 +107,7 @@ function TemplateForm({
 
   const save = useMutation({
     mutationFn: (v: FormValues) => {
-      // Ô trống gửi là undefined để backend lưu null.
+      // Ô trống gửi undefined để backend lưu null
       const body = {
         name: v.name,
         diagnosis: v.diagnosis,
@@ -128,12 +125,12 @@ function TemplateForm({
       onClose();
     },
     onError: (err) => {
-      // Trùng tên (không phân biệt hoa/thường và dấu): chỉ đúng ô tên thay vì báo chung chung.
+      // Trùng tên mẫu thì báo lỗi ở ô tên
       if (err instanceof ApiError && err.status === 409) {
         setError("name", { message: err.message });
         return;
       }
-      // 400 như thêm thuốc đã bị ẩn: backend nói rõ thuốc nào, nên nói lại nguyên văn.
+      // Hiện nguyên văn lỗi của backend
       toast.error(err instanceof ApiError ? err.message : "Không lưu được đơn mẫu.");
     },
   });

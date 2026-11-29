@@ -44,7 +44,7 @@ public class DoctorProfileService {
         return toProfileResponse(getOrCreateProfile(userId));
     }
 
-    // Gọi từ UserDeletedListener khi auth-service báo user đã bị xoá — dọn dữ liệu mồ côi.
+    // Xóa hồ sơ bác sĩ khi tài khoản bị xóa
     @Transactional
     public void deleteByUserId(UUID userId) {
         doctorProfileRepository.findByUserId(userId).ifPresent(doctorProfileRepository::delete);
@@ -119,10 +119,7 @@ public class DoctorProfileService {
                 .toList();
     }
 
-    /**
-     * VD-20: tạo sẵn hồ sơ bác sĩ kèm họ tên ngay khi tài khoản được lập, thay vì đợi bác sĩ tự
-     * mở trang hồ sơ. Gọi lại nhiều lần vẫn an toàn — RabbitMQ giao ít nhất một lần.
-     */
+    // Tạo sẵn hồ sơ bác sĩ kèm họ tên, gọi lại nhiều lần vẫn an toàn
     @Transactional
     public void ensureProfileWithName(UUID userId, String fullName) {
         DoctorProfile profile = getOrCreateProfile(userId);

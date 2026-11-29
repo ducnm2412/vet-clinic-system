@@ -23,17 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Gọi REST generateContent của Gemini. API key đi trong header x-goog-api-key (không nằm trên URL
- * nên không lọt vào log truy cập).
- *
- * Gemini bản miễn phí hay quá tải (503) hoặc treo đến hết timeout, nên không thử từng model nối
- * tiếp nhau (cộng dồn thời gian chờ). Thay vào đó: model đầu chạy trước; quá hedgeSeconds chưa có
- * kết quả thì chạy thêm model kế tiếp SONG SONG; model nào lỗi thì chuyển ngay sang model kế tiếp.
- * Lấy kết quả thành công đầu tiên, bỏ phần còn lại. Cả quá trình bị chặn bởi totalTimeoutSeconds.
- *
- * Không ghi log nội dung hội thoại, chỉ ghi tên model và mã lỗi HTTP.
- */
+// Gọi generateContent của Gemini, chạy model dự phòng song song khi model trước chậm hoặc lỗi
 @Component
 public class GeminiClient {
 
@@ -67,12 +57,7 @@ public class GeminiClient {
         return config.enabled();
     }
 
-    /**
-     * Gửi một yêu cầu generateContent và trả nguyên phản hồi JSON.
-     *
-     * @throws ChatDisabledException      chưa có API key
-     * @throws GeminiUnavailableException mọi model đều lỗi hoặc quá hạn chót
-     */
+    // Gửi yêu cầu generateContent và trả nguyên phản hồi JSON
     public JsonNode generate(JsonNode body) {
         if (!config.enabled()) {
             throw new ChatDisabledException();
@@ -100,7 +85,7 @@ public class GeminiClient {
                         moreModels ? Math.min(hedgeMillis, remainingMillis) : remainingMillis, TimeUnit.MILLISECONDS);
 
                 if (done == null) {
-                    // Chưa model nào xong: chạy thêm model kế tiếp song song (hoặc hết hạn chót ở vòng sau).
+                    // Chưa model nào xong thì chạy thêm model kế tiếp song song
                     if (moreModels) {
                         launched = launch(completion, started, models, launched, body);
                         running++;
@@ -112,7 +97,7 @@ public class GeminiClient {
                 try {
                     return done.get();
                 } catch (ExecutionException e) {
-                    // Model này lỗi: chuyển ngay sang model kế tiếp, không chờ hết nhịp hedge.
+                    // Model này lỗi thì chuyển ngay sang model kế tiếp
                     if (launched < models.size()) {
                         launched = launch(completion, started, models, launched, body);
                         running++;

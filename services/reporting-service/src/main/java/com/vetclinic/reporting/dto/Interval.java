@@ -3,13 +3,13 @@ package com.vetclinic.reporting.dto;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/** Độ chi tiết của biểu đồ: theo ngày, tháng hoặc quý (CN-46). */
+// Mức gộp của biểu đồ: theo ngày, tháng hoặc quý
 public enum Interval {
     DAY,
     MONTH,
     QUARTER;
 
-    /** Ngày đầu của kỳ chứa {@code date}. */
+    // Trả về ngày đầu của kỳ chứa ngày đã cho
     public LocalDate periodStart(LocalDate date) {
         return switch (this) {
             case DAY -> date;
@@ -26,7 +26,7 @@ public enum Interval {
         };
     }
 
-    /** Nhận "day", "month", "quarter" không phân biệt hoa thường. */
+    // Đọc giá trị day, month, quarter không phân biệt hoa thường
     public static Interval parse(String raw) {
         try {
             return valueOf(raw.trim().toUpperCase(Locale.ROOT));

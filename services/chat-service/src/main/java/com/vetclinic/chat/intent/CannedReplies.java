@@ -3,10 +3,7 @@ package com.vetclinic.chat.intent;
 import com.vetclinic.chat.config.ClinicProperties;
 import org.springframework.stereotype.Component;
 
-/**
- * Câu trả lời soạn sẵn. Chỉ dùng chữ thuần và liên kết dạng [chữ](/đường-dẫn) — widget không
- * hiển thị markdown nào khác (không in đậm, không HTML).
- */
+// Các câu trả lời soạn sẵn, chỉ dùng chữ thuần và liên kết dạng markdown đơn giản
 @Component
 public class CannedReplies {
 
@@ -16,10 +13,7 @@ public class CannedReplies {
         this.clinic = clinic;
     }
 
-    /**
-     * Câu soạn sẵn cho ý định có {@link Intent#hasCannedReply()}. Các ý định đi Gemini không có câu
-     * soạn sẵn riêng (ChatService không gọi hàm này cho chúng); nếu bị gọi thì trả câu dự phòng thay vì ném lỗi.
-     */
+    // Lấy câu soạn sẵn theo ý định, ý định không có câu riêng thì trả câu dự phòng
     public String forIntent(Intent intent) {
         return switch (intent) {
             case EMERGENCY -> emergency();
@@ -70,14 +64,14 @@ public class CannedReplies {
                 + "Muốn đặt lịch, bạn vào [trang đặt lịch](/appointments/create) để chọn ngày và giờ còn trống.";
     }
 
-    /** Dùng khi Gemini không phản hồi được: vẫn chỉ cho khách đường đi tiếp thay vì báo lỗi trơ trọi. */
+    // Câu dự phòng khi Gemini không phản hồi được
     public String fallback() {
         return "Xin lỗi, hiện mình chưa trả lời được câu này. Bạn có thể xem [dịch vụ](/services), "
                 + "[sản phẩm](/products), [đặt lịch khám](/appointments/create), hoặc gọi hotline "
                 + clinic.phone() + " để được hỗ trợ trực tiếp.";
     }
 
-    /** Gemini từ chối trả lời (bộ lọc an toàn) hoặc trả rỗng. */
+    // Câu trả lời khi Gemini từ chối hoặc trả rỗng
     public String blocked() {
         return "Mình chưa thể trả lời nội dung này. Bạn thử hỏi cách khác, hoặc gọi hotline "
                 + clinic.phone() + " để được hỗ trợ trực tiếp nhé.";

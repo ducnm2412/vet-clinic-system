@@ -1,37 +1,33 @@
-/**
- * Danh mục thuốc, kho thuốc và đơn mẫu của product-service (/medications, /prescription-templates).
- * Danh mục chỉ để gợi ý khi kê đơn: đơn thuốc thật vẫn lưu tên thuốc dạng chữ
- * (PrescriptionItemRequest.medicationName), không trỏ vào danh mục.
- */
+// Một thuốc trong danh mục
 
 export interface Medication {
   id: string;
   name: string;
-  /** Đơn vị tính (viên, gói, ml…). */
+  // Đơn vị tính
   unit: string | null;
-  /** Lưu ý, chống chỉ định của thuốc — hiện cho bác sĩ lúc kê. */
+  // Lưu ý và chống chỉ định
   caution: string | null;
-  /** false = đã ẩn khỏi gợi ý (không xoá cứng). */
+  // Còn hiện trong gợi ý hay không
   active: boolean;
-  /** Giá bán một đơn vị (VND); null = chưa có giá, quầy nhập tay lúc thu tiền. */
+  // Giá bán một đơn vị, có thể null
   unitPrice: number | null;
-  /** Tồn kho hiện tại theo `unit`. */
+  // Tồn kho hiện tại
   stockQuantity: number;
-  /** Tồn từ mức này trở xuống thì báo sắp hết (0 = chỉ báo khi hết hẳn). */
+  // Ngưỡng báo sắp hết hàng
   lowStockThreshold: number;
 }
 
-/** Một dòng lịch sử nhập/xuất kho thuốc. */
+// Một dòng lịch sử nhập xuất kho thuốc
 export interface MedicationStockMovement {
   id: string;
   medicationId: string;
   type: "IMPORT" | "ADJUSTMENT" | "SALE" | "RETURN";
   quantityChange: number;
   quantityAfter: number;
-  /** Số thuốc đã phát nhưng kho không đủ để trừ (thu tiền không bị chặn). */
+  // Số thuốc thiếu khi trừ kho
   shortfall: number;
   note: string | null;
-  /** Với SALE là id phiếu thu đã phát thuốc. */
+  // Mã tham chiếu của biến động
   referenceId: string | null;
   createdBy: string | null;
   createdAt: string;
@@ -47,13 +43,13 @@ export interface MedicationRequest {
   name: string;
   unit?: string;
   caution?: string;
-  /** Để trống = chưa có giá. Khi sửa, để trống sẽ xoá giá cũ. */
+  // Giá bán, để trống là chưa có giá
   unitPrice?: number;
-  /** Để trống khi sửa thì backend giữ nguyên trạng thái hiện tại. */
+  // Trạng thái hiện, để trống thì giữ nguyên
   active?: boolean;
 }
 
-/** Dòng trong danh sách đơn mẫu: đủ để nhận ra mẫu, chi tiết lấy riêng bằng GET /{id}. */
+// Một dòng trong danh sách đơn mẫu
 export interface PrescriptionTemplateSummary {
   id: string;
   name: string;
@@ -61,14 +57,14 @@ export interface PrescriptionTemplateSummary {
   itemCount: number;
 }
 
-/** Một thuốc trong đơn mẫu, kèm tên/đơn vị/lưu ý lấy từ danh mục tại thời điểm đọc. */
+// Một thuốc trong đơn mẫu
 export interface PrescriptionTemplateLine {
   id: string;
   medicationId: string;
   medicationName: string;
   medicationUnit: string | null;
   medicationCaution: string | null;
-  /** false = thuốc đã bị ẩn khỏi danh mục sau khi mẫu được tạo. */
+  // Thuốc còn trong danh mục hay không
   medicationActive: boolean;
   dosage: string;
   frequency: string;
@@ -101,6 +97,6 @@ export interface PrescriptionTemplateRequest {
   diagnosis: string;
   treatment?: string;
   notes?: string;
-  /** Tối đa 30 thuốc; thứ tự trong mảng là thứ tự hiển thị. */
+  // Danh sách thuốc theo thứ tự hiển thị
   items: PrescriptionTemplateLineRequest[];
 }

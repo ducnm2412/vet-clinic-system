@@ -10,7 +10,7 @@ function deleteErrorText(err: unknown): string {
   return err instanceof ApiError ? err.message : "Không xoá được tài khoản.";
 }
 
-/** Xoá hẳn tài khoản Bác sĩ / Nhân viên. Không hoàn tác được nên nói rõ hệ quả trước. */
+// Hộp thoại xoá hẳn tài khoản bác sĩ hoặc nhân viên
 export function DeleteAccountDialog({
   user,
   onClose,
@@ -18,7 +18,7 @@ export function DeleteAccountDialog({
 }: {
   user: CurrentUser | null;
   onClose: () => void;
-  /** Gọi sau khi xoá xong — trang chi tiết dùng để quay về danh sách. */
+  // Gọi sau khi xoá xong để trang chi tiết quay về danh sách
   onDeleted?: () => void;
 }) {
   const qc = useQueryClient();
@@ -30,8 +30,7 @@ export function DeleteAccountDialog({
     mutationFn: (u: CurrentUser) => authApi.deleteUser(u.id),
     onSuccess: (_, u) => {
       toast.success(`Đã xoá tài khoản ${name}`);
-      // Trang chi tiết rời đi trước, rồi mới bỏ cache của tài khoản vừa xoá — kẻo nó tự tải
-      // lại và báo 404.
+      // Rời trang chi tiết trước rồi mới bỏ cache, tránh tải lại báo 404
       onDeleted?.();
       close();
       qc.removeQueries({ queryKey: ["admin-user", u.id] });

@@ -1,6 +1,6 @@
 package com.vetclinic.product.exception;
 
-/** Đã có thuốc trùng tên (không phân biệt hoa/thường và dấu) trong danh mục — trả 409. */
+// Lỗi trùng tên thuốc trong danh mục
 public class DuplicateMedicationException extends RuntimeException {
 
     public DuplicateMedicationException(String message) {

@@ -25,10 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * VD-18: GET /admin/users. Chạy trong transaction và rollback — nhưng vẫn chạm database thật,
- * nên chạy với DB_NAME=auth_db_test như các test khác của service (xem VD-12).
- */
+// Test API danh sách tài khoản của admin, chạy trên database test và rollback
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -98,12 +95,12 @@ class AdminUserListTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].email").value("lan.list@example.com"));
 
-        // "_" được tìm đúng ký tự, không phải ký tự đại diện: "q_.list" không được khớp "ql.list".
+        // Ký tự _ phải được tìm đúng, không phải ký tự đại diện
         mockMvc.perform(get("/admin/users").param("keyword", "r_score.list").header("Authorization", adminToken))
                 .andExpect(jsonPath("$.totalElements").value(1));
         mockMvc.perform(get("/admin/users").param("keyword", "q_.list").header("Authorization", adminToken))
                 .andExpect(jsonPath("$.totalElements").value(0));
-        // "%" cũng vậy — không escape thì nó khớp mọi tài khoản.
+        // Ký tự % cũng phải được tìm đúng, không khớp mọi tài khoản
         mockMvc.perform(get("/admin/users").param("keyword", "%").header("Authorization", adminToken))
                 .andExpect(jsonPath("$.totalElements").value(0));
     }

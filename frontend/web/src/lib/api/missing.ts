@@ -1,20 +1,11 @@
-/**
- * Hai mảng giao diện chưa có API backend (xem docs/van-de-ton-dong.md — VD-18).
- *
- * Tầng này tồn tại để component không phải chứa dữ liệu giả. Mỗi mục khai báo rõ endpoint
- * còn thiếu; màn hình dùng nó sẽ hiển thị khối "chưa có dữ liệu" kèm ghi chú, chứ KHÔNG
- * dựng số liệu bịa rồi trình bày như thật.
- *
- * Khi backend bổ sung endpoint: thay hàm tương ứng bằng lời gọi thật trong lib/api/*.ts
- * rồi xoá mục khỏi đây. Không sửa gì trong component.
- */
+// Các màn hình chưa có API backend
 
 export interface MissingEndpoint {
-  /** Nhãn hiển thị cho người dùng. */
+  // Nhãn hiển thị
   label: string;
-  /** Endpoint đề xuất, để dán thẳng vào issue backend. */
+  // Endpoint đề xuất
   suggested: string;
-  /** Vì sao chưa có. */
+  // Lý do chưa có
   reason: string;
 }
 

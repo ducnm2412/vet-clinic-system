@@ -17,7 +17,7 @@ public class PasswordResetRequestedEventListener {
     public void onPasswordResetRequested(PasswordResetRequestedEvent event) {
         emailService.sendPasswordResetEmail(event.email(), event.firstName(), event.resetToken(),
                 event.resetTokenExpiresAt());
-        // Không log token: ai đọc được log là đặt lại được mật khẩu của người đó.
+        // Không ghi log token để tránh lộ quyền đặt lại mật khẩu
         log.info("Processed user.password-reset-requested event for userId={}", event.userId());
     }
 }

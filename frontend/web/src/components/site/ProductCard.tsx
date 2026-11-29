@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui";
 import type { Product } from "@/types";
 import { ArchPlaceholder, SiteButton } from "./primitives";
 
-/** Số bất kỳ nhưng ổn định từ một chuỗi, để cùng một sản phẩm luôn ra cùng màu vòm. */
+// Băm chuỗi ra số ổn định để chọn màu
 function hash(text: string): number {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
@@ -54,12 +54,7 @@ export function ProductCard({ product }: { product: Product }) {
   );
 }
 
-/**
- * Ảnh sản phẩm. Rất nhiều món trong kho chưa có `imageUrl`, nên phải có chỗ đứng tử tế:
- * mái vòm màu kèm dấu chân, trông vẫn cố ý chứ không như ảnh vỡ.
- * Dùng thẻ img thường chứ không phải next/image vì đường dẫn ảnh do người nhập hàng gõ
- * vào, không biết trước tên miền để khai trong remotePatterns.
- */
+// Ảnh sản phẩm, chưa có thì hiện mái vòm kèm dấu chân
 export function ProductImage({
   product,
   className,
@@ -93,10 +88,7 @@ export function StockLine({ product }: { product: Product }) {
   return <p className="mt-1 text-sm text-stone">Còn hàng</p>;
 }
 
-/**
- * Thêm vào giỏ. Backend chỉ mở /cart cho CUSTOMER, nên người chưa đăng nhập được đưa
- * sang trang đăng nhập kèm đường quay lại, thay vì bấm xong nhận 401 không hiểu vì sao.
- */
+// Nút thêm vào giỏ, chưa đăng nhập thì chuyển sang đăng nhập
 export function AddToCartButton({
   product,
   quantity = 1,

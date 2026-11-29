@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-/** Admin xếp bác sĩ cho yêu cầu đặt lịch, đề xuất giờ khác, và khách đồng ý. */
+// Test xếp bác sĩ, đề xuất giờ khác và khách đồng ý
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class AppointmentAssignmentServiceTest {
@@ -74,7 +74,7 @@ class AppointmentAssignmentServiceTest {
                 Instant.now(), Instant.now()));
         drA = UUID.randomUUID();
         drB = UUID.randomUUID();
-        // Mặc định cả hai bác sĩ có ca cả ngày; test nào cần bác sĩ không có ca thì xoá ca đi.
+        // Mặc định cả hai bác sĩ có ca cả ngày
         putOnShift(drA);
         putOnShift(drB);
         when(profileServiceClient.listDoctors()).thenReturn(List.of(
@@ -82,7 +82,7 @@ class AppointmentAssignmentServiceTest {
                 new DoctorSummaryResponse(UUID.randomUUID(), drB, "BS Bình", "Da liễu", null, null)));
     }
 
-    // ---- xếp bác sĩ ----
+    // Xếp bác sĩ
 
     @Test
     void assign_confirmsAndGivesTheDoctorASlot_whenTheyAreOnShiftEvenWithoutCheckingIn() {
@@ -97,7 +97,7 @@ class AppointmentAssignmentServiceTest {
         assertThat(r.startTime()).isEqualTo(NINE);
         AppointmentSlot slot = slotRepository.findById(r.slotId()).orElseThrow();
         assertThat(slot.getStatus()).isEqualTo(SlotStatus.BOOKED);
-        // Từ đây là lịch thường: bác sĩ thấy nó trong lịch của mình.
+        // Bác sĩ thấy lịch này trong lịch của mình
         assertThat(appointments.search(day, null, drA)).extracting(AppointmentResponse::id).contains(req.id());
     }
 
@@ -109,7 +109,7 @@ class AppointmentAssignmentServiceTest {
         assertConflict(() -> assignment.assign(req.id(), drA));
 
         assertThat(appointments.search(day, null, drA)).isEmpty();
-        // Bác sĩ khác có ca thì vẫn xếp được cho cùng yêu cầu đó.
+        // Bác sĩ khác có ca vẫn xếp được
         assertThat(assignment.assign(req.id(), drB).status()).isEqualTo(AppointmentStatus.CONFIRMED);
     }
 
@@ -117,7 +117,7 @@ class AppointmentAssignmentServiceTest {
     void assign_refusesAShiftThatDoesNotCoverTheAppointmentTime() {
         shiftRepository.deleteAll(shiftRepository.findByDoctorUserIdAndDate(drA, day));
         shiftRepository.flush();
-        // Ca nửa buổi sáng xếp từ trước khi giờ làm việc được cố định.
+        // Ca chỉ buổi sáng
         shiftRepository.saveAndFlush(DoctorShift.builder().doctorUserId(drA).date(day)
                 .startTime(LocalTime.of(8, 0)).endTime(LocalTime.of(12, 0)).build());
 
@@ -153,7 +153,7 @@ class AppointmentAssignmentServiceTest {
         AppointmentResponse second = request(NINE);
 
         assertConflict(() -> assignment.assign(second.id(), drA));
-        // Bác sĩ còn lại thì được.
+        // Bác sĩ còn lại vẫn xếp được
         assertThat(assignment.assign(second.id(), drB).status()).isEqualTo(AppointmentStatus.CONFIRMED);
     }
 
@@ -170,7 +170,7 @@ class AppointmentAssignmentServiceTest {
     void assign_onlyWorksOnRequestsWaitingForADoctor() {
         AppointmentResponse req = request(NINE);
         assignment.assign(req.id(), drA);
-        // Đã xếp rồi: xếp lần nữa là sai.
+        // Đã xếp rồi thì xếp lần nữa phải lỗi
         assertConflict(() -> assignment.assign(req.id(), drB));
 
         AppointmentResponse cancelled = request(TEN);
@@ -184,7 +184,7 @@ class AppointmentAssignmentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    // ---- đề xuất giờ khác ----
+    // Đề xuất giờ khác
 
     @Test
     void propose_reservesTheDoctorsSlotAndWaitsForTheCustomer() {
@@ -195,7 +195,7 @@ class AppointmentAssignmentServiceTest {
         assertThat(r.status()).isEqualTo(AppointmentStatus.AWAITING_CUSTOMER);
         assertThat(r.proposedDate()).isEqualTo(day);
         assertThat(r.proposedStartTime()).isEqualTo(TEN);
-        // Giờ khám hiện là giờ đề xuất; giờ khách chọn ban đầu vẫn còn để so sánh.
+        // Giờ khám là giờ đề xuất, giờ ban đầu vẫn được giữ
         assertThat(r.startTime()).isEqualTo(TEN);
         assertThat(r.preferredStartTime()).isEqualTo(NINE);
         assertThat(r.doctorUserId()).isEqualTo(drB);
@@ -206,7 +206,7 @@ class AppointmentAssignmentServiceTest {
     void propose_doesNotAppearInTheDoctorsScheduleUntilTheCustomerAccepts() {
         AppointmentResponse req = request(NINE);
         assignment.propose(req.id(), drB, day, TEN);
-        // search() thấy (admin cần thấy); lọc "chưa phải lịch thật" làm ở endpoint của bác sĩ.
+        // search vẫn thấy lịch chờ khách đồng ý
         assertThat(appointments.search(day, AppointmentStatus.AWAITING_CUSTOMER, drB)).hasSize(1);
     }
 
@@ -227,7 +227,7 @@ class AppointmentAssignmentServiceTest {
 
     @Test
     void propose_respectsTheTimeCapacity() {
-        // Hai bác sĩ, hai yêu cầu đang chờ ở 10:00: đề xuất thêm một lịch vào 10:00 là quá tải.
+        // Hai yêu cầu đã chiếm 10:00, đề xuất thêm sẽ quá tải
         request(TEN);
         request(TEN);
         AppointmentResponse third = request(NINE);
@@ -251,11 +251,11 @@ class AppointmentAssignmentServiceTest {
     void reProposing_theSameDoctorAndTime_isAllowed() {
         AppointmentResponse req = request(NINE);
         assignment.propose(req.id(), drA, day, TEN);
-        // Slot đã giữ cho chính lịch này không bị tính là bận.
+        // Slot đã giữ cho chính lịch này không tính là bận
         assertThat(assignment.propose(req.id(), drA, day, TEN).status()).isEqualTo(AppointmentStatus.AWAITING_CUSTOMER);
     }
 
-    // ---- khách đồng ý / từ chối ----
+    // Khách đồng ý hoặc từ chối
 
     @Test
     void customer_acceptsTheProposal() {
@@ -272,7 +272,7 @@ class AppointmentAssignmentServiceTest {
     @Test
     void accept_byAnotherCustomer_isNotFound_andNeedsAProposal() {
         AppointmentResponse req = request(NINE);
-        // Chưa có đề xuất nào.
+        // Chưa có đề xuất nào
         assertConflict(() -> assignment.acceptProposal(req.id(), req.customerUserId()));
 
         assignment.propose(req.id(), drB, day, TEN);
@@ -289,7 +289,7 @@ class AppointmentAssignmentServiceTest {
 
         assertThat(slotRepository.findById(proposed.slotId()).orElseThrow().getStatus())
                 .isEqualTo(SlotStatus.AVAILABLE);
-        // Bác sĩ B lại rảnh 10:00 cho người khác.
+        // Bác sĩ B lại rảnh 10:00 cho người khác
         AppointmentResponse other = request(TEN);
         assertThat(assignment.assign(other.id(), drB).status()).isEqualTo(AppointmentStatus.CONFIRMED);
     }
@@ -301,7 +301,7 @@ class AppointmentAssignmentServiceTest {
         assertConflict(() -> appointments.updateStatus(req.id(), AppointmentStatus.CONFIRMED));
     }
 
-    // ---- danh sách ----
+    // Danh sách lịch chờ
 
     @Test
     void listAwaiting_showsOnlyWaitingRequests_inTimeOrder() {
@@ -315,17 +315,17 @@ class AppointmentAssignmentServiceTest {
         List<UUID> ids = assignment.listAwaiting().stream().map(AppointmentResponse::id).toList();
 
         assertThat(ids).doesNotContain(done.id());
-        // Trong dữ liệu test chung có thể còn lịch của test khác, nên chỉ kiểm thứ tự tương đối.
+        // Có thể còn lịch của test khác nên chỉ kiểm thứ tự tương đối
         assertThat(ids).contains(earlier.id(), later.id(), proposed.id());
         assertThat(ids.indexOf(earlier.id())).isLessThan(ids.indexOf(later.id()));
         assertThat(ids.indexOf(later.id())).isLessThan(ids.indexOf(proposed.id()));
     }
 
-    // ---- bác sĩ nào xếp được ----
+    // Danh sách bác sĩ xếp được
 
     @Test
     void availableDoctors_flagsBusyOnesAndShiftsAndLoad() {
-        // BS An bận 9:00, có ca; BS Bình rảnh, không có ca (hiện trong danh sách nhưng không xếp được).
+        // Bác sĩ A bận 9:00 và có ca, bác sĩ B rảnh nhưng không có ca
         slotRepository.saveAndFlush(slot(drA, NINE, SlotStatus.BOOKED));
         shiftRepository.deleteAll(shiftRepository.findByDoctorUserIdAndDate(drB, day));
         shiftRepository.flush();
@@ -334,7 +334,7 @@ class AppointmentAssignmentServiceTest {
         List<DoctorAvailabilityResponse> list = assignment.availableDoctors(req.id(), null, null);
 
         assertThat(list).hasSize(2);
-        // Rảnh lên trước, dù BS An có ca trực.
+        // Bác sĩ rảnh xếp lên trước
         assertThat(list.get(0).doctorUserId()).isEqualTo(drB);
         assertThat(list.get(0).free()).isTrue();
         assertThat(list.get(0).onShift()).isFalse();
@@ -349,7 +349,7 @@ class AppointmentAssignmentServiceTest {
         slotRepository.saveAndFlush(slot(drA, TEN, SlotStatus.BOOKED));
         AppointmentResponse req = request(NINE);
 
-        // Xem giờ 10:00 thay vì giờ khách chọn.
+        // Xem giờ 10:00 thay vì giờ khách chọn
         List<DoctorAvailabilityResponse> list = assignment.availableDoctors(req.id(), day, TEN);
 
         assertThat(list).extracting(DoctorAvailabilityResponse::doctorUserId).containsExactly(drA);
@@ -366,9 +366,7 @@ class AppointmentAssignmentServiceTest {
         assertThat(list).filteredOn(d -> d.doctorUserId().equals(drA)).allMatch(DoctorAvailabilityResponse::free);
     }
 
-    // ---- helpers ----
-
-    /** Bác sĩ phải có ca làm việc ngày đó thì admin mới xếp được lịch cho họ. */
+    // Xếp ca cả ngày cho bác sĩ để admin xếp lịch được
     private void putOnShift(UUID doctorUserId) {
         shiftRepository.saveAndFlush(DoctorShift.builder().doctorUserId(doctorUserId).date(day)
                 .startTime(LocalTime.of(8, 0)).endTime(LocalTime.of(17, 0)).build());

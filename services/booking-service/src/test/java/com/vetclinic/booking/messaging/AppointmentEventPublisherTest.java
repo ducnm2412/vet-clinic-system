@@ -28,9 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-// KHÔNG @Transactional ở class/method này — @TransactionalEventListener(AFTER_COMMIT) chỉ bắn
-// event khi transaction tạo appointment THẬT SỰ commit, nếu test tự bọc rollback thì event
-// không bao giờ được publish và test sẽ luôn timeout chờ message.
+// Không dùng @Transactional vì sự kiện chỉ phát sau khi commit thật
 @SpringBootTest(properties = "eureka.client.enabled=false")
 class AppointmentEventPublisherTest {
 

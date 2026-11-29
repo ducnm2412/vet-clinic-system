@@ -34,10 +34,7 @@ export default function DoctorProfilePage() {
         title="Hồ sơ của tôi"
         description="Thông tin này hiện trên trang tra cứu bác sĩ công khai."
       />
-      {/*
-        Biểu mẫu chỉ dựng khi đã có dữ liệu, `key` theo id để hồ sơ đổi thì React dựng lại
-        với giá trị mới — không cần effect đồng bộ state.
-      */}
+      {/* Chỉ dựng biểu mẫu khi đã có dữ liệu hồ sơ */}
       <ProfileBody key={profile.data.id} profile={profile.data} />
     </>
   );

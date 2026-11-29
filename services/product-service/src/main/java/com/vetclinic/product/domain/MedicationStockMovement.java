@@ -21,7 +21,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Một dòng lịch sử nhập/xuất kho thuốc. Dùng chung {@link StockMovementType} với kho sản phẩm. */
+// Một dòng lịch sử nhập xuất kho thuốc
 @Entity
 @Table(name = "medication_stock_movements")
 @Getter
@@ -49,7 +49,7 @@ public class MedicationStockMovement {
     @Column(name = "quantity_after", nullable = false)
     private Integer quantityAfter;
 
-    /** Số thuốc đã phát nhưng kho không đủ để trừ (xem V6). */
+    // Số thuốc đã phát nhưng kho không đủ để trừ
     @Column(nullable = false)
     @Builder.Default
     private Integer shortfall = 0;
@@ -57,7 +57,7 @@ public class MedicationStockMovement {
     @Column(length = 500)
     private String note;
 
-    /** Với SALE là paymentId của phiếu thu — chống trừ trùng khi message được giao lại. */
+    // Mã phiếu thu, dùng để chống trừ trùng
     @Column(name = "reference_id")
     private UUID referenceId;
 

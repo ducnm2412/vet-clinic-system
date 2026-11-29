@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Đếm số từ 0 lên giá trị đích khi lọt vào màn hình (1.2s, ease-out). Giữ nguyên tiền tố/hậu tố: "15.000+", "24/7". */
+// Đếm số từ 0 lên giá trị đích khi hiện trên màn hình
 export function CountUp({ value, duration = 1200 }: { value: string; duration?: number }) {
   const m = value.match(/^([^\d]*)([\d.]+)(.*)$/);
   const target = m ? Number(m[2].replace(/\./g, "")) : 0;

@@ -7,12 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/**
- * Đẩy sự kiện lên RabbitMQ CHỈ SAU KHI transaction commit thành công.
- *
- * Nếu publish thẳng trong service, transaction rollback sau đó sẽ để lại một message
- * "đơn đã xác nhận" đã bay đi — product-service trừ kho cho một đơn không tồn tại.
- */
+// Chỉ gửi sự kiện lên RabbitMQ sau khi transaction commit thành công
 @Slf4j
 @Component
 @RequiredArgsConstructor

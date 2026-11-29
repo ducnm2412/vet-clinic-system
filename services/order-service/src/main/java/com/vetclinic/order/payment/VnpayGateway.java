@@ -29,14 +29,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 
-/**
- * Cổng VNPAY (API thanh toán phiên bản 2.1.0). Chỉ bật khi order.vnpay.enabled=true; không được bật
- * cùng cổng giả lập.
- *
- * Chữ ký: HMAC-SHA512 trên chuỗi "tên=giá trị" của các tham số vnp_* đã sắp theo tên, giá trị được
- * URL-encode, bỏ tham số rỗng, không tính chính vnp_SecureHash. Cùng thuật toán cho cả link gửi đi lẫn
- * kết quả (IPN và trang trả về) nhận về.
- */
+// Cổng VNPAY phiên bản 2.1.0, ký HMAC-SHA512 trên các tham số vnp đã sắp theo tên
 @Component
 @ConditionalOnProperty(name = "order.vnpay.enabled", havingValue = "true")
 public class VnpayGateway implements OnlinePaymentGateway {
@@ -44,11 +37,11 @@ public class VnpayGateway implements OnlinePaymentGateway {
     static final String HASH = "vnp_SecureHash";
     static final String HASH_TYPE = "vnp_SecureHashType";
 
-    /** VNPAY ghi ngày giờ theo giờ Việt Nam (GMT+7), không theo UTC. */
+    // VNPAY dùng giờ Việt Nam
     static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(VN);
 
-    /** Nếu đơn không có hạn riêng thì cho khách chừng này để trả. */
+    // Thời gian trả mặc định khi đơn không có hạn riêng
     private static final Duration DEFAULT_WINDOW = Duration.ofMinutes(15);
 
     private final String tmnCode;
@@ -60,7 +53,7 @@ public class VnpayGateway implements OnlinePaymentGateway {
     private final ObjectMapper objectMapper;
     private final VnpayHttp http;
 
-    /** Bản dùng cho test chữ ký và dựng link: không gọi mạng nên http luôn báo lỗi. */
+    // Hàm khởi tạo dùng cho test, không gọi mạng
     public VnpayGateway(String tmnCode, String hashSecret, String payUrl, String returnUrl) {
         this(tmnCode, hashSecret, payUrl, returnUrl, "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction",
                 "127.0.0.1", new ObjectMapper(), (url, json) -> {
@@ -107,14 +100,14 @@ public class VnpayGateway implements OnlinePaymentGateway {
                 ? order.getPaymentExpiresAt()
                 : now.plus(DEFAULT_WINDOW);
 
-        // Mốc tạo link đã lưu trên đơn (để hỏi lại giao dịch sau này đúng mốc); chưa có thì lấy lúc này.
+        // Dùng mốc tạo link đã lưu, chưa có thì lấy thời điểm hiện tại
         Instant created = order.getGatewayTxnCreatedAt() != null ? order.getGatewayTxnCreatedAt() : now;
 
         Map<String, String> params = new TreeMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
         params.put("vnp_TmnCode", tmnCode);
-        // VNPAY nhận số tiền nhân 100 để bỏ phần thập phân.
+        // VNPAY nhận số tiền nhân 100
         params.put("vnp_Amount", order.getTotal().setScale(0, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100))
                 .toPlainString());
         params.put("vnp_CurrCode", "VND");
@@ -148,11 +141,11 @@ public class VnpayGateway implements OnlinePaymentGateway {
 
         byte[] expected = sign(signed).getBytes(StandardCharsets.UTF_8);
         byte[] actual = params.get(HASH).strip().toLowerCase().getBytes(StandardCharsets.UTF_8);
-        // So sánh thời gian không đổi để không lộ chữ ký đúng qua độ trễ phản hồi.
+        // So sánh thời gian không đổi để không lộ chữ ký qua độ trễ
         if (!MessageDigest.isEqual(expected, actual)) {
             throw new InvalidGatewaySignatureException("Chữ ký VNPAY không hợp lệ");
         }
-        // Chữ ký đúng nhưng của một terminal khác (cùng secret dùng lại) cũng không phải giao dịch của ta.
+        // Từ chối kết quả của terminal khác dù chữ ký đúng
         if (!tmnCode.equals(params.get("vnp_TmnCode"))) {
             throw new InvalidGatewaySignatureException("Kết quả VNPAY không thuộc terminal này");
         }
@@ -167,20 +160,17 @@ public class VnpayGateway implements OnlinePaymentGateway {
         } catch (RuntimeException e) {
             throw new InvalidGatewaySignatureException("Số tiền từ VNPAY không hợp lệ");
         }
-        // Thành công khi cả mã phản hồi lẫn trạng thái giao dịch đều là 00.
+        // Thành công khi mã phản hồi và trạng thái giao dịch đều là 00
         boolean success = "00".equals(params.get("vnp_ResponseCode"))
                 && "00".equals(params.get("vnp_TransactionStatus"));
         return new GatewayResult(txnRef, amount, success, params.get("vnp_TransactionNo"));
     }
 
-    /**
-     * Hỏi VNPAY trạng thái thật của giao dịch hiện tại của đơn (API querydr). Cả yêu cầu lẫn phản hồi đều có
-     * chữ ký HMAC-SHA512 trên các trường nối bằng dấu "|" theo thứ tự cố định trong tài liệu.
-     */
+    // Hỏi VNPAY trạng thái giao dịch qua API querydr có ký HMAC-SHA512
     @Override
     public Optional<GatewayResult> queryTransaction(Order order) {
         if (order.getGatewayTxnRef() == null || order.getGatewayTxnCreatedAt() == null) {
-            // Chưa từng cấp link (hoặc link cấp trước khi lưu mốc tạo) thì không có gì để hỏi.
+            // Chưa cấp link thì không có gì để hỏi
             return Optional.empty();
         }
         String txnRef = order.getGatewayTxnRef();
@@ -212,7 +202,7 @@ public class VnpayGateway implements OnlinePaymentGateway {
             throw new GatewayQueryException("Bị ngắt khi hỏi VNPAY về giao dịch " + txnRef, e);
         }
 
-        // Phản hồi phải đúng chữ ký thì mới tin; thiếu trường thì coi như rỗng khi nối chuỗi.
+        // Kiểm chữ ký phản hồi trước khi tin
         String signedData = String.join("|", text(response, "vnp_ResponseId"), text(response, "vnp_Command"),
                 text(response, "vnp_ResponseCode"), text(response, "vnp_Message"), text(response, "vnp_TmnCode"),
                 text(response, "vnp_TxnRef"), text(response, "vnp_Amount"), text(response, "vnp_BankCode"),
@@ -242,20 +232,14 @@ public class VnpayGateway implements OnlinePaymentGateway {
         } catch (RuntimeException e) {
             throw new GatewayQueryException("Số tiền trong phản hồi của VNPAY không hợp lệ");
         }
-        // Chỉ tính là đã trả khi đây là giao dịch thanh toán (loại 01) và trạng thái 00; bản ghi hoàn tiền thì không.
+        // Chỉ tính là đã trả khi là giao dịch thanh toán và trạng thái 00
         String type = text(response, "vnp_TransactionType");
         boolean paid = "00".equals(text(response, "vnp_TransactionStatus")) && (type.isEmpty() || "01".equals(type));
         return Optional.of(new GatewayResult(txnRef, amount, paid, text(response, "vnp_TransactionNo")));
     }
 
-    /**
-     * Hoàn toàn phần (vnp_TransactionType=02) giao dịch đã trả của đơn qua API refund của VNPAY — cùng địa chỉ
-     * với querydr, ký HMAC-SHA512 trên các trường nối bằng "|" theo đúng thứ tự trong tài liệu.
-     *
-     * Mã 00 là hoàn thành công. 94 (đang có yêu cầu hoàn khác), 99 (lỗi không xác định) và lỗi mạng/chữ ký
-     * là lỗi tạm thời → ném GatewayQueryException để job thử lại. Mã khác là VNPAY từ chối hẳn (giao dịch
-     * không hợp lệ, quá hạn hoàn, số tiền sai…) → trả success=false để quản trị viên hoàn tay.
-     */
+    // Hoàn toàn phần qua API refund của VNPAY
+    // Lỗi tạm thời thì ném lỗi để thử lại, bị từ chối hẳn thì trả thất bại
     @Override
     public Optional<RefundResult> refund(Order order) {
         if (order.getGatewayTxnRef() == null || order.getGatewayTxnCreatedAt() == null) {
@@ -326,7 +310,7 @@ public class VnpayGateway implements OnlinePaymentGateway {
         return value == null || value.isNull() ? "" : value.asText();
     }
 
-    /** Chữ ký của một tập tham số; bỏ tham số rỗng như tài liệu VNPAY yêu cầu. */
+    // Tính chữ ký cho tập tham số, bỏ tham số rỗng
     String sign(Map<String, String> params) {
         StringBuilder data = new StringBuilder();
         for (Map.Entry<String, String> e : new TreeMap<>(params).entrySet()) {
@@ -356,7 +340,7 @@ public class VnpayGateway implements OnlinePaymentGateway {
         return URLEncoder.encode(value, StandardCharsets.US_ASCII);
     }
 
-    /** Nội dung đơn gửi VNPAY phải không dấu và không ký tự đặc biệt. */
+    // Chuyển nội dung sang không dấu, bỏ ký tự đặc biệt
     static String asciiOnly(String text) {
         String plain = Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                 .replace('đ', 'd').replace('Đ', 'D');

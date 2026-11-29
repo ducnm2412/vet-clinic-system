@@ -23,7 +23,7 @@ const SUPPORT_LINKS = [
   { href: "/user/pets", label: "Thú cưng của tôi" },
 ];
 
-/* Lucide bản này không còn icon thương hiệu nên vẽ tay cho gọn. */
+// Biểu tượng mạng xã hội vẽ tay
 const SOCIALS = [
   {
     label: "Facebook",

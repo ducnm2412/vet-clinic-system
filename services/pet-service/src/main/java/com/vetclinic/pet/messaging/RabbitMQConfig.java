@@ -14,15 +14,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    /** Exchange của service này: hiện phát prescription.created. */
+    // Exchange phát sự kiện của pet-service
     public static final String PET_EVENTS_EXCHANGE = "pet.events";
 
     public static final String USER_EVENTS_EXCHANGE = "user.events";
     public static final String USER_DELETED_QUEUE = "pet-service.user-deleted";
     private static final String ROUTING_KEY_USER_DELETED = "user.deleted";
 
-    // Khai cả exchange của payment-service (idempotent, ai khai trước cũng được) để queue nghe
-    // payment.completed có chỗ bám dù pet-service lên trước.
+    // Khai cả exchange của payment-service để queue nghe thanh toán luôn có chỗ gắn
     public static final String PAYMENT_EVENTS_EXCHANGE = "payment.events";
     public static final String PAYMENT_COMPLETED_QUEUE = "pet.payment-completed";
     private static final String ROUTING_KEY_PAYMENT_COMPLETED = "payment.completed";

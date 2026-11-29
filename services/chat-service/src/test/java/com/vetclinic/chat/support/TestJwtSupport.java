@@ -9,7 +9,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-/** Dựng JWT hợp lệ bằng chung JWT_SECRET, mô phỏng token do auth-service phát hành. */
+// Dựng JWT hợp lệ cho test bằng chung JWT_SECRET
 public final class TestJwtSupport {
 
     private TestJwtSupport() {

@@ -1,6 +1,6 @@
 "use client";
 
-/* Các section bổ sung cho trang chủ: banner khuyến mãi đôi, quy trình khám, banner cấp cứu, câu hỏi thường gặp. */
+// Các phần bổ sung cho trang chủ
 
 import { useState } from "react";
 import Image from "next/image";
@@ -37,7 +37,7 @@ function Heading({ eyebrow, title, accent, center }: { eyebrow: string; title: s
   );
 }
 
-/* ---------- Banner đôi ---------- */
+// Banner đôi
 
 export function PromoBanners() {
   return (
@@ -92,7 +92,7 @@ export function PromoBanners() {
   );
 }
 
-/* ---------- Quy trình khám ---------- */
+// Quy trình khám
 
 const STEPS = [
   { icon: CalendarCheck, title: "Đặt lịch online", body: "Chọn dịch vụ, ngày và khung giờ còn trống chỉ trong 1 phút." },
@@ -124,7 +124,7 @@ export function CareProcess() {
   );
 }
 
-/* ---------- Banner cấp cứu ---------- */
+// Banner cấp cứu
 
 export function EmergencyBanner() {
   const tel = CLINIC.phone.replace(/\s/g, "");
@@ -155,7 +155,7 @@ export function EmergencyBanner() {
   );
 }
 
-/* ---------- Câu hỏi thường gặp ---------- */
+// Câu hỏi thường gặp
 
 const FAQS = [
   { q: "Tôi có cần đặt lịch trước không?", a: "Nên đặt trước để đến nơi là được khám ngay. Trường hợp cấp cứu bạn cứ đưa bé đến, phòng khám luôn có bác sĩ trực." },

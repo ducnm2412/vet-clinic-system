@@ -1,7 +1,7 @@
 """BASELINE: chạy lại logic RuleIntentClassifier (port Python) trên một tập dữ liệu.
 
 (a) 12 nhãn — luật không có PRICE/SERVICE_INFO/PRODUCT/BOOKING/CARE_ADVICE nên trả OTHER cho chúng.
-(b) gộp về 7 nhãn của luật (5 nhãn mới → OTHER) để so công bằng.
+(b) gộp về 7 nhãn của luật (5 nhãn mới thành OTHER) để so công bằng.
 
     python eval_rules.py                 # trên data/val.csv
     python eval_rules.py --split test

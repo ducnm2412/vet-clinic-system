@@ -1,15 +1,14 @@
 export type Role = "CUSTOMER" | "DOCTOR" | "STAFF" | "ADMIN";
 
-/** auth-service: UserStatus. Khách tự đăng ký là INACTIVE cho tới khi bấm link xác minh email. */
+// Trạng thái tài khoản người dùng
 export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
 
-/** auth-service: AccessTokenResponse. Refresh token không còn ở đây — nó nằm trong cookie
- * httpOnly do backend set, JS không đọc được (xem VD-05). */
+// Dữ liệu trả về khi lấy access token
 export interface AccessTokenResponse {
   accessToken: string;
 }
 
-/** auth-service: UserResponse, trả về từ GET /auth/me và từng dòng của GET /admin/users. */
+// Thông tin người dùng hiện tại
 export interface CurrentUser {
   id: string;
   firstName: string;
@@ -28,7 +27,7 @@ export interface RegisterRequest {
   confirmPassword: string;
 }
 
-/** Bộ lọc của GET /admin/users (chỉ ADMIN). Mọi field tuỳ chọn; size tối đa 100. */
+// Bộ lọc danh sách người dùng của admin
 export interface UserFilters {
   role?: Role;
   status?: UserStatus;
@@ -37,7 +36,7 @@ export interface UserFilters {
   size?: number;
 }
 
-/** auth-service: CreateStaffAccountRequest. ADMIN tạo tài khoản DOCTOR/STAFF. */
+// Dữ liệu tạo tài khoản bác sĩ hoặc nhân viên
 export interface CreateStaffAccountRequest {
   firstName: string;
   lastName: string;
@@ -46,10 +45,7 @@ export interface CreateStaffAccountRequest {
   role: Extract<Role, "DOCTOR" | "STAFF">;
 }
 
-/**
- * Payload JWT. Chỉ dùng để hiển thị và ẩn/hiện menu — quyền thật do backend quyết.
- * `roles` là tên trần ("ADMIN"), phía service mới tự thêm tiền tố ROLE_.
- */
+// Dữ liệu trong JWT, chỉ dùng để hiển thị
 export interface TokenClaims {
   sub?: string;
   userId?: string;
@@ -57,7 +53,7 @@ export interface TokenClaims {
   exp?: number;
 }
 
-/** CN-19: lễ tân mở tài khoản cho khách tại quầy — có số điện thoại, không có confirmPassword. */
+// Dữ liệu lễ tân tạo tài khoản khách tại quầy
 export interface CreateCustomerAccountRequest {
   firstName: string;
   lastName: string;

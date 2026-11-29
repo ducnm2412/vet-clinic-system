@@ -4,10 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Chỉ một cổng thanh toán online được bật. Bật hai cổng cùng lúc (ví dụ quên tắt cổng giả lập khi chuyển
- * sang VNPAY) thì khách có thể bị dẫn sang cổng nào cũng được — dừng ngay lúc khởi động cho chắc.
- */
+// Dừng khởi động nếu bật nhiều hơn một cổng thanh toán online
 @Component
 public class OnlineGatewayExclusivityCheck {
 

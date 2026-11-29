@@ -4,7 +4,7 @@ import { Cat, Dog, PawPrint } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { AuthedImage } from "@/components/AuthedImage";
 
-/** Ảnh thú cưng: ảnh tĩnh (mẫu) dùng img thường; ảnh khách tải lên đi qua AuthedImage; không có thì icon theo loài. */
+// Ảnh thú cưng, không có thì hiện biểu tượng theo loài
 export function PetPhoto({
   photoUrl,
   species,

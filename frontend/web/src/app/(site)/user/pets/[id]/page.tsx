@@ -188,13 +188,7 @@ function Item({ label, value }: { label: string; value: string }) {
   );
 }
 
-/**
- * Lịch khám của riêng bé này, kèm chẩn đoán từng lần (CN-24).
- *
- * Lịch hẹn vẫn lấy từ booking-service rồi lọc theo bé; chẩn đoán lấy một lượt từ
- * `GET /pets/me/{petId}/medical-records` của pet-service và ghép theo `appointmentId` — trước đây
- * không có đường nào tra bệnh án theo thú cưng, phải mở từng lịch hẹn mới thấy (VD-17).
- */
+// Lịch khám của một thú cưng kèm chẩn đoán từng lần
 function PetAppointments({ petId, petName }: { petId: string; petName: string }) {
   const appointments = useQuery({
     queryKey: ["appointments", "mine"],
@@ -206,7 +200,7 @@ function PetAppointments({ petId, petName }: { petId: string; petName: string })
   });
   const doctors = useDoctorDirectory();
 
-  // Bệnh án tải hỏng thì danh sách lần khám vẫn hiện, chỉ thiếu dòng chẩn đoán.
+  // Ghép chẩn đoán theo lịch hẹn
   const diagnosisOf = new Map((records.data ?? []).map((r) => [r.appointmentId, r]));
 
   const list = (appointments.data ?? [])

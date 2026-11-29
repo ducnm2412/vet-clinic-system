@@ -23,7 +23,7 @@ import {
 } from "@/components/ui";
 import type { AppointmentReport, ReportInterval } from "@/types";
 
-/** Backend chỉ cho xem theo ngày tối đa 92 ngày, và mọi khoảng tối đa 731 ngày. */
+// Giới hạn số ngày backend cho phép khi xem báo cáo
 const MAX_DAYS_DAILY = 92;
 const MAX_DAYS = 731;
 
@@ -56,7 +56,7 @@ export default function ReportsPage() {
         : days > MAX_DAYS
           ? `Chỉ xem được tối đa ${MAX_DAYS} ngày một lần.`
           : null;
-  // Khoảng dài mà vẫn chọn "theo ngày" thì tự chuyển sang tháng thay vì để backend trả 400.
+  // Khoảng quá dài thì tự chuyển sang xem theo tháng
   const effectiveInterval: ReportInterval = interval === "DAY" && days > MAX_DAYS_DAILY ? "MONTH" : interval;
   const enabled = rangeError === null;
 

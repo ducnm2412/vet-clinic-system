@@ -1,12 +1,6 @@
 "use client";
 
-/*
-  Trang cửa hàng dựng theo ảnh mẫu (skill image-to-ui): banner cam nhạt có ô tìm kiếm, cột bộ
-  lọc trái (danh mục, giá, thương hiệu) + thẻ ưu đãi, lưới 4 cột thẻ trắng, phân trang tròn,
-  banner "Chăm sóc thú cưng" cuối trang. Đánh giá sao và % giảm giá trong ảnh mẫu KHÔNG có
-  dữ liệu ở backend nên không hiển thị. "Thương hiệu" lọc bằng từ khoá tên (backend chưa có
-  trường thương hiệu).
-*/
+// Trang cửa hàng sản phẩm
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -58,7 +52,7 @@ export default function ProductsPage() {
   const [page, setPage] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Ô tìm kiếm ở header chuyển tới /products?q=…
+  // Đọc từ khoá tìm kiếm từ query string
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
     if (q) {
@@ -103,10 +97,10 @@ export default function ProductsPage() {
 
   return (
     <div className="bg-white">
-      {/* ---------- Banner ---------- */}
+      {/* Banner */}
       <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
         <section className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fffaf4_0%,#ffeedd_45%,#ffd9b3_100%)] md:min-h-[460px]">
-          {/* Ảnh chó mèo nằm nửa phải, hiển thị gần đúng cỡ gốc (1511×528) để không vỡ nét */}
+          {/* Ảnh chó mèo ở nửa phải banner */}
           <div className="absolute inset-y-0 right-0 hidden w-[68%] md:block">
             <Image
               src="/img/banner-shop.png"
@@ -161,7 +155,7 @@ export default function ProductsPage() {
         </section>
       </div>
 
-      {/* ---------- Nội dung ---------- */}
+      {/* Nội dung */}
       <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
         <div className="lg:hidden">
           <button

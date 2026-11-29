@@ -14,18 +14,8 @@ import org.springframework.stereotype.Service;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Hoàn tiền tự động một đơn đang chờ hoàn (PENDING): gọi API hoàn của cổng thanh toán đang bật.
- *
- * Kết quả:
- * - cổng hoàn được → REFUNDED;
- * - cổng không hỗ trợ hoàn (giả lập, QR), không có cổng nào bật, hoặc hoàn tự động bị tắt → MANUAL_REQUIRED;
- * - cổng từ chối hẳn → FAILED;
- * - lỗi tạm thời (mạng, cổng bận) → lượt sau thử lại, quá {@link RefundService#MAX_ATTEMPTS} lần → FAILED.
- * MANUAL_REQUIRED / FAILED thì quản trị viên hoàn tay rồi bấm "Đã hoàn tiền" (hoặc cho thử lại).
- *
- * Cố ý KHÔNG @Transactional — giống ExpiredOnlineOrderProcessor: lời gọi mạng không nằm trong transaction giữ khoá.
- */
+// Hoàn tiền tự động một đơn qua cổng đang bật
+// Không dùng transaction để lời gọi mạng không giữ khoá dòng
 @Slf4j
 @Service
 @RequiredArgsConstructor

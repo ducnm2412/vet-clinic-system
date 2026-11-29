@@ -95,14 +95,14 @@ class AppointmentServiceTest {
         appointmentSlotRepository.saveAndFlush(AppointmentSlot.builder()
                 .doctorUserId(UUID.randomUUID()).date(date).startTime(time).endTime(time.plusMinutes(30)).build());
 
-        // VD-21: dịch vụ "tiem-phong" có sẵn từ migration.
+        // Dịch vụ tiem-phong có sẵn từ migration
         ClinicService tiemPhong = clinicServiceRepository.findBySlug("tiem-phong").orElseThrow();
 
         AppointmentResponse response = appointmentService.createAppointment(UUID.randomUUID(), "Bearer t",
                 new AppointmentRequest(UUID.randomUUID(), date, time, tiemPhong.getId(), null));
 
         assertThat(response.serviceId()).isEqualTo(tiemPhong.getId());
-        // Tên trả kèm để màn hình không phải hỏi thêm lượt nữa.
+        // Tên dịch vụ được trả kèm
         assertThat(response.serviceName()).isEqualTo(tiemPhong.getName());
     }
 
@@ -120,8 +120,7 @@ class AppointmentServiceTest {
         stopped.setActive(false);
         clinicServiceRepository.saveAndFlush(stopped);
 
-        // Khách mở trang đặt lịch từ trước, phòng khám ngừng dịch vụ giữa chừng: nói rõ thay vì
-        // lặng lẽ tạo lịch hẹn không có dịch vụ.
+        // Dịch vụ bị ngừng giữa chừng thì báo lỗi
         assertThatThrownBy(() -> appointmentService.createAppointment(UUID.randomUUID(), "Bearer t",
                 new AppointmentRequest(UUID.randomUUID(), date, time, stopped.getId(), null)))
                 .isInstanceOf(ResponseStatusException.class);
@@ -152,7 +151,7 @@ class AppointmentServiceTest {
 
         LocalDate date = LocalDate.of(2026, 12, 3);
         LocalTime requestedTime = LocalTime.of(9, 0);
-        // Không có slot nào lúc 9h, nhưng có slot trống lúc 9h30 cùng ngày -> phải được gợi ý.
+        // Không có slot lúc 9h nhưng có lúc 9h30 thì phải gợi ý
         appointmentSlotRepository.saveAndFlush(AppointmentSlot.builder()
                 .doctorUserId(UUID.randomUUID()).date(date)
                 .startTime(LocalTime.of(9, 30)).endTime(LocalTime.of(10, 0)).build());
@@ -197,7 +196,7 @@ class AppointmentServiceTest {
                     appointmentService.createAppointment(UUID.randomUUID(), "Bearer test-token", request);
                     successCount.incrementAndGet();
                 } catch (SlotFullyBookedException expectedForLosers) {
-                    // các thread thua cuộc sau khi slot duy nhất đã bị book — đúng như kỳ vọng.
+                    // Các thread thua khi slot đã bị đặt, đúng kỳ vọng
                 }
             });
         }
@@ -226,7 +225,7 @@ class AppointmentServiceTest {
 
         appointmentService.completeAfterExam(confirmed.id());
         appointmentService.completeAfterExam(cancelled.id());
-        // Gọi lại (RabbitMQ at-least-once) và id lạ đều không ném lỗi.
+        // Gọi lại và mã lạ đều không lỗi
         appointmentService.completeAfterExam(confirmed.id());
         appointmentService.completeAfterExam(UUID.randomUUID());
 
@@ -281,9 +280,9 @@ class AppointmentServiceTest {
 
         AppointmentDetailResponse detail = appointmentService.getAppointmentDetail(created.id(), "Bearer staff");
 
-        // Khách không chọn dịch vụ nên màn hình khách không hiện tên dịch vụ nào...
+        // Khách không chọn dịch vụ thì không hiện tên dịch vụ
         assertThat(detail.serviceName()).isNull();
-        // ...nhưng tiền khám vẫn tính theo dịch vụ khám mặc định.
+        // Tiền khám vẫn tính theo dịch vụ mặc định
         assertThat(detail.billingServiceName()).isEqualTo(defaultExam.getName());
         assertThat(detail.billingServicePrice()).isEqualByComparingTo(defaultExam.getReferencePrice());
     }
@@ -403,9 +402,7 @@ class AppointmentServiceTest {
         assertThat(updated.status()).isEqualTo(AppointmentStatus.CONFIRMED);
     }
 
-    // Test quan trọng nhất của bước này: xác nhận migration V2 (partial unique index thay cho
-    // UNIQUE(slot_id) cứng) thực sự cho phép đặt lại đúng slot sau khi appointment cũ bị huỷ —
-    // trước migration, insert thứ 2 sẽ ném DataIntegrityViolationException do vi phạm unique cũ.
+    // Huỷ lịch rồi đặt lại đúng slot đó phải được
     @Test
     void cancelAppointment_releasesSlot_andAllowsRebookingSameSlot() {
         when(petServiceClient.getMyPet(any(), any())).thenReturn(dummyPet());

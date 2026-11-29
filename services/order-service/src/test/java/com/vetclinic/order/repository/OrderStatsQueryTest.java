@@ -16,10 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Câu SQL thống kê chạy trên PostgreSQL thật (order_db_test): múi giờ Việt Nam và việc không tính
- * trùng tiền khám không kiểm được bằng mock. Mỗi test tự rollback nên không để lại dữ liệu.
- */
+// Kiểm tra câu SQL thống kê trên PostgreSQL thật, mỗi test tự rollback
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false"
@@ -48,18 +45,18 @@ class OrderStatsQueryTest {
 
     @Test
     void examAmountOfACounterInvoiceIsNotCountedAsOrderRevenue() {
-        Instant paid = Instant.parse("2026-10-05T03:00:00Z");   // 10:00 ngày 05/10 giờ Việt Nam
+        Instant paid = Instant.parse("2026-10-05T03:00:00Z"); // 10 giờ sáng ngày 05/10 giờ Việt Nam
         insert("T-COUNTER", "COMPLETED", "COUNTER", "500000", "200000", paid, paid, null);
 
         List<OrderDailyStatsResponse> rows = stats.daily(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 5));
 
-        // 500.000 gồm 200.000 tiền khám; payment-service đã tính khoản này nên đơn hàng chỉ ghi 300.000.
+        // Doanh thu không tính tiền khám
         assertThat(day(rows, LocalDate.of(2026, 10, 5)).revenue()).isEqualByComparingTo("300000");
     }
 
     @Test
     void ordersAreGroupedByVietnamDayNotUtcDay() {
-        // 20:00 UTC ngày 05/10 đã là 03:00 ngày 06/10 ở Việt Nam.
+        // 20 giờ UTC ngày 05/10 đã sang ngày 06/10 ở Việt Nam
         Instant lateUtc = Instant.parse("2026-10-05T20:00:00Z");
         insert("T-COD", "COMPLETED", "ONLINE", "330000", "0", lateUtc, lateUtc, null);
 
@@ -107,7 +104,7 @@ class OrderStatsQueryTest {
 
         List<OrderDailyStatsResponse> rows = stats.daily(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 7));
 
-        // Hoá đơn chờ chưa phải lần bán nào; hoá đơn đã thu tính vào ngày thu, không phải ngày lập.
+        // Hoá đơn chờ không tính, hoá đơn đã thu tính vào ngày thu
         assertThat(rows).extracting(OrderDailyStatsResponse::date).containsExactly(LocalDate.of(2026, 10, 7));
         assertThat(day(rows, LocalDate.of(2026, 10, 7)).ordersCreated()).isEqualTo(1);
     }

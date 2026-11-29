@@ -14,29 +14,25 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Ghi kết quả hoàn tiền tự động của một đơn. Mỗi hàm là một transaction ngắn có khoá dòng; lời gọi cổng
- * nằm NGOÀI các transaction này (ở {@link RefundProcessor}) để không giữ khoá khi chờ mạng.
- * Mọi hàm chỉ đổi đơn đang PENDING: quản trị viên đã xử lý tay trong lúc chờ cổng thì giữ nguyên.
- */
+// Ghi kết quả hoàn tiền tự động, mỗi hàm là một transaction ngắn có khoá dòng
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class RefundService {
 
-    /** Gọi cổng lỗi tạm thời liên tiếp chừng này lần thì thôi tự động, chuyển cho quản trị viên. */
+    // Số lần lỗi tạm thời tối đa trước khi chuyển cho quản trị viên
     static final int MAX_ATTEMPTS = 5;
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
 
-    /** Đơn còn đang chờ hoàn tự động — đọc để gọi cổng. */
+    // Lấy đơn đang chờ hoàn tự động
     @Transactional(readOnly = true)
     public Optional<Order> findPending(UUID orderId) {
         return orderRepository.findById(orderId).filter(o -> o.getRefundStatus() == RefundStatus.PENDING);
     }
 
-    /** Cổng hoàn thành công. */
+    // Ghi nhận hoàn tiền thành công
     @Transactional
     public void markAutoRefunded(UUID orderId, String reference) {
         Order order = lockPending(orderId);
@@ -51,7 +47,7 @@ public class RefundService {
         log.info("Đơn {} đã hoàn tiền tự động (mã {})", order.getOrderCode(), reference);
     }
 
-    /** Không hoàn tự động được (cổng không hỗ trợ, từ chối hẳn, hoặc tính năng đang tắt): chờ hoàn tay. */
+    // Không hoàn tự động được, chuyển sang chờ hoàn tay
     @Transactional
     public void markNeedsManual(UUID orderId, RefundStatus status, String reason) {
         Order order = lockPending(orderId);
@@ -64,7 +60,7 @@ public class RefundService {
         log.warn("Đơn {}: {} — {}", order.getOrderCode(), status, reason);
     }
 
-    /** Gọi cổng lỗi tạm thời: đếm lần thử, quá MAX_ATTEMPTS thì chuyển FAILED cho quản trị viên. */
+    // Đếm lần lỗi tạm thời, quá giới hạn thì chuyển FAILED
     @Transactional
     public void recordAttemptFailure(UUID orderId, String reason) {
         Order order = lockPending(orderId);

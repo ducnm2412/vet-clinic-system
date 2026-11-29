@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Danh mục thuốc: bác sĩ và ADMIN dùng và quản lý; khách, quầy và người chưa đăng nhập bị chặn. */
+// Kiểm tra phân quyền danh mục thuốc
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional

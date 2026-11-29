@@ -4,7 +4,7 @@ import com.vetclinic.product.domain.PrescriptionTemplate;
 
 import java.util.UUID;
 
-/** Dòng gọn trong ô chọn mẫu: đủ để bác sĩ nhận ra mẫu, chi tiết lấy riêng khi chọn. */
+// Thông tin gọn của một đơn mẫu
 public record PrescriptionTemplateSummary(
         UUID id,
         String name,

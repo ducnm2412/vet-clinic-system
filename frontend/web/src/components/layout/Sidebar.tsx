@@ -6,11 +6,7 @@ import { NAV } from "@/config/nav";
 import { cn } from "@/lib/utils/cn";
 import type { Role } from "@/types";
 
-/**
- * Điều hướng chính, đặt trên nền xanh đậm của thanh bên. Mục đang mở có nền sáng hơn và
- * một vạch màu nắng ở mép trái. Mục dựa trên API chưa có được đánh dấu bằng một chấm nhỏ —
- * người dùng biết trước là vào sẽ chưa có dữ liệu, thay vì bấm vào rồi tưởng hệ thống hỏng.
- */
+// Điều hướng chính trên thanh bên
 export function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const pathname = usePathname();
   const sections = NAV[role] ?? [];

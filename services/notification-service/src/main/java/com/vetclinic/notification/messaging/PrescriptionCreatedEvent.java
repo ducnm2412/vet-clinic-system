@@ -5,10 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Mirror tối thiểu của pet-service PrescriptionCreatedEvent: chỉ cần biết có phiếu thu mới và bác sĩ
- * kê mấy loại thuốc. Các trường khác (giá, dịch vụ...) bỏ qua.
- */
+// Sự kiện kê đơn từ pet-service, chỉ lấy các trường cần dùng
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PrescriptionCreatedEvent(UUID medicalRecordId, List<Item> items) {
 

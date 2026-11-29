@@ -18,7 +18,7 @@ import { PetAvatar } from "@/components/site/PetAvatar";
 import { SiteDialog } from "@/components/site/SiteDialog";
 import { APPOINTMENT_LOOK, PRESCRIPTION_LOOK, StatusPill } from "@/components/site/StatusPill";
 
-/** Lịch còn đổi hoặc huỷ được: chưa khám xong, chưa huỷ — gồm cả lịch đang chờ xếp bác sĩ. */
+// Các trạng thái lịch còn đổi hoặc huỷ được
 const OPEN_STATUSES: AppointmentStatus[] = [
   "AWAITING_ASSIGNMENT",
   "AWAITING_CUSTOMER",
@@ -34,11 +34,7 @@ export default function AppointmentDetailPage() {
   );
 }
 
-/*
-  Khách hàng KHÔNG gọi được GET /booking/appointments/{id} — endpoint đó chặn ở
-  DOCTOR/STAFF/ADMIN. Nên trang này lấy lịch hẹn từ danh sách của chính mình rồi lọc ra,
-  thay vì gọi một endpoint chắc chắn trả 403.
-*/
+// Lấy lịch hẹn từ danh sách của chính khách
 function AppointmentDetailBody() {
   const { id } = useParams<{ id: string }>();
 
@@ -86,7 +82,7 @@ function AppointmentDetailBody() {
         Lịch khám của bạn
       </Link>
 
-      {/* Đầu trang: trạng thái, tiêu đề, ngày giờ & địa điểm */}
+      {/* Đầu trang: trạng thái, tiêu đề, ngày giờ */}
       <div className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_-8px_rgba(0,0,0,0.12)] sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-[family-name:var(--font-brand)] text-[24px] leading-tight text-pine md:text-[30px]">
@@ -105,7 +101,7 @@ function AppointmentDetailBody() {
         <StatusNotice appointment={appointment} doctor={doctor} />
       </div>
 
-      {/* Hàng 1: thú cưng · dịch vụ · bác sĩ */}
+      {/* Hàng 1: thú cưng, dịch vụ, bác sĩ */}
       <div className="grid gap-4 md:grid-cols-3 md:gap-5">
         <Card icon={PawPrint} title="Thông tin thú cưng">
           <div className="flex items-center gap-4">
@@ -134,7 +130,7 @@ function AppointmentDetailBody() {
               <Stethoscope aria-hidden className="size-7" />
             </span>
             <div className="min-w-0">
-              {/* VD-21: dịch vụ đã chọn; lịch hẹn đặt trước khi có danh mục thì không có. */}
+              {/* Dịch vụ đã chọn nếu có */}
               <p className="text-[16px] font-bold text-pine">{appointment.serviceName ?? "Khám theo yêu cầu"}</p>
               <p className="mt-0.5 line-clamp-3 text-[13px] text-[#5b4a3e]">
                 {appointment.reason?.trim() || "Bạn không ghi lý do khi đặt lịch."}
@@ -158,7 +154,7 @@ function AppointmentDetailBody() {
         </Card>
       </div>
 
-      {/* Hàng 2: kết quả khám · đơn thuốc */}
+      {/* Hàng 2: kết quả khám và đơn thuốc */}
       <MedicalRecordSection appointment={appointment} />
 
       <CancelPanel appointment={appointment} />
@@ -176,7 +172,7 @@ function Meta({ icon: Icon, children }: { icon: typeof CalendarDays; children: R
   );
 }
 
-/** Nói rõ với khách lịch đang ở bước nào và họ phải làm gì tiếp (nếu phải làm gì). */
+// Thông báo lịch đang ở bước nào và khách cần làm gì
 function StatusNotice({ appointment: a, doctor }: { appointment: Appointment; doctor: string }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -217,11 +213,7 @@ function StatusNotice({ appointment: a, doctor }: { appointment: Appointment; do
   return null;
 }
 
-/**
- * Bệnh án của lần khám này. Khách hàng đọc được bệnh án của chính mình
- * (GET /medical-records/by-appointment/{id} của pet-service cho phép CUSTOMER), còn 404 nghĩa là
- * bác sĩ chưa lập — đó là trạng thái bình thường, không phải lỗi.
- */
+// Bệnh án của lần khám, chưa có thì không báo lỗi
 function MedicalRecordSection({ appointment }: { appointment: Appointment }) {
   const record = useQuery({
     queryKey: ["medical-record", appointment.id],
@@ -354,8 +346,7 @@ function CancelPanel({ appointment }: { appointment: Appointment }) {
       toast.error(err instanceof ApiError ? err.message : "Không huỷ được lịch khám."),
   });
 
-  // Chỉ huỷ được lịch chưa diễn ra và chưa bị đóng. Luật thật nằm ở backend; đây chỉ để
-  // biết có nên hiện nút hay không.
+  // Kiểm tra lịch còn huỷ được để hiện nút
   const cancellable =
     OPEN_STATUSES.includes(appointment.status) && appointment.date >= todayISO();
 

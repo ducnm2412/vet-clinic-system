@@ -87,7 +87,7 @@ def export_model(vecs, clf, threshold: float) -> dict:
         blocks.append(b)
         offset += len(vocab)
     coef = clf.coef_
-    if coef.shape[0] == 1:  # chỉ 2 lớp: sklearn lưu 1 hàng → đổi về dạng softmax 2 hàng tương đương
+    if coef.shape[0] == 1:  # chỉ 2 lớp: sklearn lưu 1 hàng nên đổi về dạng softmax 2 hàng tương đương
         coef = np.vstack([-coef[0] / 2, coef[0] / 2])
         intercept = np.array([-clf.intercept_[0] / 2, clf.intercept_[0] / 2])
     else:
@@ -125,7 +125,7 @@ def choose_threshold(gold, ml_pred, conf, rule_pred, labels):
 
     Chọn t có macro-F1 hybrid cao nhất; nếu nhiều t trong phạm vi 0.005 so với tốt nhất thì lấy t LỚN
     nhất (chỉ tin ML khi chắc hơn, phần còn lại về luật/Gemini). Lý do: dưới t, ML đúng ít hơn hẳn chính
-    nó ở trên t và không hơn luật → giao cho luật không làm giảm (thường làm tăng) chất lượng tổng.
+    nó ở trên t và không hơn luật, nên giao cho luật không làm giảm (thường làm tăng) chất lượng tổng.
     """
     table = []
     for t in THRESHOLD_GRID:

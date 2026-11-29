@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** POST /auth/change-password — đổi mật khẩu khi đang đăng nhập. */
+// Test đổi mật khẩu khi đang đăng nhập
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -46,7 +46,7 @@ class ChangePasswordTest {
                 .andExpect(status().isOk());
     }
 
-    /** Một lần đăng nhập = một thiết bị. */
+    // Mỗi lần đăng nhập tương ứng một thiết bị
     private MockHttpServletResponse login(String email, String password) throws Exception {
         return mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)))
@@ -88,7 +88,7 @@ class ChangePasswordTest {
         activeAccount("cp-wrong@example.com");
         MockHttpServletResponse device = login("cp-wrong@example.com", OLD);
 
-        // 400 chứ không phải 401, nếu không frontend tưởng hết phiên và đăng xuất người dùng.
+        // Trả 400 chứ không phải 401 để frontend không đăng xuất người dùng
         mockMvc.perform(post("/auth/change-password")
                         .header("Authorization", "Bearer " + accessOf(device))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -97,7 +97,7 @@ class ChangePasswordTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.currentPassword").value("Mật khẩu hiện tại không đúng"));
 
-        // Mật khẩu không bị đổi.
+        // Mật khẩu cũ vẫn dùng được
         assertThat(login("cp-wrong@example.com", OLD).getStatus()).isEqualTo(200);
     }
 
@@ -120,9 +120,9 @@ class ChangePasswordTest {
         activeAccount("cp-invalid@example.com");
         MockHttpServletResponse device = login("cp-invalid@example.com", OLD);
 
-        assertThat(change(device, OLD, "short", "short").getStatus()).isEqualTo(400);        // < 8 ký tự
-        assertThat(change(device, OLD, NEW, "khac-hoan-toan").getStatus()).isEqualTo(400);   // xác nhận không khớp
-        assertThat(change(device, "", NEW, NEW).getStatus()).isEqualTo(400);                 // thiếu mật khẩu hiện tại
+        assertThat(change(device, OLD, "short", "short").getStatus()).isEqualTo(400); // ngắn hơn 8 ký tự
+        assertThat(change(device, OLD, NEW, "khac-hoan-toan").getStatus()).isEqualTo(400); // xác nhận không khớp
+        assertThat(change(device, "", NEW, NEW).getStatus()).isEqualTo(400); // thiếu mật khẩu hiện tại
     }
 
     @Test
@@ -141,7 +141,7 @@ class ChangePasswordTest {
 
         assertThat(change(thisDevice, OLD, NEW, NEW).getStatus()).isEqualTo(200);
 
-        // Thiết bị vừa đổi vẫn làm mới được phiên; thiết bị kia thì không (mật khẩu có thể đã bị lộ).
+        // Thiết bị vừa đổi vẫn làm mới được phiên, thiết bị khác thì không
         mockMvc.perform(post("/auth/refresh").cookie(refreshOf(thisDevice))).andExpect(status().isOk());
         mockMvc.perform(post("/auth/refresh").cookie(refreshOf(otherDevice))).andExpect(status().isUnauthorized());
     }
@@ -151,7 +151,7 @@ class ChangePasswordTest {
         activeAccount("cp-social@example.com");
         MockHttpServletResponse device = login("cp-social@example.com", OLD);
         User user = userRepository.findByEmail("cp-social@example.com").orElseThrow();
-        user.setPasswordHash(null); // như tài khoản tạo qua Google/Facebook
+        user.setPasswordHash(null); // giống tài khoản tạo qua Google hoặc Facebook
         userRepository.saveAndFlush(user);
 
         mockMvc.perform(post("/auth/change-password")

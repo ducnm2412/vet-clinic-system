@@ -86,5 +86,5 @@ def classify(message: str | None) -> str:
 
 
 def to_rule_space(label: str) -> str:
-    """Gộp 12 nhãn về 7 nhãn của luật (5 nhãn mới → OTHER)."""
+    """Gộp 12 nhãn về 7 nhãn của luật (5 nhãn mới thành OTHER)."""
     return "OTHER" if label in ML_ONLY_LABELS else label

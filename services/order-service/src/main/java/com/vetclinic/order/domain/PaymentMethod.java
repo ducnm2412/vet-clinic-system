@@ -1,15 +1,15 @@
 package com.vetclinic.order.domain;
 
 public enum PaymentMethod {
-    /** Thanh toán khi nhận hàng. Khách đặt qua giỏ hàng chọn được. */
+    // Thanh toán khi nhận hàng
     COD,
 
-    /** Trả qua cổng thanh toán lúc đặt hàng. Khách đặt qua giỏ hàng chọn được; đơn phải trả trước hạn. */
+    // Trả trước qua cổng thanh toán online
     ONLINE,
 
-    /** Thu tiền mặt tại quầy. Chỉ nhân viên chọn được. */
+    // Tiền mặt tại quầy, chỉ nhân viên chọn được
     CASH,
 
-    /** Chuyển khoản, nhân viên tự đối chiếu rồi ghi mã giao dịch. Chỉ nhân viên chọn được. */
+    // Chuyển khoản do nhân viên đối chiếu, chỉ nhân viên chọn được
     BANK_TRANSFER
 }

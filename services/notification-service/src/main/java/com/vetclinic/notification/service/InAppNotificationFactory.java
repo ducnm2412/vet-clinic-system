@@ -6,12 +6,7 @@ import com.vetclinic.notification.messaging.OrderStatusChangedEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
-/**
- * Soạn nội dung thông báo trong app từ sự kiện lịch hẹn. Ngắn hơn email: chuông chỉ cần một
- * tiêu đề, một hai câu, và đường dẫn tới trang lịch để khách bấm vào xử lý.
- *
- * Văn bản thuần (không HTML): frontend hiển thị dạng text nên tên bé do khách gõ không thể chèn mã.
- */
+// Soạn nội dung thông báo trong app dạng văn bản thuần cho khách
 public final class InAppNotificationFactory {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -20,11 +15,11 @@ public final class InAppNotificationFactory {
     private InAppNotificationFactory() {
     }
 
-    /** Nội dung đã soạn. */
+    // Nội dung thông báo đã soạn
     public record Content(String title, String message, String link) {
     }
 
-    /** Rỗng nếu loại sự kiện không biết (booking-service mới hơn bản này) — bỏ qua chứ không lỗi. */
+    // Soạn thông báo lịch hẹn, rỗng nếu không biết loại sự kiện
     public static Optional<Content> forAppointment(AppointmentNotificationEvent event) {
         String pet = event.petName() == null || event.petName().isBlank() ? "thú cưng của bạn" : event.petName().trim();
         String doctor = event.doctorName() == null || event.doctorName().isBlank() ? null : event.doctorName().trim();
@@ -61,7 +56,7 @@ public final class InAppNotificationFactory {
         };
     }
 
-    /** Thông báo cho khách khi đơn hàng đổi trạng thái. Rỗng với trạng thái không biết (ví dụ PENDING). */
+    // Soạn thông báo khi đơn hàng đổi trạng thái, rỗng với trạng thái không biết
     public static Optional<Content> forOrder(OrderStatusChangedEvent event) {
         String code = event.orderCode() == null || event.orderCode().isBlank() ? "của bạn" : event.orderCode().trim();
         String link = event.orderId() == null ? "/user/orders" : "/user/orders/" + event.orderId();

@@ -20,8 +20,7 @@ public class PrescriptionCreatedEventListener {
 
     @RabbitListener(queues = RabbitMQConfig.PRESCRIPTION_CREATED_QUEUE)
     public void onPrescriptionCreated(PrescriptionCreatedEvent event) {
-        // Idempotent: Rabbit chỉ đảm bảo at-least-once, message có thể bị redeliver -> tránh tạo
-        // trùng Payment cho cùng 1 medicalRecordId (UNIQUE constraint ở DB là lưới an toàn cuối).
+        // Bỏ qua nếu bệnh án này đã có khoản thu, tránh tạo trùng khi message giao lại
         if (paymentRepository.findByMedicalRecordId(event.medicalRecordId()).isPresent()) {
             log.info("Payment already exists for medicalRecordId={}, skip", event.medicalRecordId());
             return;

@@ -34,7 +34,7 @@ public class PaymentController {
         return paymentService.listPending();
     }
 
-    // Sau /pending: đường dẫn cố định luôn được ưu tiên hơn {id}, nên "pending" không bị bắt nhầm thành UUID.
+    // Lấy chi tiết một khoản thu theo id
     @GetMapping("/payment/payments/{id}")
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public PaymentResponse get(@PathVariable UUID id) {
@@ -47,7 +47,7 @@ public class PaymentController {
         return paymentService.setAmount(id, request.amount());
     }
 
-    // Chốt tiền theo từng dòng thuốc: tổng = cộng (đơn giá x số lượng). Thay cho nhập một con số tổng.
+    // Chốt tiền theo từng dòng thuốc, tổng bằng đơn giá nhân số lượng
     @PutMapping("/payment/payments/{id}/items")
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public PaymentResponse setItems(@PathVariable UUID id, @Valid @RequestBody SetItemsRequest request) {
@@ -60,7 +60,7 @@ public class PaymentController {
         return paymentService.confirmCash(id);
     }
 
-    // CN-46: nguồn số liệu doanh thu khám cho reporting-service. Nhân viên không xem doanh thu.
+    // Thống kê doanh thu khám theo ngày, chỉ ADMIN xem được
     @GetMapping("/payment/stats")
     @PreAuthorize("hasRole('ADMIN')")
     public List<PaymentDailyStatsResponse> dailyStats(

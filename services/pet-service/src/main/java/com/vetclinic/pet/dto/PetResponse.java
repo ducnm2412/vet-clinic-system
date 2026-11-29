@@ -7,10 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * Giữ nguyên hình dạng cũ của profile-service để frontend và booking-service không phải đổi
- * cách đọc. Thêm {@code ownerUserId} cho màn hình quản trị ghép chủ nuôi.
- */
+// Thông tin thú cưng trả về cho frontend và các service khác
 public record PetResponse(
         UUID id,
         UUID ownerUserId,
@@ -20,10 +17,10 @@ public record PetResponse(
         PetGender gender,
         LocalDate dateOfBirth,
         BigDecimal weightKg,
-        /** Dị ứng — null khi chủ nuôi chưa khai. Khác hẳn "đã khai là không dị ứng gì". */
+        // Dị ứng, null khi chủ nuôi chưa khai
         String allergies,
         String notes,
-        /** Đường dẫn ảnh (kèm ?v=phiên bản) — null khi chưa có ảnh. */
+        // Đường dẫn ảnh kèm phiên bản, null khi chưa có ảnh
         String photoUrl,
         Instant createdAt,
         Instant updatedAt

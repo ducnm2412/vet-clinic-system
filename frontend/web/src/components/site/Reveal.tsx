@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils/cn";
 
-/** Bọc một section: khi cuộn tới ~15% thì trồi lên và hiện dần (một lần). Con có [data-stagger] chạy lần lượt. */
+// Hiệu ứng hiện dần khi cuộn tới
 export function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);

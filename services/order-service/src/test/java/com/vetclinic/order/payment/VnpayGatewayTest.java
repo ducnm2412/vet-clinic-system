@@ -35,7 +35,7 @@ class VnpayGatewayTest {
                 .paymentExpiresAt(expires).build();
     }
 
-    /** Các tham số của link, đã giải mã. */
+    // Lấy các tham số của link đã giải mã
     private static Map<String, String> query(String url) {
         Map<String, String> result = new LinkedHashMap<>();
         UriComponentsBuilder.fromUriString(url).build().getQueryParams().forEach((k, v) ->
@@ -43,14 +43,14 @@ class VnpayGatewayTest {
         return result;
     }
 
-    /** Tự tính chữ ký theo đúng mô tả của VNPAY, độc lập với code đang test. */
+    // Tự tính chữ ký độc lập với code đang test
     private static String hmac512(String data) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA512");
         mac.init(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
         return HexFormat.of().formatHex(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
     }
 
-    /** Dựng một kết quả "VNPAY gửi về" có chữ ký đúng. */
+    // Dựng kết quả VNPAY gửi về có chữ ký đúng
     private Map<String, String> callback(String txnRef, String amountX100, String responseCode, String status) {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("vnp_TmnCode", TMN);
@@ -77,7 +77,7 @@ class VnpayGatewayTest {
 
     @Test
     void paymentUrl_hasTheRequiredParametersInVnpayFormat() {
-        Instant now = Instant.parse("2026-10-07T03:00:00Z");              // 10:00:00 giờ Việt Nam
+        Instant now = Instant.parse("2026-10-07T03:00:00Z"); // 10 giờ sáng giờ Việt Nam
         Instant expires = Instant.parse("2026-10-07T03:30:00Z");
 
         String url = gateway.buildPaymentUrl(order("330000.00", expires), "VC261007ABCD1A2B3C4D", "203.0.113.7", now);
@@ -92,9 +92,9 @@ class VnpayGatewayTest {
                 .containsEntry("vnp_TxnRef", "VC261007ABCD1A2B3C4D")
                 .containsEntry("vnp_IpAddr", "203.0.113.7")
                 .containsEntry("vnp_ReturnUrl", RETURN_URL)
-                // Tiền nhân 100: 330.000 đ -> 33000000.
+                // Số tiền được nhân 100
                 .containsEntry("vnp_Amount", "33000000")
-                // Giờ Việt Nam (GMT+7), hạn lấy đúng hạn của đơn.
+                // Thời gian theo giờ Việt Nam, hạn lấy đúng hạn của đơn
                 .containsEntry("vnp_CreateDate", "20261007100000")
                 .containsEntry("vnp_ExpireDate", "20261007103000");
         assertThat(q.get("vnp_OrderInfo")).isEqualTo("Thanh toan don hang VC261007ABCD");
@@ -107,7 +107,7 @@ class VnpayGatewayTest {
         String url = gateway.buildPaymentUrl(order("330000", Instant.parse("2026-10-07T03:30:00Z")),
                 "REF1", "127.0.0.1", now);
 
-        // Chuỗi cần ký theo tài liệu: tham số sắp theo tên, giá trị URL-encode (dấu cách thành '+').
+        // Chuỗi cần ký gồm tham số sắp theo tên và giá trị đã URL-encode
         String expectedData = "vnp_Amount=33000000"
                 + "&vnp_Command=pay"
                 + "&vnp_CreateDate=20261007100000"
@@ -149,7 +149,7 @@ class VnpayGatewayTest {
 
     @Test
     void callback_isNotSuccessUnlessBothCodesAreZeroZero() {
-        // 24 = khách huỷ, 51 = không đủ số dư; 02 = giao dịch lỗi.
+        // Các mã phản hồi thất bại
         assertThat(gateway.verifyCallback(callback("R", "100", "24", "02")).success()).isFalse();
         assertThat(gateway.verifyCallback(callback("R", "100", "51", "02")).success()).isFalse();
         assertThat(gateway.verifyCallback(callback("R", "100", "00", "02")).success()).isFalse();
@@ -230,12 +230,12 @@ class VnpayGatewayTest {
         new OnlineGatewayExclusivityCheck(java.util.List.of());
     }
 
-    // ---------- hỏi lại giao dịch (querydr) ----------
+    // Các test hỏi lại giao dịch
 
     private static final String QUERY_URL = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
-    private static final Instant PAY_LINK_CREATED = Instant.parse("2026-10-07T03:00:00Z");   // 10:00:00 giờ Việt Nam
+    private static final Instant PAY_LINK_CREATED = Instant.parse("2026-10-07T03:00:00Z"); // 10 giờ sáng giờ Việt Nam
 
-    /** Gateway có kết nối giả: ghi lại yêu cầu gửi đi và trả về phản hồi cho trước. */
+    // Kết nối giả ghi lại yêu cầu và trả phản hồi cho trước
     private static final class FakeHttp implements VnpayHttp {
         String url;
         String requestBody;
@@ -263,7 +263,7 @@ class VnpayGatewayTest {
                 .gatewayTxnRef("VC261007ABCD1A2B3C4D").gatewayTxnCreatedAt(PAY_LINK_CREATED).build();
     }
 
-    /** Phản hồi querydr có chữ ký đúng; chữ ký tính độc lập, nối các trường bằng "|" theo thứ tự tài liệu. */
+    // Dựng phản hồi querydr có chữ ký đúng
     private static String queryResponse(String responseCode, String status, String type, String txnRef, String amount)
             throws Exception {
         Map<String, String> f = new LinkedHashMap<>();
@@ -300,7 +300,7 @@ class VnpayGatewayTest {
         assertThat(body.get("vnp_TmnCode").asText()).isEqualTo(TMN);
         assertThat(body.get("vnp_TxnRef").asText()).isEqualTo("VC261007ABCD1A2B3C4D");
         assertThat(body.get("vnp_IpAddr").asText()).isEqualTo("203.0.113.9");
-        // Phải là đúng mốc cấp link (giờ Việt Nam), không phải lúc hỏi.
+        // Phải dùng đúng mốc cấp link, không phải lúc hỏi
         assertThat(body.get("vnp_TransactionDate").asText()).isEqualTo("20261007100000");
         assertThat(body.get("vnp_RequestId").asText()).hasSizeLessThanOrEqualTo(32).matches("[A-Za-z0-9]+");
 
@@ -409,14 +409,14 @@ class VnpayGatewayTest {
         order.setPaymentExpiresAt(Instant.parse("2026-10-07T03:30:00Z"));
 
         String url = gateway.buildPaymentUrl(order, "VC261007ABCD1A2B3C4D", "127.0.0.1",
-                Instant.parse("2026-10-07T05:00:00Z"));   // "bây giờ" khác mốc đã lưu
+                Instant.parse("2026-10-07T05:00:00Z")); // Thời điểm hiện tại khác mốc đã lưu
 
         assertThat(query(url).get("vnp_CreateDate")).isEqualTo("20261007100000");
     }
 
-    // ---------- hoàn tiền (vnp_Command=refund) ----------
+    // Các test hoàn tiền
 
-    /** Phản hồi refund có chữ ký đúng (các trường nối "|" theo thứ tự tài liệu, không có PromotionCode). */
+    // Dựng phản hồi refund có chữ ký đúng
     private static String refundResponse(String responseCode, String refundNo) throws Exception {
         Map<String, String> f = new LinkedHashMap<>();
         f.put("vnp_ResponseId", "resp-2");

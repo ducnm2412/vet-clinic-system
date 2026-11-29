@@ -13,11 +13,7 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
 
-/**
- * Xac minh ID token cua Google ngay tren server (chu ky, issuer, audience, han dung) - khong
- * goi ngược Google moi lan dang nhap: GoogleIdTokenVerifier tu tai va cache bo khoa cong khai
- * cua Google, chi lam moi khi bo khoa xoay vong.
- */
+// Kiểm tra ID token Google ngay trên server bằng khoá công khai đã cache
 @Component
 @RequiredArgsConstructor
 public class GoogleTokenVerifier {

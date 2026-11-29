@@ -18,8 +18,7 @@ public record ProductRequest(
         @NotNull @DecimalMin("0.0") @Digits(integer = 10, fraction = 2) BigDecimal price,
         @NotBlank @Size(max = 30) String unit,
         @Size(max = 500) String imageUrl,
-        // Tồn kho ban đầu khi tạo mới; khi cập nhật sản phẩm thì bỏ qua trường này,
-        // muốn đổi tồn phải đi qua endpoint nhập/điều chỉnh kho để có vết trong lịch sử.
+        // Tồn kho ban đầu, chỉ dùng khi tạo mới
         @PositiveOrZero Integer initialStock,
         @PositiveOrZero Integer lowStockThreshold,
         Boolean active

@@ -1,10 +1,6 @@
 package com.vetclinic.auth.exception;
 
-/**
- * Refresh token không dùng được: không tồn tại, hết hạn, đã thu hồi, hoặc tài khoản không còn
- * hoạt động. Cố ý gộp chung một thông báo — nói rõ lý do chỉ giúp kẻ dò token biết mình đang
- * gần đúng tới đâu.
- */
+// Refresh token không dùng được, gộp mọi lý do vào một thông báo để tránh bị dò
 public class InvalidRefreshTokenException extends RuntimeException {
 
     public InvalidRefreshTokenException() {

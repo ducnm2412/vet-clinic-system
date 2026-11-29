@@ -31,13 +31,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * CN-46, CN-47, CN-49: ghép số liệu từ order-service (bán hàng), payment-service (tiền khám) và
- * booking-service (lịch khám). Không lưu gì — mỗi lần gọi là hỏi lại nguồn.
- *
- * Một nguồn hỏng không làm hỏng cả báo cáo: phần đó thành null và tên nguồn vào
- * {@code unavailable}. Xem quy ước trong {@link Reports}.
- */
+// Ghép số liệu báo cáo từ order, payment và booking service, không lưu gì
+// Nguồn nào lỗi thì phần đó là null
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -48,7 +43,7 @@ public class ReportingService {
     public static final String APPOINTMENTS = "appointments";
 
     static final long MAX_DAYS = 731;
-    /** Theo ngày mà xem hai năm là 731 cột — không đọc được. */
+    // Số ngày tối đa khi xem theo ngày
     static final long MAX_DAYS_DAILY = 92;
 
     private final OrderStatsClient orderStats;
@@ -86,7 +81,7 @@ public class ReportingService {
         validate(from, to, interval);
         AppointmentStats stats = fetch(APPOINTMENTS, new ArrayList<>(), () -> bookingStats.stats(from.toString(), to.toString(), bearerToken));
         if (stats == null) {
-            // Báo cáo này chỉ có một nguồn — không có gì để trả một nửa.
+            // Báo cáo chỉ có một nguồn nên lỗi thì trả lỗi luôn
             throw new SourceUnavailableException("Không lấy được số liệu lịch khám, thử lại sau");
         }
 
@@ -134,7 +129,7 @@ public class ReportingService {
                 appointments == null ? null : rate(appointments.cancelled(), appointments.total()), unavailable);
     }
 
-    // ---------- khoảng thời gian ----------
+    // Kiểm tra khoảng thời gian
 
     static void validate(LocalDate from, LocalDate to, Interval interval) {
         if (from.isAfter(to)) {
@@ -150,7 +145,7 @@ public class ReportingService {
         }
     }
 
-    /** Mọi kỳ trong khoảng, kể cả kỳ không có số liệu — biểu đồ không được nhảy cóc qua ngày trống. */
+    // Liệt kê mọi kỳ trong khoảng, kể cả kỳ không có số liệu
     static List<LocalDate> periodStarts(LocalDate from, LocalDate to, Interval interval) {
         List<LocalDate> starts = new ArrayList<>();
         for (LocalDate p = interval.periodStart(from); !p.isAfter(to); p = interval.nextPeriodStart(p)) {
@@ -164,7 +159,7 @@ public class ReportingService {
         return end.isAfter(to) ? to : end;
     }
 
-    // ---------- gộp số ----------
+    // Gộp số liệu theo kỳ
 
     private static <T> Map<LocalDate, BigDecimal> bucket(LocalDate from, LocalDate to, Interval interval, List<T> rows,
                                                          Function<T, LocalDate> date, Function<T, BigDecimal> amount) {
@@ -186,7 +181,7 @@ public class ReportingService {
         return rows.stream().map(amount).map(ReportingService::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** Tổng của các phần lấy được; cả hai đều không lấy được thì không có tổng. */
+    // Cộng các phần lấy được, cả hai đều null thì trả null
     private static BigDecimal sum(BigDecimal a, BigDecimal b) {
         if (a == null && b == null) {
             return null;
@@ -198,12 +193,12 @@ public class ReportingService {
         return value == null ? BigDecimal.ZERO : value;
     }
 
-    /** Tỉ lệ 0..1; không có lịch nào thì không có tỉ lệ (null), không phải 0%. */
+    // Tính tỉ lệ từ 0 đến 1, không có lịch nào thì trả null
     private static Double rate(long part, long whole) {
         return whole == 0 ? null : (double) part / whole;
     }
 
-    // ---------- gọi nguồn ----------
+    // Gọi service nguồn, lỗi thì ghi tên nguồn vào unavailable
 
     private <T> T fetch(String source, List<String> unavailable, Supplier<T> call) {
         try {
@@ -224,7 +219,7 @@ public class ReportingService {
                 }
             }
         } catch (RuntimeException e) {
-            // Thiếu tên thì bảng hiện "bác sĩ chưa rõ tên", số liệu vẫn đúng.
+            // Không lấy được tên bác sĩ thì vẫn trả số liệu
             log.warn("Không tra được tên bác sĩ: {}", e.toString());
         }
         return names;

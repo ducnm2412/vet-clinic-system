@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** CN-43 — email xác nhận đặt lịch khám. */
+// Kiểm tra email xác nhận đặt lịch khám
 class AppointmentConfirmationEmailTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -57,19 +57,18 @@ class AppointmentConfirmationEmailTest {
 
     @Test
     void escapesHtmlTypedByCustomer() throws Exception {
-        // Tên thú cưng và lý do khám do khách tự gõ. Không escape thì chèn được HTML tuỳ ý
-        // vào một email mang tên phòng khám — ví dụ một đường link lừa đăng nhập.
+        // Dữ liệu khách gõ phải được escape để không chèn được HTML vào email
         String mail = send(event("<b>Milo</b>", null, "<a href=\"http://lua.dao\">bấm vào đây</a>"));
         String body = mail.substring(mail.indexOf('\n') + 1);
 
-        // Thân email là HTML: phải escape.
+        // Thân email là HTML nên phải escape
         assertThat(body).doesNotContain("<b>Milo</b>").contains("&lt;b&gt;Milo&lt;/b&gt;");
         assertThat(body).doesNotContain("<a href=\"http://lua.dao\">");
     }
 
     @Test
     void stripsLineBreaksFromSubject() throws Exception {
-        // Tiêu đề là header thuần văn bản — nguy cơ ở đây là xuống dòng để chèn header, không phải HTML.
+        // Tiêu đề không được chứa ký tự xuống dòng
         String mail = send(event("Milo\r\nBcc: ai-do@example.com", null, null));
         String subject = mail.substring(0, mail.indexOf('\n'));
 
@@ -79,7 +78,7 @@ class AppointmentConfirmationEmailTest {
 
     @Test
     void fallsBackWhenNamesMissing() throws Exception {
-        // booking-service không tra được tên thì vẫn gửi, chỉ bớt chi tiết — không in ra "null".
+        // Thiếu tên thì vẫn gửi và không in ra "null"
         String mail = send(event(null, null, null));
 
         assertThat(mail).doesNotContain("null");

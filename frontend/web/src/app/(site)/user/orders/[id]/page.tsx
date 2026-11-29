@@ -33,8 +33,7 @@ function OrderDetailBody() {
   const order = useQuery({
     queryKey: ["orders", id],
     queryFn: () => orderApi.byId(id),
-    // Đơn đang chờ trả: kiểm lại thưa thớt để thấy ngay khi đã thanh toán, bị tự huỷ quá hạn, hoặc
-    // nhân viên đã thêm sản phẩm vào hoá đơn quầy.
+    // Hỏi lại đơn định kỳ khi đơn còn chờ thanh toán
     refetchInterval: (q) => {
       if (isAwaitingPayment(q.state.data)) return 15_000;
       return isAwaitingCounter(q.state.data) ? 30_000 : false;
@@ -68,7 +67,7 @@ function OrderDetailBody() {
   return <OrderBody order={order.data} />;
 }
 
-/** Đơn thanh toán online mà khách chưa trả và còn trong hạn xử lý. */
+// Đơn online chưa trả và còn trong hạn
 function isAwaitingPayment(order: Order | undefined): boolean {
   return (
     order !== undefined &&
@@ -78,7 +77,7 @@ function isAwaitingPayment(order: Order | undefined): boolean {
   );
 }
 
-/** Hoá đơn quầy nhân viên đã lập, khách chưa ghé trả. Khách không tự trả hay huỷ được. */
+// Hoá đơn quầy chưa thu tiền
 function isAwaitingCounter(order: Order | undefined): boolean {
   return (
     order !== undefined &&
@@ -105,7 +104,7 @@ function OrderBody({ order }: { order: Order }) {
       </nav>
 
       <div className="rounded-[28px] bg-white p-4 shadow-[0_4px_30px_-14px_rgba(90,45,10,0.25)] sm:p-6">
-        {/* Đầu trang: quay lại, mã đơn, trạng thái. Khách không in hoá đơn: hoá đơn do nhân viên lập và in. */}
+        {/* Đầu trang: nút quay lại, mã đơn, trạng thái */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Link
@@ -145,14 +144,14 @@ function OrderBody({ order }: { order: Order }) {
           <Notice>Phòng khám đã hoàn lại tiền cho đơn này lúc {formatDateTime(order.refundedAt)}.</Notice>
         )}
 
-        {/* Hoá đơn tại quầy được thu ngay nên không có chặng xác nhận và giao hàng để kể. */}
+        {/* Hoá đơn quầy không có các bước giao hàng */}
         {!counter && (
           <div className="mt-6">
             <Timeline order={order} />
           </div>
         )}
 
-        {/* Thông tin đơn + địa chỉ */}
+        {/* Thông tin đơn và địa chỉ */}
         <div className="mt-6 grid gap-5 lg:grid-cols-[1.15fr_1fr]">
           <section className="rounded-2xl border border-[#f3ebe3] bg-white p-5 shadow-[0_2px_14px_-8px_rgba(0,0,0,0.12)]">
             <h2 className="border-b border-[#f3ebe3] pb-3 text-lg font-bold text-[#2b1d14]">Thông tin đơn hàng</h2>
@@ -222,7 +221,7 @@ function OrderBody({ order }: { order: Order }) {
                   className="grid grid-cols-[64px_1fr] items-center gap-x-3 py-4 sm:grid-cols-[72px_1fr_110px_60px_110px] sm:gap-x-4"
                 >
                   <ItemThumb productId={item.productId} />
-                  {/* Điện thoại: tên (tối đa 2 dòng) ở trên, số lượng và thành tiền chung một dòng ở dưới. */}
+                  {/* Bố cục dòng sản phẩm trên điện thoại */}
                   <div className="min-w-0 sm:contents">
                     <Link href={`/products/${item.productId}`} className="line-clamp-2 text-[15px] text-[#2b1d14] hover:text-[#f57c1f] sm:line-clamp-none">
                       {item.productName}
@@ -250,7 +249,7 @@ function OrderBody({ order }: { order: Order }) {
           </div>
         </section>
 
-        {/* Thanh toán / huỷ */}
+        {/* Thanh toán hoặc huỷ đơn */}
         <div
           className={cn(
             "mt-6 grid gap-5",
@@ -287,7 +286,7 @@ function Notice({ children, tone }: { children: React.ReactNode; tone?: "danger"
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    // Điện thoại: nhãn trái, giá trị dồn phải trên cùng một dòng. Màn rộng: hai cột có dấu ":".
+    // Một dòng nhãn và giá trị
     <div className="flex items-center justify-between gap-4 sm:grid sm:grid-cols-[minmax(0,11rem)_1fr] sm:gap-3">
       <dt className="shrink-0 text-[#6b5a4e] sm:text-[#3b2a20]">{label}</dt>
       <dd className="min-w-0 text-right font-medium text-[#2b1d14] sm:text-left">
@@ -297,7 +296,7 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-/** Ô bản đồ minh hoạ (không phải bản đồ thật — đơn hàng không lưu toạ độ). */
+// Ô bản đồ minh hoạ
 function MapThumb() {
   return (
     <div aria-hidden className="relative hidden h-28 w-36 shrink-0 overflow-hidden rounded-xl bg-[#eef1f4] sm:block">
@@ -310,7 +309,7 @@ function MapThumb() {
   );
 }
 
-/** Giây còn lại tới hạn; null khi không có hạn. Chạy mỗi giây để đồng hồ đếm ngược. */
+// Đếm ngược số giây còn lại tới hạn
 function useSecondsLeft(iso: string | null): number | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -374,7 +373,7 @@ function PayNowPanel({ order }: { order: Order }) {
   );
 }
 
-/** OrderItem không có ảnh, nên hỏi product-service theo id (dùng chung cache với trang sản phẩm). */
+// Ảnh sản phẩm trong đơn, tra theo id sản phẩm
 function ItemThumb({ productId }: { productId: string }) {
   const product = useQuery({ queryKey: ["products", productId], queryFn: () => productApi.byId(productId), retry: false });
   const url = product.data?.imageUrl;
@@ -406,7 +405,7 @@ const FLOW: Array<{ status: OrderStatus; label: string; note: string }> = [
   { status: "COMPLETED", label: "Giao hàng thành công", note: "Bạn đã nhận và trả tiền." },
 ];
 
-/** Ở chặng đầu, đơn online cần nói rõ đang chờ tiền hay đã có tiền. */
+// Ghi chú cho bước đầu của đơn online
 function pendingNote(order: Order): string {
   if (order.paymentMethod !== "ONLINE") return FLOW[0].note;
   return order.paymentStatus === "PAID"
@@ -414,10 +413,7 @@ function pendingNote(order: Order): string {
     : "Đơn được giữ chờ bạn thanh toán online.";
 }
 
-/**
- * Đường đi của đơn. Mốc thời gian lấy từ GET /orders/{id}/history — chỉ hiện giờ cho
- * bước nào đã thật sự xảy ra, không đoán ngày cho bước chưa tới.
- */
+// Dòng thời gian các bước của đơn
 function Timeline({ order }: { order: Order }) {
   const history = useQuery({
     queryKey: ["orders", order.id, "history"],
@@ -428,7 +424,7 @@ function Timeline({ order }: { order: Order }) {
   for (const h of history.data ?? []) {
     if (!at.has(h.toStatus)) at.set(h.toStatus, h.createdAt);
   }
-  // Bước đầu không phải lúc nào cũng có trong lịch sử — chính là lúc tạo đơn.
+  // Bước đầu lấy theo lúc tạo đơn
   if (!at.has("PENDING")) at.set("PENDING", order.createdAt);
 
   if (order.status === "CANCELLED") {
@@ -490,7 +486,7 @@ function Timeline({ order }: { order: Order }) {
 
 const STAGE_ICONS = [ShoppingCart, Check, Truck, Check];
 
-/** Đơn đang giao: khách nhận được hàng thì bấm xác nhận để đơn hoàn tất (nhân viên cũng bấm được thay). */
+// Khung xác nhận đã nhận hàng
 function ReceivedPanel({ order }: { order: Order }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -540,7 +536,7 @@ function CancelPanel({ order }: { order: Order }) {
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Không huỷ được đơn."),
   });
 
-  // Khách chỉ huỷ được đơn chưa xác nhận. Luật thật ở backend; đây chỉ quyết định hiện nút.
+  // Chỉ hiện nút huỷ cho đơn chưa xác nhận
   if (order.status !== "PENDING") {
     return (
       <div>

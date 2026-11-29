@@ -4,12 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/**
- * CN-41: ca trực vừa được xếp thêm hoặc bỏ đi.
- *
- * booking-service nghe để mở / đóng khung giờ khám của bác sĩ ngay, không phải đợi tới lượt sinh
- * slot hằng đêm. Kèm sẵn giờ bắt đầu và kết thúc để bên kia không phải hỏi ngược lại.
- */
+// Sự kiện ca trực được thêm hoặc bỏ, booking-service dùng để mở hoặc đóng giờ khám
 public record ShiftChangedEvent(UUID userId, LocalDate date, LocalTime startTime, LocalTime endTime, boolean added) {
 
     public static ShiftChangedEvent added(UUID userId, LocalDate date, LocalTime startTime, LocalTime endTime) {

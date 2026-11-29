@@ -64,7 +64,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** CN-33, CN-35, CN-36, CN-37: đặt hàng và xử lý đơn. */
+// Đặt hàng và xử lý đơn hàng
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -78,10 +78,10 @@ public class OrderService {
     private final CartService cartService;
     private final ProductClient productClient;
     private final PaymentClient paymentClient;
-    /** Chỉ dùng để đọc câu giải thích trong thân lỗi 409 của product-service. */
+    // Dùng để đọc thông báo lỗi 409 từ product-service
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
-    /** Rỗng khi hệ thống chưa bật cổng thanh toán online nào. */
+    // Cổng thanh toán online, rỗng khi chưa bật cổng nào
     private final ObjectProvider<OnlinePaymentGateway> onlineGateway;
     private final StaffAssigner staffAssigner;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -89,11 +89,11 @@ public class OrderService {
     @Value("${order.shipping-fee}")
     private BigDecimal shippingFee;
 
-    // Đơn ONLINE phải trả trong khoảng này kể từ lúc đặt, quá hạn thì bị tự huỷ.
+    // Thời hạn trả tiền của đơn online tính từ lúc đặt
     @Value("${order.online-payment-timeout-minutes}")
     private long onlinePaymentTimeoutMinutes;
 
-    // ---------- CN-33: đặt hàng ----------
+    // Đặt hàng
 
     public OrderResponse checkout(UUID userId, CheckoutRequest request) {
         return checkout(userId, null, request);
@@ -101,7 +101,7 @@ public class OrderService {
 
     @Transactional
     public OrderResponse checkout(UUID userId, String customerEmail, CheckoutRequest request) {
-        // Không cho đặt đơn online khi chưa có cổng để trả: đơn sẽ kẹt chờ thanh toán rồi tự huỷ.
+        // Không cho đặt đơn online khi chưa có cổng thanh toán
         if (request.paymentMethod() == PaymentMethod.ONLINE && onlineGateway.getIfAvailable() == null) {
             throw new GatewayUnavailableException();
         }
@@ -124,7 +124,7 @@ public class OrderService {
                 .shippingFee(shippingFee)
                 .build();
         if (request.paymentMethod() == PaymentMethod.ONLINE) {
-            // Đơn ONLINE ở PENDING/UNPAID cho tới khi cổng báo đã trả; hết hạn mà chưa trả thì tự huỷ.
+            // Đặt hạn thanh toán cho đơn online
             order.setPaymentExpiresAt(Instant.now().plus(Duration.ofMinutes(onlinePaymentTimeoutMinutes)));
         }
 
@@ -132,8 +132,7 @@ public class OrderService {
         List<OrderItem> items = new ArrayList<>();
 
         for (CartItem cartItem : cart.getItems()) {
-            // Giá và tồn kho lấy từ product-service tại đúng thời điểm này, không tin
-            // bất cứ con số nào client gửi lên.
+            // Lấy giá và tồn kho từ product-service, không tin số liệu từ client
             ProductClient.ProductView p = cartService.fetchProduct(cartItem.getProductId());
 
             if (Boolean.FALSE.equals(p.active())) {
@@ -166,14 +165,14 @@ public class OrderService {
         orderRepository.saveAndFlush(order);
         recordHistory(order, null, OrderStatus.PENDING, userId, "Khách đặt hàng");
 
-        // Đơn đã tạo xong thì giỏ phải rỗng, tránh khách bấm đặt hai lần.
+        // Làm rỗng giỏ sau khi tạo đơn
         cart.getItems().clear();
         cartRepository.save(cart);
 
         log.info("Đã tạo đơn {} cho user {} — {} dòng hàng, tổng {}",
                 order.getOrderCode(), userId, items.size(), order.getTotal());
 
-        // Đơn online chưa trả thì nhân viên chưa xác nhận được: báo khi tiền về (OnlinePaymentService).
+        // Đơn online chưa trả thì chưa báo nhân viên
         if (order.getPaymentMethod() != PaymentMethod.ONLINE) {
             staffAssigner.assign(order);
             eventPublisher.publishEvent(OrderPlacedEvents.of(order));
@@ -182,20 +181,10 @@ public class OrderService {
         return toResponse(order);
     }
 
-    // ---------- Hoá đơn gộp tại quầy ----------
+    // Hoá đơn gộp tại quầy
 
-    /**
-     * Nhân viên lập và thu hoá đơn tại quầy trong một lần: tiền khám/thuốc (nếu có) cộng các sản
-     * phẩm khách mua, thu bằng tiền mặt hoặc chuyển khoản. Dùng cho khách lẻ không khám, hoặc thay
-     * hoá đơn chờ còn trống của cùng khoản khám. Hoá đơn ra đời là COMPLETED và PAID.
-     *
-     * Mọi con số lấy từ server: giá và tồn kho từ product-service, số tiền khám và chủ khoản khám từ
-     * payment-service. Request chỉ chọn "khoản nào, sản phẩm nào, bao nhiêu".
-     *
-     * Trừ kho đặt SAU CÙNG (sau khi đơn đã flush xuống DB): trừ kho là bước duy nhất không rollback
-     * được, nên mọi lỗi dữ liệu phải lộ ra trước nó. Còn lại một khe rất hẹp là commit hỏng sau khi
-     * product-service đã trừ, giống rủi ro đã chấp nhận ở confirm().
-     */
+    // Lập và thu hoá đơn quầy trong một lần, mọi số liệu lấy từ server
+    // Trừ kho đặt sau cùng vì đây là bước không rollback được
     @Transactional
     public OrderResponse createCounterInvoice(UUID staffId, CounterInvoiceRequest request, String bearerToken) {
         PaymentClient.PaymentView payment = request.examPaymentId() == null
@@ -220,7 +209,7 @@ public class OrderService {
                 .shippingFee(BigDecimal.ZERO)
                 .examPaymentId(request.examPaymentId())
                 .examAmount(examAmount)
-                // Mã giao dịch chỉ có nghĩa với chuyển khoản; tiền mặt thì bỏ.
+                // Mã giao dịch chỉ dùng cho chuyển khoản
                 .transferReference(request.paymentMethod() == PaymentMethod.BANK_TRANSFER
                         ? blankToNull(request.transferReference()) : null)
                 .confirmedAt(now)
@@ -233,7 +222,7 @@ public class OrderService {
         try {
             orderRepository.saveAndFlush(order);
         } catch (DataIntegrityViolationException e) {
-            // Hai nhân viên cùng lập hoá đơn cho một khoản khám: ràng buộc UNIQUE chặn người đến sau.
+            // Ràng buộc UNIQUE chặn hai hoá đơn cho cùng một khoản khám
             throw new InvalidOrderStateException("Khoản khám này đã nằm trong một hoá đơn khác");
         }
 
@@ -259,12 +248,11 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /** Khoản khám phải có thật, đã có số tiền, đang chờ thu và chưa nằm trong hoá đơn nào. */
+    // Kiểm khoản khám có thật, đã có số tiền, đang chờ thu và chưa nằm trong hoá đơn nào
     private PaymentClient.PaymentView loadPayableExam(UUID examPaymentId, String bearerToken) {
         Optional<Order> existing = orderRepository.findByExamPaymentId(examPaymentId);
         if (existing.isPresent()) {
-            // Hoá đơn chờ thanh toán còn trống (chưa thêm sản phẩm) được thay bằng hoá đơn thu ngay
-            // này; mọi trường hợp khác là khoản khám đã nằm trong một hoá đơn thật.
+            // Hoá đơn chờ còn trống thì được thay bằng hoá đơn thu ngay
             supersedeEmptyPendingInvoice(existing.get());
         }
         return fetchPayableExam(examPaymentId, bearerToken);
@@ -299,18 +287,9 @@ public class OrderService {
         orderRepository.flush();
     }
 
-    // ---------- Hoá đơn chờ thanh toán của khoản khám ----------
+    // Hoá đơn chờ thanh toán của khoản khám
 
-    /**
-     * Lập hoá đơn chờ thanh toán (PENDING/UNPAID, kênh COUNTER) cho một khoản khám vừa có số tiền.
-     * Chưa có sản phẩm nào: nhân viên mở ra thêm hàng rồi thu tiền sau. Idempotent theo khoản khám —
-     * sự kiện giao lại hay nhân viên mở trước khi sự kiện tới đều chỉ cho ra một hoá đơn.
-     *
-     * Ràng buộc UNIQUE trên exam_payment_id là chốt chặn cuối: khi hai luồng cùng tạo, người đến sau nhận
-     * DataIntegrityViolationException (để ExamInvoiceService đọc lại hoá đơn đã có).
-     *
-     * @return hoá đơn của khoản khám này (mới tạo hoặc đã có từ trước)
-     */
+    // Lập hoá đơn chờ cho khoản khám nếu chưa có, mỗi khoản khám chỉ một hoá đơn
     @Transactional
     public Order createExamInvoiceIfAbsent(UUID examPaymentId, UUID customerUserId, BigDecimal amount) {
         Optional<Order> existing = orderRepository.findByExamPaymentId(examPaymentId);
@@ -340,7 +319,7 @@ public class OrderService {
         return order;
     }
 
-    /** Hoá đơn của khoản khám; chưa có (sự kiện bị lỡ, khoản khám cũ) thì lập bù từ số liệu của payment-service. */
+    // Lấy hoá đơn của khoản khám, chưa có thì lập bù
     @Transactional
     public OrderResponse getOrCreateExamInvoice(UUID examPaymentId, String bearerToken) {
         Optional<Order> existing = orderRepository.findByExamPaymentId(examPaymentId);
@@ -352,10 +331,7 @@ public class OrderService {
         return toResponse(createExamInvoiceIfAbsent(examPaymentId, payment.customerUserId(), payment.amount()));
     }
 
-    /**
-     * Điền tên và số điện thoại của khách vào hoá đơn chờ. Chỉ điền vào chỗ còn trống/tên tạm: thứ nhân
-     * viên đã gõ không bị ghi đè, và hoá đơn đã thu hay đã huỷ thì giữ nguyên.
-     */
+    // Điền tên và số điện thoại khách vào chỗ còn trống của hoá đơn chờ
     @Transactional
     public OrderResponse applyCustomerInfo(UUID orderId, String name, String phone) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -377,10 +353,7 @@ public class OrderService {
                 && o.getPaymentStatus() == PaymentStatus.UNPAID;
     }
 
-    /**
-     * Thay danh sách sản phẩm trên hoá đơn chờ. Chưa trừ kho: kho chỉ bị trừ lúc thu.
-     * Khoá dòng để hai nhân viên không ghi đè lẫn nhau.
-     */
+    // Thay sản phẩm trên hoá đơn chờ, chưa trừ kho, có khoá dòng
     @Transactional
     public OrderResponse replaceCounterItems(UUID orderId, List<CounterInvoiceRequest.Line> lines) {
         Order order = requirePendingUnpaidCounter(orderId);
@@ -388,18 +361,14 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /**
-     * Thu tiền hoá đơn chờ: kiểm lại giá và kho, trừ kho, chốt PAID/COMPLETED, phát sự kiện đã có
-     * (trừ kho + hoàn tất khoản khám). Giá hoặc kho đã đổi thì trả lỗi để nhân viên nạp lại.
-     */
+    // Thu tiền hoá đơn chờ: kiểm lại giá và kho, trừ kho rồi chốt đơn
     @Transactional
     public OrderResponse collectCounterInvoice(UUID orderId, UUID staffId,
                                                CollectCounterInvoiceRequest request, String bearerToken) {
         Order order = requirePendingUnpaidCounter(orderId);
         requireCurrentPricesAndStock(order);
         if (order.getExamPaymentId() != null) {
-            // Khoản khám có thể đã được thu theo đường khác (confirm-cash) từ lúc hoá đơn được lập.
-            // Hỏi lại payment-service để không thu và trừ kho cho một khoản đã xong.
+            // Kiểm lại khoản khám chưa bị thu theo đường khác
             fetchPayableExam(order.getExamPaymentId(), bearerToken);
         }
 
@@ -454,7 +423,7 @@ public class OrderService {
         return order;
     }
 
-    /** Chụp giá hiện tại từ product-service vào hoá đơn. Chưa trừ kho. */
+    // Chụp giá hiện tại vào hoá đơn, chưa trừ kho
     private void replaceLines(Order order, List<CounterInvoiceRequest.Line> lines) {
         List<OrderItem> items = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -508,11 +477,7 @@ public class OrderService {
         }
     }
 
-    /**
-     * confirm-cash thu khoản khám mà không đi qua hoá đơn quầy: huỷ hoá đơn chờ của khoản đó.
-     * Thu đúng luồng collect thì hoá đơn đã COMPLETED/PAID — bỏ qua, không huỷ đơn vừa thu.
-     * Dữ liệu lạ chỉ ghi log.
-     */
+    // Khoản khám thu ngoài hoá đơn quầy thì huỷ hoá đơn chờ tương ứng
     @Transactional
     public void cancelPendingExamInvoiceAfterDirectPayment(UUID examPaymentId) {
         if (examPaymentId == null) {
@@ -541,11 +506,7 @@ public class OrderService {
         closePendingCounterInvoice(invoice, null, "Khoản khám đã được thu tiền mặt trực tiếp", false);
     }
 
-    /**
-     * Huỷ hoá đơn chờ thanh toán. Nhả luôn khoản khám khỏi hoá đơn: UNIQUE chỉ cho một hoá đơn mỗi
-     * khoản khám, không nhả thì khoản khám đó không bao giờ lập lại được hoá đơn nữa.
-     * Chưa trừ kho nên không có gì để hoàn.
-     */
+    // Huỷ hoá đơn chờ và nhả khoản khám để có thể lập hoá đơn lại
     private void closePendingCounterInvoice(Order invoice, UUID actorId, String reason, boolean reopenExam) {
         UUID examPaymentId = invoice.getExamPaymentId();
         invoice.setStatus(OrderStatus.CANCELLED);
@@ -557,7 +518,7 @@ public class OrderService {
                         : reason + " (khoản khám " + examPaymentId + " được mở lại)");
     }
 
-    /** Gộp các dòng cùng sản phẩm thành một dòng, giữ thứ tự nhân viên nhập. */
+    // Gộp các dòng cùng sản phẩm, giữ thứ tự nhập
     private static Map<UUID, Integer> mergeLines(List<CounterInvoiceRequest.Line> lines) {
         Map<UUID, Integer> merged = new LinkedHashMap<>();
         if (lines != null) {
@@ -568,7 +529,7 @@ public class OrderService {
         return merged;
     }
 
-    /** Tên tạm của hoá đơn gắn với khách có tài khoản khi chưa biết tên thật. */
+    // Tên tạm khi chưa biết tên thật của khách
     static final String DEFAULT_CUSTOMER_NAME = "Khách hàng";
 
     private static String counterCustomerName(String typedName, UUID customerUserId) {
@@ -583,7 +544,7 @@ public class OrderService {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    // ---------- CN-35: khách theo dõi đơn ----------
+    // Khách theo dõi đơn
 
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> listMyOrders(UUID userId, Pageable pageable) {
@@ -597,8 +558,7 @@ public class OrderService {
     @Transactional(readOnly = true)
     public OrderResponse getMyOrder(UUID userId, UUID orderId) {
         Order order = findOrThrow(orderId);
-        // Không dùng 403 ở đây: trả 404 để người lạ không dò được id đơn nào có thật.
-        // userId của đơn có thể NULL (hoá đơn tại quầy của khách lẻ) nên so từ phía người gọi.
+        // Trả 404 thay vì 403, so từ phía người gọi vì userId của đơn có thể null
         if (!userId.equals(order.getUserId())) {
             throw new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId);
         }
@@ -619,7 +579,7 @@ public class OrderService {
                 .toList();
     }
 
-    // ---------- CN-36: nhân viên xử lý đơn ----------
+    // Nhân viên xử lý đơn
 
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> listAllOrders(OrderStatus status, UUID assignedTo, Pageable pageable) {
@@ -629,10 +589,7 @@ public class OrderService {
         return PageResponse.from(page.map(this::toSummary));
     }
 
-    /**
-     * Nhân viên nhận phụ trách đơn: dùng khi người được chia đang bận hoặc vắng, hoặc đơn chưa chia cho ai.
-     * Không đổi trạng thái đơn, chỉ đổi người phụ trách và ghi vào lịch sử để biết ai nhận lúc nào.
-     */
+    // Nhân viên nhận phụ trách đơn và ghi vào lịch sử
     @Transactional
     public OrderResponse claim(UUID orderId, UUID staffId) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -644,7 +601,7 @@ public class OrderService {
             throw new InvalidOrderStateException("Đơn đã kết thúc, không cần nhận xử lý");
         }
         if (staffId.equals(order.getAssignedStaffId())) {
-            return toResponse(order);   // đã là của mình, bấm lại không đổi gì
+            return toResponse(order); // Đã là người phụ trách thì không đổi gì
         }
         order.setAssignedStaffId(staffId);
         order.setAssignedStaffName(staffAssigner.nameOf(staffId));
@@ -659,20 +616,11 @@ public class OrderService {
         return toResponse(findOrThrow(orderId));
     }
 
-    /**
-     * CN-37: xác nhận đơn — đây là lúc chốt bán nên trừ kho.
-     *
-     * VD-14: trừ kho ĐỒNG BỘ, đợi product-service trả lời rồi mới chốt. Trước đây chỉ phát sự
-     * kiện rồi trả về ngay: thiếu hàng thì bên kia ghi log và bỏ qua, đơn vẫn CONFIRMED trong
-     * khi kho không trừ — tức là hứa bán món không còn hàng.
-     *
-     * Gọi remote nằm TRONG transaction, chấp nhận có lúc product-service đã trừ xong mà
-     * order-service commit hỏng. Khi đó đơn vẫn chờ xác nhận và nhân viên bấm lại: lần gọi sau
-     * mang cùng orderId nên product-service nhận ra đã trừ rồi và không trừ lần hai.
-     */
+    // Xác nhận đơn và trừ kho đồng bộ qua product-service
+    // Gọi lại với cùng orderId không bị trừ kho hai lần
     @Transactional
     public OrderResponse confirm(UUID orderId, UUID staffId, String note, String bearerToken) {
-        // Đơn online phải có tiền rồi mới chốt bán và trừ kho, kẻo kho bị giữ cho đơn không ai trả.
+        // Đơn online phải trả tiền rồi mới được xác nhận
         Order pending = findOrThrow(orderId);
         if (pending.getStatus() == OrderStatus.PENDING && pending.getPaymentMethod() == PaymentMethod.ONLINE
                 && pending.getPaymentStatus() != PaymentStatus.PAID) {
@@ -689,8 +637,7 @@ public class OrderService {
                 .map(i -> new OrderCompletedEvent.Line(i.getProductId(), i.getQuantity()))
                 .toList();
 
-        // Sự kiện vẫn phát để service khác biết đơn đã chốt bán. product-service nghe và bỏ qua
-        // vì đã trừ ở trên rồi (chống trùng theo orderId).
+        // Vẫn phát sự kiện để các service khác biết đơn đã chốt bán
         eventPublisher.publishEvent(new OrderCompletedEvent(order.getId(), lines));
 
         return toResponse(order);
@@ -706,19 +653,17 @@ public class OrderService {
                     new ProductClient.StockDeductionRequest(order.getId(), lines), bearerToken);
             log.info("Đơn {}: đã trừ kho {} dòng hàng", order.getOrderCode(), result.applied());
         } catch (FeignException.Conflict e) {
-            // Thiếu hàng: product-service không trừ dòng nào. Trả nguyên văn lời giải thích của
-            // bên kia (có tên sản phẩm và số còn lại) cho nhân viên đang đứng ở quầy.
+            // Thiếu hàng thì trả nguyên lời giải thích của product-service
             throw new ProductUnavailableException(messageOf(e));
         } catch (FeignException.NotFound e) {
             throw new ProductUnavailableException("Có sản phẩm trong đơn không còn tồn tại");
         } catch (FeignException e) {
-            // Chỉ bắt lỗi GỌI service (tắt máy, quá hạn, 5xx). Lỗi lập trình phải nổi lên thành
-            // 500 để còn thấy mà sửa, không nguỵ trang thành "thử lại sau".
+            // Chỉ bắt lỗi khi gọi service, lỗi lập trình để nổi lên thành 500
             throw new StockServiceUnavailableException(e);
         }
     }
 
-    /** Lấy trường "message" trong thân lỗi của product-service; không đọc được thì nói chung chung. */
+    // Lấy trường message trong thân lỗi của product-service
     private String messageOf(FeignException e) {
         try {
             JsonNode message = objectMapper.readTree(e.contentUTF8()).get("message");
@@ -726,7 +671,7 @@ public class OrderService {
                 return message.asText();
             }
         } catch (JacksonException ignored) {
-            // Thân lỗi không phải JSON quen thuộc — dùng câu mặc định bên dưới.
+            // Thân lỗi không đọc được thì dùng câu mặc định
         }
         return "Kho không đủ hàng cho đơn này";
     }
@@ -741,7 +686,7 @@ public class OrderService {
         Order order = transition(orderId, OrderStatus.COMPLETED, staffId, note);
         Instant now = Instant.now();
         order.setCompletedAt(now);
-        // COD: giao xong là đã thu tiền. Đơn online đã trả từ trước, giữ nguyên thời điểm trả thật.
+        // Đơn COD giao xong thì ghi nhận đã thu tiền
         if (order.getPaymentStatus() != PaymentStatus.PAID) {
             order.setPaymentStatus(PaymentStatus.PAID);
             order.setPaidAt(now);
@@ -749,13 +694,10 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /**
-     * Huỷ đơn. Khách chỉ huỷ được đơn của mình và chỉ khi còn PENDING; nhân viên huỷ được
-     * cả đơn đã CONFIRMED, khi đó phải hoàn hàng về kho.
-     */
+    // Huỷ đơn, khách chỉ huỷ được đơn PENDING của mình, nhân viên huỷ thì hoàn kho
     @Transactional
     public OrderResponse cancel(UUID orderId, UUID requesterId, boolean isStaff, String reason) {
-        // Khoá dòng: cổng có thể đang báo "đã trả" cho đúng đơn này, huỷ không được ghi đè kết quả đó.
+        // Khoá dòng để không ghi đè kết quả thanh toán cổng đang báo
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId));
 
@@ -812,7 +754,7 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /** Đơn online còn chờ khách trả mà đã quá hạn. Chỉ đọc: để job hỏi cổng trước khi quyết định huỷ. */
+    // Lấy đơn online quá hạn còn chờ trả để job xử lý
     @Transactional(readOnly = true)
     public Optional<Order> findExpiredUnpaidOnlineOrder(UUID orderId) {
         return orderRepository.findById(orderId).filter(OrderService::isExpiredUnpaidOnline);
@@ -826,13 +768,7 @@ public class OrderService {
                 && !order.getPaymentExpiresAt().isAfter(Instant.now());
     }
 
-    /**
-     * Huỷ một đơn online quá hạn mà vẫn chưa trả. Gọi từ job quét định kỳ, mỗi đơn một transaction riêng.
-     * Xét lại điều kiện sau khi khoá dòng: khách có thể vừa trả hoặc vừa tự huỷ giữa lúc job chọn đơn
-     * và lúc xử lý. Đơn PENDING chưa trừ kho nên không có gì để hoàn.
-     *
-     * @return true nếu đơn vừa bị huỷ, false nếu không còn thuộc diện quá hạn
-     */
+    // Huỷ đơn online quá hạn chưa trả, xét lại điều kiện sau khi khoá dòng
     @Transactional
     public boolean cancelExpiredUnpaidOrder(UUID orderId) {
         Order order = orderRepository.findByIdForUpdate(orderId).orElse(null);
@@ -850,13 +786,13 @@ public class OrderService {
         return true;
     }
 
-    // ---------- nội bộ ----------
+    // Hàm nội bộ
 
     private Order transition(UUID orderId, OrderStatus target, UUID actorId, String note) {
         Order order = findOrThrow(orderId);
         OrderStatus from = order.getStatus();
 
-        // Hoá đơn tại quầy không có bước xác nhận/giao: chờ thu tiền rồi hoàn tất một lần (collect).
+        // Hoá đơn quầy không đi qua bước xác nhận và giao hàng
         if (order.getChannel() == OrderChannel.COUNTER) {
             throw new InvalidOrderStateException(
                     "Hoá đơn tại quầy không xác nhận hay giao hàng, hãy thu tiền hoặc huỷ hoá đơn");
@@ -873,10 +809,7 @@ public class OrderService {
         return order;
     }
 
-    /**
-     * Báo khách đơn vừa đổi trạng thái. Bỏ qua hoá đơn quầy (khách mua tại chỗ) và đơn không có tài khoản.
-     * actorId trùng chủ đơn nghĩa là chính khách vừa làm, thông báo sẽ không gửi lại cho họ.
-     */
+    // Báo khách khi đơn đổi trạng thái, bỏ qua hoá đơn quầy và đơn không có tài khoản
     private void publishStatusChanged(Order order, UUID actorId) {
         if (order.getChannel() == OrderChannel.COUNTER || order.getUserId() == null) {
             return;
@@ -887,12 +820,12 @@ public class OrderService {
                 order.getCancelReason(), isRefundRequired(order), order.getUserId().equals(actorId)));
     }
 
-    /** Khách xác nhận đã nhận được hàng: đơn đang giao chuyển sang hoàn tất, như khi nhân viên bấm Hoàn tất. */
+    // Khách xác nhận đã nhận hàng thì hoàn tất đơn
     @Transactional
     public OrderResponse confirmReceived(UUID userId, UUID orderId) {
         Order order = findOrThrow(orderId);
         if (!userId.equals(order.getUserId())) {
-            // 404 thay vì 403: người lạ không dò được id đơn nào có thật.
+            // Trả 404 để người lạ không dò được id đơn
             throw new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId);
         }
         if (order.getStatus() != OrderStatus.SHIPPING) {
@@ -901,13 +834,7 @@ public class OrderService {
         return complete(orderId, userId, "Khách xác nhận đã nhận hàng");
     }
 
-    /**
-     * Tự hoàn tất đơn đã giao mà khách không bấm "Đã nhận hàng". Gọi từ job quét định kỳ, mỗi đơn một transaction.
-     * Khoá dòng rồi xét lại trạng thái: khách hoặc nhân viên có thể vừa hoàn tất hay huỷ đơn giữa lúc job chọn đơn
-     * và lúc xử lý. Không có người thực hiện (changedBy rỗng), lịch sử ghi rõ là hệ thống tự làm.
-     *
-     * @return true nếu đơn vừa được hoàn tất
-     */
+    // Tự hoàn tất đơn đã giao lâu mà khách không xác nhận, có khoá dòng
     @Transactional
     public boolean autoCompleteShippedOrder(UUID orderId, int afterDays) {
         Order order = orderRepository.findByIdForUpdate(orderId).orElse(null);
@@ -929,10 +856,7 @@ public class OrderService {
                 .build());
     }
 
-    /**
-     * Mã đơn dạng VC240825-A1B2 cho khách đọc qua điện thoại. Phần ngẫu nhiên dùng
-     * SecureRandom và bỏ các ký tự dễ đọc nhầm (0/O, 1/I).
-     */
+    // Sinh mã đơn dễ đọc, bỏ các ký tự dễ nhầm
     private String generateOrderCode() {
         final String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -948,7 +872,7 @@ public class OrderService {
             }
         }
 
-        // 5 lần trùng liên tiếp gần như không xảy ra; rơi vào đây thì dùng UUID cho chắc.
+        // Trùng mã liên tiếp thì dùng UUID
         return "VC" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
     }
 
@@ -980,23 +904,18 @@ public class OrderService {
                 o.getAssignedStaffId(), o.getAssignedStaffName());
     }
 
-    /** Còn nợ khách tiền: đơn đã trả mà bị huỷ, chưa hoàn (tự động hay thủ công). */
+    // Đơn đã trả mà bị huỷ và chưa hoàn tiền
     private static boolean isRefundRequired(Order o) {
         return o.getStatus() == OrderStatus.CANCELLED && o.getPaymentStatus() == PaymentStatus.PAID
                 && o.getRefundedAt() == null && o.getRefundStatus() != RefundStatus.REFUNDED;
     }
 
-    /**
-     * Đơn vừa thành "đã trả mà bị huỷ": đơn trả online thì chờ job hoàn tự động qua cổng, kiểu trả khác
-     * (không đi qua cổng) thì hoàn tay.
-     */
+    // Trạng thái hoàn tiền ban đầu: trả online thì hoàn tự động, còn lại hoàn tay
     public static RefundStatus initialRefundStatus(Order o) {
         return o.getPaymentMethod() == PaymentMethod.ONLINE ? RefundStatus.PENDING : RefundStatus.MANUAL_REQUIRED;
     }
 
-    /**
-     * Quản trị viên cho hoàn tiền tự động thử lại (ví dụ sau khi sửa cấu hình cổng hoặc cổng hết lỗi).
-     */
+    // Quản trị viên cho hoàn tiền tự động thử lại
     @Transactional
     public OrderResponse retryRefund(UUID orderId, UUID adminId) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -1012,10 +931,7 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /**
-     * Quản trị viên ghi nhận đã hoàn tiền cho đơn online bị huỷ. Việc trả tiền thật làm ngoài hệ thống
-     * (trên cổng VNPAY hoặc chuyển khoản); ở đây chỉ ghi lại để đơn hết nhãn "cần hoàn tiền".
-     */
+    // Quản trị viên ghi nhận đã hoàn tiền thủ công cho đơn bị huỷ
     @Transactional
     public OrderResponse markRefunded(UUID orderId, UUID adminId, String note) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -1026,7 +942,7 @@ public class OrderService {
                     : "Đơn này không cần hoàn tiền");
         }
         if (order.getRefundStatus() == RefundStatus.PENDING) {
-            // Ghi nhận hoàn tay lúc job đang gọi cổng thì có thể hoàn cho khách hai lần.
+            // Không cho ghi nhận hoàn tay khi job đang hoàn tự động
             throw new InvalidOrderStateException(
                     "Hệ thống đang hoàn tiền tự động cho đơn này, chờ kết quả rồi mới ghi nhận hoàn tay");
         }

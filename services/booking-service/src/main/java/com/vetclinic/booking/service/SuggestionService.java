@@ -21,8 +21,7 @@ public class SuggestionService {
 
     private final AppointmentSlotRepository appointmentSlotRepository;
 
-    // 2 bước: (1) cùng ngày, ưu tiên giờ gần với giờ khách muốn nhất; nếu ngày đó không còn
-    // slot trống nào khác thì (2) mở sang ngày gần nhất còn trống đúng khung giờ đã chọn.
+    // Gợi ý giờ gần nhất cùng ngày, hết thì gợi ý ngày gần nhất còn trống đúng giờ
     @Transactional(readOnly = true)
     public List<SuggestedSlotResponse> findSuggestions(LocalDate date, LocalTime requestedTime) {
         List<SuggestedSlotResponse> sameDay = appointmentSlotRepository.countAvailableByDate(date).stream()

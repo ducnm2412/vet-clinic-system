@@ -8,11 +8,7 @@ import { ApiError, orderApi } from "@/lib/api";
 import { CLINIC } from "@/config/clinic";
 import { ButtonLink, Container } from "@/components/site/primitives";
 
-/*
-  Trang VNPAY đưa khách về sau khi trả tiền (hoặc huỷ). Trang không tự quyết kết quả: nó gửi nguyên các tham
-  số vnp_* (có chữ ký) lên backend, backend kiểm chữ ký rồi ghi nhận và trả kết quả. Nên trang này không đặt
-  sau lớp đăng nhập — kết quả không phụ thuộc phiên đăng nhập, chỉ nút "Xem đơn hàng" mới cần.
-*/
+// Trang nhận kết quả VNPAY và gửi tham số lên backend kiểm tra
 
 export default function VnpayReturnPage() {
   return (
@@ -22,7 +18,7 @@ export default function VnpayReturnPage() {
   );
 }
 
-/** Lý do VNPAY báo khi giao dịch không thành công. Chỉ để giải thích cho khách, không dùng để quyết định gì. */
+// Đổi mã lỗi VNPAY thành lời giải thích cho khách
 function failureReason(code: string | null): string {
   switch (code) {
     case "24":
@@ -54,7 +50,7 @@ function VnpayReturnBody() {
   const hasResult = "vnp_SecureHash" in params && "vnp_TxnRef" in params;
 
   const result = useQuery({
-    // Mỗi bộ tham số chỉ xử lý một lần dù trang render lại; backend cũng không trùng lặp nếu có gọi hai lần.
+    // Mỗi bộ tham số chỉ xử lý một lần
     queryKey: ["vnpay-return", JSON.stringify(params)],
     queryFn: async () => {
       const data = await orderApi.vnpayReturn(params);

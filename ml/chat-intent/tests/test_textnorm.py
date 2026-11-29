@@ -48,7 +48,7 @@ def test_word_terms():
 
 def test_char_terms():
     assert char_terms("ab") == [" a", "ab", "b ", " ab", "ab ", " ab "]
-    # token 1 ký tự: w = " x " dài 3 → n=2,3; n=4,5 bị bỏ
+    # token 1 ký tự: w = " x " dài 3 nên n=2,3; n=4,5 bị bỏ
     assert char_terms("x") == [" x", "x ", " x "]
     assert char_terms("") == []
     # từng token riêng, không vắt qua dấu cách giữa hai token

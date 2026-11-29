@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** VD-12: chốt chặn phải từ chối database thật và cho qua database test. */
+// Kiểm tra chốt chặn từ chối database thật và cho qua database test
 class TestDatabaseGuardTest {
 
     @Test
@@ -24,7 +24,7 @@ class TestDatabaseGuardTest {
 
     @Test
     void refusesNameThatMerelyContainsTest() {
-        // "test_booking_db" hay "booking_db_testing" deu KHONG phai database test cua du an.
+        // Tên chỉ chứa chữ test nhưng không kết thúc bằng _test vẫn bị từ chối
         assertThatThrownBy(() -> TestDatabaseGuard.checkUrl("jdbc:postgresql://localhost:5433/auth_db_testing"))
                 .isInstanceOf(IllegalStateException.class);
     }

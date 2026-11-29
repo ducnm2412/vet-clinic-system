@@ -18,9 +18,7 @@ public class AppointmentEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    // AFTER_COMMIT: chỉ publish khi transaction tạo appointment đã commit thành công, tránh
-    // báo "đã đặt lịch" cho message queue trong khi DB rollback (giống UserEventPublisher bên
-    // auth-service).
+    // Chỉ gửi sự kiện sau khi transaction đã commit thành công
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAppointmentCreated(AppointmentCreatedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.BOOKING_EVENTS_EXCHANGE, ROUTING_KEY_APPOINTMENT_CREATED, event);

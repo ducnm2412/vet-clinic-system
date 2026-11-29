@@ -7,9 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * Thu tiền hoá đơn quầy đang chờ. Tên và số điện thoại chỉ để in; giá và kho được kiểm lại từ server.
- */
+// Yêu cầu thu tiền hoá đơn quầy đang chờ
 public record CollectCounterInvoiceRequest(
         @NotNull PaymentMethod paymentMethod,
         @Size(max = 200) String customerName,

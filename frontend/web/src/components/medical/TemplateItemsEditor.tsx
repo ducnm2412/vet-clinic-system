@@ -6,18 +6,14 @@ import { MedicationCombobox } from "@/components/medical/MedicationCombobox";
 import { Button, IconButton, TextField, controlClass } from "@/components/ui";
 import type { PrescriptionTemplate, PrescriptionTemplateLineRequest } from "@/types";
 
-/**
- * Một dòng thuốc đang soạn trong đơn mẫu. Khác PrescriptionEditor: thuốc ở đây phải gắn với một
- * thuốc trong danh mục (`medicationId`), nên ngoài tên hiển thị còn giữ id. Gõ vào ô tên thì id bị
- * xoá — dòng chỉ hợp lệ khi bác sĩ chọn lại từ gợi ý.
- */
+// Một dòng thuốc trong đơn mẫu, phải gắn với thuốc trong danh mục
 export interface TemplateItemDraft {
-  /** Khoá React ổn định khi xoá/thêm dòng (không dùng chỉ số vì dòng có state riêng trong ô gợi ý). */
+  // Khoá React ổn định cho từng dòng
   key: number;
   medicationId: string | null;
   medicationName: string;
   caution: string | null;
-  /** Thuốc đã bị ẩn khỏi danh mục sau khi mẫu được tạo. */
+  // Thuốc đã bị ẩn khỏi danh mục
   inactive: boolean;
   dosage: string;
   frequency: string;
@@ -71,7 +67,7 @@ export interface ItemErrors {
   durationDays?: string;
 }
 
-/** Giới hạn khớp PrescriptionTemplateItemRequest của backend (dosage/frequency ≤ 100, ngày ≥ 1). */
+// Kiểm tra một dòng thuốc theo giới hạn của backend
 export function validateItem(d: TemplateItemDraft): ItemErrors {
   const errors: ItemErrors = {};
   if (!d.medicationId) {
@@ -95,10 +91,7 @@ export function hasErrors(e: ItemErrors): boolean {
   return Object.keys(e).length > 0;
 }
 
-/**
- * Các dòng thuốc của một đơn mẫu. Dạng có kiểm soát; lỗi chỉ hiện sau khi bấm lưu
- * (`showErrors`) để không đỏ cả dòng vừa mới thêm.
- */
+// Danh sách dòng thuốc của đơn mẫu
 export function TemplateItemsEditor({
   items,
   onChange,
@@ -134,8 +127,7 @@ export function TemplateItemsEditor({
                       strict
                       value={item.medicationName}
                       error={err.medication}
-                      // Gõ là mất liên kết với thuốc đã chọn; chọn gợi ý thì gắn lại. Patch của
-                      // onSelect ghi đủ mọi trường vì nó chạy ngay sau onChange với cùng `items` cũ.
+                      // Gõ tên thì bỏ liên kết thuốc, chọn gợi ý thì gắn lại
                       onChange={(medicationName) =>
                         update(item.key, {
                           medicationName,

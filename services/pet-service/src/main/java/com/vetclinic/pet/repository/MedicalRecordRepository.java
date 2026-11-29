@@ -13,17 +13,13 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
 
     Optional<MedicalRecord> findByAppointmentId(UUID appointmentId);
 
-    /** Lịch sử khám của một con vật — mới nhất trước (CN-24). */
+    // Lịch sử khám của một thú cưng, mới nhất trước
     List<MedicalRecord> findByPetIdOrderByCreatedAtDesc(UUID petId);
 
-    /** Hàng đợi của quầy: đơn thuốc đã trả tiền, chờ giao — cũ nhất trước. */
+    // Đơn thuốc theo trạng thái, cũ nhất trước, dùng cho hàng đợi quầy
     List<MedicalRecord> findByStatusOrderByCreatedAtAsc(PrescriptionStatus status);
 
-    /**
-     * Đơn thuốc còn dở của riêng một bác sĩ (PENDING — khách chưa trả tiền, hoặc PAID — đã trả
-     * nhưng chưa giao). Trước đây phải join sang appointments và slots để biết bác sĩ nào kê;
-     * giờ doctor_user_id nằm sẵn trên bệnh án nên chỉ là một câu lọc thường.
-     */
+    // Đơn thuốc chưa xong của một bác sĩ theo các trạng thái cho trước
     List<MedicalRecord> findByDoctorUserIdAndStatusInOrderByCreatedAtAsc(UUID doctorUserId,
                                                                         Collection<PrescriptionStatus> statuses);
 

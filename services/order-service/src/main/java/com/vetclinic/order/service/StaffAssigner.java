@@ -20,14 +20,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Chia đơn hàng mới cho nhân viên theo vòng: chỉ xét nhân viên có ca trong ngày, ai hôm nay được giao ít đơn nhất
- * thì nhận đơn tiếp theo (bằng nhau thì người được giao lâu nhất). Nhờ vậy mỗi đơn có một người phụ trách rõ ràng
- * thay vì báo chung cho tất cả rồi làm trùng hoặc bỏ sót.
- *
- * Không chia được (hôm đó không ai có ca, hoặc auth-service/staff-service không trả lời) thì để trống: đơn vẫn được
- * báo cho mọi nhân viên như trước, không bao giờ vì lỗi chia mà kẹt đơn hay làm đơn của khách thất bại.
- */
+// Chia đơn mới cho nhân viên có ca và đang nhận ít đơn nhất
+// Không chia được thì để trống, đơn vẫn được báo cho mọi nhân viên
 @Slf4j
 @Component
 public class StaffAssigner {
@@ -48,7 +42,7 @@ public class StaffAssigner {
         this.internalKey = internalKey;
     }
 
-    /** Gắn nhân viên phụ trách vào đơn nếu chia được; hoá đơn quầy không chia (nhân viên tự lập). */
+    // Gắn nhân viên phụ trách vào đơn, bỏ qua hoá đơn quầy
     public void assign(Order order) {
         if (order.getChannel() == OrderChannel.COUNTER || order.getAssignedStaffId() != null) {
             return;
@@ -66,7 +60,7 @@ public class StaffAssigner {
         }
     }
 
-    /** Họ tên để ghi lên đơn; tra không được thì để trống (giao diện hiện "Nhân viên khác"), không làm hỏng việc chính. */
+    // Tra họ tên nhân viên, không tra được thì trả rỗng
     public String nameOf(UUID staffId) {
         try {
             String name = authClient.userNames(List.of(staffId), internalKey).get(staffId);
@@ -77,7 +71,7 @@ public class StaffAssigner {
         }
     }
 
-    /** Nhân viên có ca hôm nay và đang nhận ít đơn nhất; rỗng nếu không ai có ca. */
+    // Chọn nhân viên có ca hôm nay và đang nhận ít đơn nhất
     Optional<UUID> pick(LocalDate day) {
         List<UUID> onShift = staffClient.userIdsOnShift(day.toString(), internalKey);
         List<UUID> candidates = new ArrayList<>(authClient.userIdsByRole(STAFF_ROLE, internalKey));

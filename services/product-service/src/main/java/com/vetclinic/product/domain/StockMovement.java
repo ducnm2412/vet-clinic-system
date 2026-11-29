@@ -51,7 +51,7 @@ public class StockMovement {
     @Column(length = 500)
     private String note;
 
-    /** Với SALE/RETURN là orderId — dùng để chống xử lý trùng message. */
+    // Mã đơn hàng, dùng để chống xử lý trùng
     @Column(name = "reference_id")
     private UUID referenceId;
 

@@ -11,11 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * CN-46: nguồn số liệu đơn hàng cho reporting-service. Chỉ ADMIN — khai trong SecurityConfig.
- *
- * Đường dẫn literal "/orders/stats" được Spring ưu tiên hơn mẫu "/orders/{id}".
- */
+// Cung cấp số liệu đơn hàng cho reporting-service, chỉ ADMIN được gọi
 @RestController
 @RequiredArgsConstructor
 public class OrderStatsController {

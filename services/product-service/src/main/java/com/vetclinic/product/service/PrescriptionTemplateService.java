@@ -23,10 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Đơn mẫu theo bệnh, dùng chung cả phòng khám: bác sĩ và ADMIN đều tạo, sửa, xoá được (chặn người
- * ngoài ở controller). Mẫu chỉ điền sẵn vào form bệnh án — service này không đụng tới bệnh án.
- */
+// Quản lý đơn mẫu theo bệnh
 @Service
 @RequiredArgsConstructor
 public class PrescriptionTemplateService {
@@ -65,15 +62,14 @@ public class PrescriptionTemplateService {
         if (templateRepository.existsBySearchNameAndIdNot(searchName, id)) {
             throw duplicate(name);
         }
-        // Thuốc đã nằm sẵn trong mẫu thì được giữ dù sau đó bị ẩn khỏi danh mục — nếu không, bác sĩ
-        // sửa chẩn đoán cũng bị chặn chỉ vì mẫu còn một thuốc đã ẩn.
+        // Thuốc đã có sẵn trong mẫu thì vẫn được giữ dù đã bị ẩn
         Set<UUID> alreadyInTemplate = new HashSet<>();
         template.getItems().forEach(item -> alreadyInTemplate.add(item.getMedication().getId()));
         fill(template, name, searchName, request, alreadyInTemplate);
         return PrescriptionTemplateResponse.from(templateRepository.saveAndFlush(template));
     }
 
-    /** Xoá cứng: các dòng thuốc xoá theo (cascade), bệnh án đã kê không ảnh hưởng vì không trỏ về mẫu. */
+    // Xoá hẳn đơn mẫu cùng các dòng thuốc
     @Transactional
     public void delete(UUID id) {
         templateRepository.delete(find(id));
@@ -95,8 +91,7 @@ public class PrescriptionTemplateService {
         List<PrescriptionTemplateItemRequest> requested = request.items() == null ? List.of() : request.items();
         Map<UUID, Medication> medications = loadMedications(requested);
 
-        // clear() + add() trên chính collection đang persistent để orphanRemoval xoá đúng các dòng
-        // thuốc cũ — KHÔNG gán list mới, Hibernate sẽ mất tracking (giống MedicalRecordService).
+        // Thay danh sách thuốc trên chính collection hiện có
         template.getItems().clear();
         for (int i = 0; i < requested.size(); i++) {
             PrescriptionTemplateItemRequest item = requested.get(i);

@@ -39,8 +39,7 @@ export default function ForgotPasswordPage() {
     return (
       <>
         <h1 className="t-h2">Kiểm tra hộp thư</h1>
-        {/* Cố tình nói "nếu" — backend trả cùng một câu dù email có tài khoản hay không, giao diện
-            không được tiết lộ thêm. */}
+        {/* Nói "nếu" để không lộ email nào đã có tài khoản */}
         <p className="mt-4 text-stone">
           Nếu <strong className="text-pine">{sentTo}</strong> đã đăng ký, chúng tôi vừa gửi hướng dẫn
           đặt lại mật khẩu tới đó. Link có hiệu lực trong 1 giờ.

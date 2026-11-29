@@ -59,9 +59,9 @@ app:
       # thì dùng IP đó. 0 = lấy phần tử đầu (khách giả được).
       trusted-proxy-hops: ${CHAT_TRUSTED_PROXY_HOPS:1}
     intent:
-      # rules = chỉ regex; ml = chỉ mô hình ML (dưới ngưỡng → OTHER); hybrid = luật khẩn cấp trước, ML đủ tin cậy
+      # rules = chỉ regex; ml = chỉ mô hình ML (dưới ngưỡng thì ra OTHER); hybrid = luật khẩn cấp trước, ML đủ tin cậy
       # thì dùng nhãn ML, còn lại dùng nhãn luật. Ở mọi chế độ, câu luật nhận là khẩn cấp luôn ra EMERGENCY.
-      # Không có file mô hình → tự lùi về rules (có cảnh báo trong log).
+      # Không có file mô hình thì tự lùi về rules (có cảnh báo trong log).
       mode: ${CHAT_INTENT_MODE:hybrid}
       # Mô hình xuất từ ml/chat-intent (định dạng: ml/chat-intent/MODEL_FORMAT.md).
       model-path: ${CHAT_INTENT_MODEL_PATH:classpath:ml/intent-model.json}
@@ -69,7 +69,7 @@ app:
       # threshold: 0.55
       # Tầng phụ A2: embedding Gemini (embedContent, dùng chung GEMINI_API_KEY) + hồi quy logistic
       # (ml/chat-intent/MODEL_FORMAT.md mục A2). Chỉ gọi khi mô hình A1 không chắc (confidence < trigger-below);
-      # lỗi / timeout / hết hạn mức → dùng kết quả như chưa có A2. Không có API key hoặc không đọc được file → tự tắt.
+      # lỗi / timeout / hết hạn mức thì dùng kết quả như chưa có A2. Không có API key hoặc không đọc được file thì tự tắt.
       a2:
         enabled: ${CHAT_INTENT_A2_ENABLED:true}
         model-path: classpath:ml/intent-model-a2.json
@@ -77,13 +77,13 @@ app:
         trigger-below: 0.6
         # Câu (đã chuẩn hoá) ít hơn chừng này từ thì không gọi A2.
         min-words: 3
-        # Gói miễn phí ~1000 embed/ngày/model, dùng chung với script huấn luyện → chừa lại một phần.
+        # Gói miễn phí ~1000 embed/ngày/model, dùng chung với script huấn luyện nên chừa lại một phần.
         daily-cap: ${CHAT_INTENT_A2_DAILY_CAP:900}
         connect-timeout-ms: 500
         timeout-ms: 1200
         cache-size: 2000
-        # HTTP 429 → tạm tắt A2 chừng này phút (kể cả khi là hạn mức ngày).
+        # HTTP 429 thì tạm tắt A2 chừng này phút (kể cả khi là hạn mức ngày).
         rate-limit-pause-minutes: 1
-        # Lỗi 5xx/timeout liên tiếp chừng này lần → ngắt mạch circuit-open-seconds giây.
+        # Lỗi 5xx/timeout liên tiếp chừng này lần thì ngắt mạch circuit-open-seconds giây.
         failure-threshold: 3
         circuit-open-seconds: 60

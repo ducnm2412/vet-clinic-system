@@ -1,10 +1,6 @@
 "use client";
 
-/*
-  Chi tiết sản phẩm — tông cam/kem/xanh rêu giống trang chủ & trang dịch vụ.
-  Khung: breadcrumb → thẻ sản phẩm (ảnh nền cam + thông tin) → tab nội dung + khối thông số xanh
-  → dải "Cùng nhóm" nền xanh lá nhạt.
-*/
+// Trang chi tiết sản phẩm
 
 import { useState } from "react";
 import Link from "next/link";
@@ -24,7 +20,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { productApi } from "@/lib/api";
-import { productContent } from "@/lib/content/product-content"; // MOCK-TẠM
+import { productContent } from "@/lib/content/product-content"; // MOCK-TẠM: dữ liệu mẫu tạm thời
 import { formatPrice } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { AddToCartButton } from "@/components/site/ProductCard";
@@ -334,7 +330,7 @@ function RelatedCard({ product, discount, stars }: { product: Product; discount:
   const out = product.stockQuantity <= 0;
   return (
     <article className="relative flex h-full flex-col items-center rounded-2xl bg-[#fffaf3] p-4 text-center shadow-[0_8px_24px_-14px_rgba(0,0,0,0.35)]">
-      {/* Nhãn giảm giá chỉ để trang trí (MOCK-TẠM): backend chưa có khuyến mãi. */}
+      {/* MOCK-TẠM: nhãn giảm giá chỉ để trang trí */}
       <span className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[14px] font-bold text-white" style={{ background: ORANGE }}>
         -{discount}%
       </span>

@@ -38,7 +38,7 @@ public class PaymentItem {
     @JoinColumn(name = "payment_id", nullable = false)
     private Payment payment;
 
-    // Snapshot từ PrescriptionCreatedEvent.Item tại thời điểm tạo payment.
+    // Bản chụp thông tin thuốc lúc tạo khoản thu
     @Column(name = "medication_name", nullable = false)
     private String medicationName;
 

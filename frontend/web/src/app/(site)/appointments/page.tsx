@@ -13,7 +13,7 @@ import { CustomerOnly } from "@/components/site/CustomerOnly";
 import { PetAvatar } from "@/components/site/PetAvatar";
 import { APPOINTMENT_LOOK, StatusPill } from "@/components/site/StatusPill";
 
-/** Lịch còn "sống": chưa khám xong, chưa huỷ — kể cả lịch đang chờ phòng khám xếp bác sĩ. */
+// Các trạng thái lịch hẹn còn hiệu lực
 const OPEN_STATUSES: AppointmentStatus[] = [
   "AWAITING_ASSIGNMENT",
   "AWAITING_CUSTOMER",
@@ -31,7 +31,7 @@ export default function AppointmentsPage() {
 
 function AppointmentsBody() {
   const appointments = useQuery({ queryKey: ["appointments", "mine"], queryFn: bookingApi.mine });
-  // Lịch hẹn chỉ mang `petId`, nên phải tra tên bé từ danh sách thú cưng của chính khách.
+  // Tải thú cưng của khách để tra tên
   const pets = useQuery({ queryKey: ["pets", "mine"], queryFn: myPetApi.list });
   const doctors = useDoctorDirectory();
 
@@ -123,10 +123,7 @@ function AppointmentsBody() {
   );
 }
 
-/**
- * Lịch sắp tới là thứ khách vào trang này để tìm, nên nó được một tấm thẻ lớn với đủ
- * thông tin cần khi ra khỏi nhà: bé nào, mấy giờ, ở đâu.
- */
+// Thẻ lớn cho lịch hẹn sắp tới
 function UpcomingCard({
   appointment: a,
   pet,
@@ -169,7 +166,7 @@ function UpcomingCard({
           <div className="flex gap-3">
             <Clock3 aria-hidden className="mt-0.5 size-4 shrink-0 text-teal" />
             <div>
-              {/* Chưa có slot nghĩa là chưa xếp bác sĩ: giờ này mới là giờ khách mong muốn. */}
+              {/* Chưa xếp bác sĩ thì đây là giờ khách mong muốn */}
               <dt className="text-stone">{a.slotId ? "Giờ" : "Giờ mong muốn"}</dt>
               <dd className="tnum font-medium">
                 {formatTime(a.startTime)} đến {formatTime(a.endTime)}

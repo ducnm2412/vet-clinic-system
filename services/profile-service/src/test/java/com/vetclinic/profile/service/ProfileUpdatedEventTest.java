@@ -14,7 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Lưu hồ sơ phát sự kiện để notification-service gỡ thông báo "hãy cập nhật hồ sơ". */
+// Test lưu hồ sơ phát sự kiện cập nhật hồ sơ
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents

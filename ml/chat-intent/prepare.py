@@ -1,4 +1,4 @@
-"""Gộp data/raw/*.csv → làm sạch → chia phân tầng 70/15/15 (seed 42) → data/{train,val,test}.csv.
+"""Gộp data/raw/*.csv, làm sạch, chia phân tầng 70/15/15 (seed 42) rồi ghi ra data/{train,val,test}.csv.
 
 Chống rò rỉ biến thể: câu `variant` không ghi lại câu gốc, nên ta gom nhóm xấp xỉ — hai câu CÙNG NHÃN có
 độ giống Jaccard trên tập 3-gram ký tự (của câu đã chuẩn hoá) ≥ --group-sim thì vào cùng nhóm (union-find).
@@ -70,7 +70,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
         print(f"[cảnh báo] bỏ {empty} dòng rỗng sau chuẩn hoá")
     df = df[df["norm"] != ""]
 
-    # trùng mà khác nhãn → bỏ tất cả
+    # trùng mà khác nhãn thì bỏ tất cả
     labels_per_norm = df.groupby("norm")["label"].nunique()
     conflicts = labels_per_norm[labels_per_norm > 1].index
     for n in conflicts:
@@ -128,7 +128,7 @@ def split(df: pd.DataFrame, seed: int, ratios=(0.70, 0.15, 0.15)) -> pd.Series:
         done = 0
         for k in keys:
             members = groups[k]
-            # đặt nhóm vào tập mà "điểm giữa" của nhóm rơi vào → tỉ lệ sát 70/15/15 dù nhóm to nhỏ khác nhau
+            # đặt nhóm vào tập mà "điểm giữa" của nhóm rơi vào để tỉ lệ sát 70/15/15 dù nhóm to nhỏ khác nhau
             mid = done + len(members) / 2
             name = "train" if mid < t_train else ("val" if mid < t_val else "test")
             out[members] = name

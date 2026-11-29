@@ -17,11 +17,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
-    /**
-     * Chatbot mở cho cả khách vãng lai nên mọi route đều công khai. JwtAuthFilter vẫn chạy để
-     * nhận ra khách đã đăng nhập (hạn mức cao hơn, tra được giờ trống); token sai/hết hạn chỉ bị
-     * bỏ qua, người đó được đối xử như khách vãng lai chứ không bị 401.
-     */
+    // Mọi route đều công khai, JWT chỉ dùng để nhận ra khách đã đăng nhập
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http

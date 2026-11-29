@@ -22,12 +22,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Giả lập Gemini bằng một HTTP server cục bộ để kiểm tra thử model dự phòng và chạy song song. */
+// Giả lập Gemini bằng HTTP server cục bộ để kiểm tra model dự phòng và chạy song song
 class GeminiClientTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private HttpServer server;
-    /** model -> (mã HTTP, độ trễ ms) */
+    // Mỗi model ứng với mã HTTP và độ trễ
     private final Map<String, int[]> behaviour = new ConcurrentHashMap<>();
     private final List<String> requestedModels = new CopyOnWriteArrayList<>();
     private final List<String> apiKeysSeen = new CopyOnWriteArrayList<>();
@@ -36,7 +36,7 @@ class GeminiClientTest {
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1beta/models/", exchange -> {
-            String path = exchange.getRequestURI().getPath(); // /v1beta/models/{model}:generateContent
+            String path = exchange.getRequestURI().getPath(); // lấy tên model từ đường dẫn
             String model = path.substring(path.lastIndexOf('/') + 1).replace(":generateContent", "");
             requestedModels.add(model);
             apiKeysSeen.add(exchange.getRequestHeaders().getFirst("x-goog-api-key"));
@@ -56,12 +56,12 @@ class GeminiClientTest {
                 exchange.sendResponseHeaders(plan[0], bytes.length);
                 exchange.getResponseBody().write(bytes);
             } catch (IOException ignored) {
-                // client đã bỏ (huỷ) — bình thường với model chậm bị bỏ qua
+                // Client đã huỷ yêu cầu, bình thường với model chậm
             } finally {
                 exchange.close();
             }
         });
-        // Mặc định HttpServer xử lý tuần tự: model "chậm" sẽ chặn model "nhanh" và test sai.
+        // Cho server xử lý song song để model chậm không chặn model nhanh
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
         server.start();
     }
@@ -93,14 +93,14 @@ class GeminiClientTest {
 
         assertThat(textOf(response)).isEqualTo("tra loi tu a");
         assertThat(requestedModels).containsExactly("a");
-        assertThat(apiKeysSeen).containsExactly("key-1"); // key đi trong header x-goog-api-key
+        assertThat(apiKeysSeen).containsExactly("key-1"); // API key phải nằm trong header
     }
 
     @Test
     void failingModelMovesImmediatelyToNextWithoutWaitingForHedge() throws Exception {
         behaviour.put("a", new int[]{503, 0});
         behaviour.put("b", new int[]{200, 0});
-        GeminiClient client = client("k", "a", List.of("b"), 8, 20); // hedge 8s: nếu chờ hedge thì test sẽ chậm
+        GeminiClient client = client("k", "a", List.of("b"), 8, 20); // hedge dài để test chậm nếu phải chờ hedge
 
         long start = System.nanoTime();
         JsonNode response = client.generate(mapper.readTree("{}"));
@@ -121,7 +121,7 @@ class GeminiClientTest {
         long millis = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(textOf(response)).isEqualTo("tra loi tu fast");
-        assertThat(millis).isBetween(900L, 3_500L); // ~hedge 1s, không chờ model chậm 6s
+        assertThat(millis).isBetween(900L, 3_500L); // chỉ chờ khoảng một nhịp hedge, không chờ model chậm
         assertThat(requestedModels).contains("slow", "fast");
     }
 

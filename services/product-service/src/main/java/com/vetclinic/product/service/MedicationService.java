@@ -26,10 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Danh mục thuốc dùng chung. Bác sĩ và ADMIN đều quản lý được (quyết định của phòng khám), nên
- * service không phân biệt người gọi — việc chặn người ngoài nằm ở controller.
- */
+// Quản lý danh mục thuốc và kho thuốc
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -50,11 +47,7 @@ public class MedicationService {
                 .stream().map(MedicationResponse::from).toList();
     }
 
-    /**
-     * Giá trong danh mục của các thuốc bác sĩ vừa gõ, để pet-service ghi vào phiếu thu. Đơn lưu tên
-     * thuốc dạng chữ nên khớp theo tên đã bỏ dấu như lúc tìm gợi ý. Khoá trả về là đúng chuỗi người
-     * gọi gửi lên; thuốc ngoài danh mục hoặc chưa có giá thì không có mặt trong kết quả.
-     */
+    // Lấy giá các thuốc theo tên, thuốc không có giá thì không trả về
     @Transactional(readOnly = true)
     public Map<String, BigDecimal> pricesByName(List<String> names) {
         Map<String, BigDecimal> prices = new HashMap<>();
@@ -103,10 +96,7 @@ public class MedicationService {
         return MedicationResponse.from(medicationRepository.save(medication));
     }
 
-    /**
-     * "Xoá" là ẩn khỏi gợi ý. Không xoá cứng: đơn mẫu sau này trỏ vào thuốc, và gọi lại nhiều lần
-     * không lỗi.
-     */
+    // Ẩn thuốc khỏi gợi ý thay vì xoá
     @Transactional
     public void deactivate(UUID id) {
         Medication medication = find(id);
@@ -114,9 +104,9 @@ public class MedicationService {
         medicationRepository.save(medication);
     }
 
-    // ---------- Kho thuốc ----------
+    // Kho thuốc
 
-    /** Danh sách cho màn kho, kèm tồn. {@code limit} trống = tối đa {@value #INVENTORY_LIMIT} dòng. */
+    // Danh sách thuốc cho màn kho kèm tồn
     @Transactional(readOnly = true)
     public List<MedicationResponse> inventory(String query, boolean includeInactive, boolean lowOnly) {
         String escaped = TextNormalizer.escapeLike(TextNormalizer.normalize(query));
@@ -124,7 +114,7 @@ public class MedicationService {
                 .stream().map(MedicationResponse::from).toList();
     }
 
-    /** Nhập kho / điều chỉnh tay. Không cho tồn xuống dưới 0 (khác với phát thuốc, xem {@link #applyDispense}). */
+    // Nhập kho hoặc điều chỉnh, không cho tồn âm
     @Transactional
     public MedicationResponse adjustStock(UUID id, StockAdjustmentRequest request, UUID actorUserId) {
         Medication medication = findForUpdate(id);
@@ -153,21 +143,11 @@ public class MedicationService {
                 .map(MedicationStockMovementResponse::from).toList();
     }
 
-    /** Một dòng thuốc của phiếu thu đã trả tiền. {@code name} là tên chữ ghi trên đơn. */
+    // Một dòng thuốc đã phát theo phiếu thu
     public record DispensedLine(String name, int quantity) {
     }
 
-    /**
-     * Trừ kho theo một phiếu thu đã thu tiền. KHÔNG chặn: khách đã nhận thuốc rồi, nên kho thiếu thì
-     * tồn về 0 và phần thiếu ghi vào {@code shortfall} của dòng lịch sử. Thuốc ngoài danh mục thì bỏ
-     * qua (đơn lưu tên chữ nên không biết là thuốc nào). Gọi lại với cùng {@code paymentId} (RabbitMQ
-     * giao lại) không trừ thêm lần nào.
-     *
-     * Cùng một thuốc xuất hiện ở nhiều dòng của phiếu thì gộp số lượng: lịch sử chỉ có một dòng cho
-     * mỗi (thuốc, phiếu thu).
-     *
-     * @return số thuốc đã trừ lần này (không tính thuốc ngoài danh mục và thuốc đã trừ trước đó)
-     */
+    // Trừ kho thuốc theo phiếu thu, kho thiếu thì ghi phần thiếu
     @Transactional
     public int applyDispense(UUID paymentId, List<DispensedLine> lines) {
         Map<UUID, Integer> quantityByMedication = new LinkedHashMap<>();
@@ -184,7 +164,7 @@ public class MedicationService {
         }
 
         int applied = 0;
-        // Khoá theo thứ tự id để hai phiếu thu cùng lúc không khoá chéo nhau thành deadlock.
+        // Khoá theo thứ tự id để tránh deadlock
         for (UUID medicationId : quantityByMedication.keySet().stream().sorted().toList()) {
             if (movementRepository.existsByMedicationIdAndReferenceIdAndType(
                     medicationId, paymentId, StockMovementType.SALE)) {

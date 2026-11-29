@@ -1,15 +1,10 @@
-/**
- * staff-service (CN-38 → 41, CN-48): chấm công và ca trực.
- *
- * Ca trực của bác sĩ quyết định giờ khám mở cho khách — booking-service nghe sự kiện từ
- * staff-service. Bác sĩ không có ca thì ngày đó khách không đặt được.
- */
+// Một ca trực của nhân viên hoặc bác sĩ
 export interface Shift {
   id: string;
   userId: string;
-  /** yyyy-MM-dd */
+  // Ngày dạng yyyy-MM-dd
   date: string;
-  /** HH:mm:ss */
+  // Giờ dạng HH:mm:ss
   startTime: string;
   endTime: string;
   note: string | null;
@@ -17,9 +12,9 @@ export interface Shift {
 
 export interface ShiftCreateRequest {
   userId: string;
-  /** Xếp nhiều ngày một lượt, tối đa 31 ngày. */
+  // Các ngày cần xếp ca
   dates: string[];
-  /** Bỏ trống thì lấy giờ làm việc cố định của phòng khám (08:00–17:00). */
+  // Giờ bắt đầu, bỏ trống thì dùng giờ làm việc mặc định
   startTime?: string;
   endTime?: string;
   note?: string;
@@ -27,15 +22,15 @@ export interface ShiftCreateRequest {
 
 export interface ShiftCreateResult {
   created: Shift[];
-  /** Ngày đã có sẵn đúng ca này từ trước — không phải lỗi. */
+  // Các ngày đã có ca từ trước
   skipped: string[];
 }
 
-/** Ngày nghỉ do admin ghi tay khi có người báo nghỉ. */
+// Một ngày nghỉ do admin ghi
 export interface Leave {
   id: string;
   userId: string;
-  /** yyyy-MM-dd */
+  // Ngày dạng yyyy-MM-dd
   date: string;
   reason: string | null;
 }
@@ -48,9 +43,9 @@ export interface LeaveCreateRequest {
 
 export interface LeaveCreateResult {
   created: Leave[];
-  /** Ngày đã ghi nghỉ từ trước. */
+  // Các ngày đã ghi nghỉ từ trước
   skipped: string[];
-  /** Số ca đã xếp trong các ngày nghỉ bị gỡ. */
+  // Số ca bị gỡ do nghỉ
   removedShifts: number;
 }
 
@@ -60,17 +55,17 @@ export interface AttendanceRecord {
   date: string;
   checkInAt: string;
   checkOutAt: string | null;
-  /** Chưa ra ca thì bằng 0, không phải "làm 0 phút". */
+  // Số phút làm việc
   workedMinutes: number;
-  /** Ca được xếp hôm đó (đầu ca đầu tiên đến cuối ca cuối cùng); null nghĩa là đi làm ngoài ca. */
+  // Giờ bắt đầu ca được xếp, null khi ngoài ca
   shiftStart: string | null;
   shiftEnd: string | null;
-  /** Số phút vào muộn so với ca, chỉ tính khi quá dung sai 10 phút; 0 = đúng giờ hoặc ngoài ca. */
+  // Số phút vào muộn
   lateMinutes: number;
-  /** Số phút ra sớm so với ca (quá dung sai); 0 = đúng giờ, ngoài ca, hoặc chưa ra ca. */
+  // Số phút ra sớm
   earlyLeaveMinutes: number;
   note: string | null;
-  /** Giờ ra do hệ thống tự điền vì quên ra ca; giờ công tính theo hết ca được xếp. */
+  // Giờ ra do hệ thống tự điền
   autoClosed: boolean;
 }
 
@@ -82,11 +77,11 @@ export interface TimesheetRow {
   shiftsAssigned: number;
   daysLate: number;
   daysEarlyLeave: number;
-  /** Ngày có ca được xếp mà không chấm công; chỉ tính các ngày đã qua. */
+  // Số ngày vắng mặt
   daysAbsent: number;
 }
 
-/** Một ngày có ca được xếp nhưng không có bản ghi chấm công. */
+// Một ngày có ca nhưng không chấm công
 export interface AttendanceAbsence {
   userId: string;
   date: string;

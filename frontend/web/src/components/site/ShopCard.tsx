@@ -8,7 +8,7 @@ import { AddToCartButton, ProductImage } from "./ProductCard";
 
 const ORANGE = "#f57c1f";
 
-/** Thẻ sản phẩm kiểu cửa hàng: ảnh vuông, tim yêu thích, tên, danh mục, giá, nút thêm vào giỏ. Dùng ở /products và trang chủ. */
+// Thẻ sản phẩm kiểu cửa hàng
 export function ShopCard({ product }: { product: Product }) {
   const out = product.stockQuantity <= 0;
   return (

@@ -13,13 +13,7 @@ import { ROLE_LABEL } from "@/lib/api";
 import { cn } from "@/lib/utils/cn";
 import type { Role } from "@/types";
 
-/** Chữ màu nắng sau tên phòng khám — cho biết ngay đang ở khu vực của vai trò nào. */
-/**
- * Khung dashboard: thanh bên xanh đậm chạy hết chiều cao màn hình, chứa luôn logo, chuông
- * thông báo và thẻ người dùng — nên vùng nội dung không cần thanh đầu trang, có trọn chiều
- * cao cho bảng và biểu mẫu. Màn hình hẹp: thanh bên thành ngăn kéo, mở bằng nút trên một
- * thanh mỏng ở đầu trang.
- */
+// Khung dashboard: thanh bên chứa logo, chuông và thẻ người dùng
 export function DashboardShell({ role, children }: { role: Role; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -78,7 +72,7 @@ function SidebarPanel({
 }) {
   return (
     <div className="relative isolate flex h-full flex-col overflow-hidden bg-pine text-white">
-      {/* Vài vòng tròn mờ ở nửa dưới cho nền bớt phẳng — trang trí, không nhận chuột. */}
+      {/* Vòng tròn mờ trang trí nền */}
       <div aria-hidden className="pointer-events-none absolute -right-16 bottom-28 -z-10">
         <div className="size-64 rounded-full border border-white/[0.06]" />
         <div className="absolute inset-10 rounded-full border border-white/[0.06]" />
@@ -120,10 +114,7 @@ function SidebarPanel({
   );
 }
 
-/**
- * Bấm vào tên phòng khám thì về trang chính của vai trò mình, không về website khách hàng —
- * người đang làm việc mà rơi ra mặt tiền thì phải bấm ngược lại một lần nữa.
- */
+// Logo phòng khám, bấm vào về trang chính của vai trò
 function Brand({ role, compact }: { role: Role; compact?: boolean }) {
   return (
     <Link href={homeFor([role])} className="flex min-w-0 items-center gap-2.5">
@@ -193,7 +184,7 @@ function UserCard() {
   );
 }
 
-/** Tiêu đề trang, dùng thống nhất ở mọi màn hình trong dashboard. */
+// Tiêu đề trang dùng chung trong dashboard
 export function PageHeader({
   title,
   description,
@@ -204,9 +195,9 @@ export function PageHeader({
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
-  /** Liên kết quay lại trang danh sách, hiện phía trên tiêu đề (trang chi tiết). */
+  // Liên kết quay lại danh sách
   back?: { href: string; label: string };
-  /** Nhãn nhỏ cạnh tiêu đề, ví dụ vai trò hay trạng thái. */
+  // Nhãn nhỏ cạnh tiêu đề
   badge?: ReactNode;
 }) {
   return (

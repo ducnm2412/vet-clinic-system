@@ -18,7 +18,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Một thuốc trong danh mục dùng chung của phòng khám. Chỉ để tra cứu, xem V3__create_medications.sql. */
+// Một thuốc trong danh mục của phòng khám
 @Entity
 @Table(name = "medications")
 @Getter
@@ -35,25 +35,25 @@ public class Medication {
     @Column(nullable = false)
     private String name;
 
-    /** Tên bỏ dấu, chữ thường — service giữ cho khớp với {@link #name}, đừng gán tay. */
+    // Tên bỏ dấu và chữ thường để tìm kiếm
     @Column(name = "search_name", nullable = false)
     private String searchName;
 
     private String unit;
 
-    /** Giá bán một {@link #unit} (VND); null = chưa có giá. */
+    // Giá bán một đơn vị, null là chưa có giá
     @Column(name = "unit_price", precision = 12, scale = 2)
     private BigDecimal unitPrice;
 
     @Column(columnDefinition = "TEXT")
     private String caution;
 
-    /** Tồn kho hiện tại, theo {@link #unit}. Chỉ đổi qua MedicationService để có vết trong lịch sử. */
+    // Số lượng tồn kho hiện tại
     @Column(name = "stock_quantity", nullable = false)
     @Builder.Default
     private int stockQuantity = 0;
 
-    /** Tồn từ mức này trở xuống thì báo sắp hết. 0 = chỉ báo khi hết hẳn. */
+    // Ngưỡng báo sắp hết hàng
     @Column(name = "low_stock_threshold", nullable = false)
     @Builder.Default
     private int lowStockThreshold = 0;

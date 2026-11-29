@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { UserLayout } from "@/components/user/UserLayout";
 
-/** Mọi trang /user/* dùng chung sidebar khách hàng. */
+// Khung chung có sidebar cho các trang /user
 export default function Layout({ children }: { children: ReactNode }) {
   return <UserLayout>{children}</UserLayout>;
 }

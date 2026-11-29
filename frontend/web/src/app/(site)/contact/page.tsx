@@ -1,8 +1,4 @@
-/*
-  Trang liên hệ — bố cục theo ảnh mẫu (đầu trang có nút gọi / Zalo, hai cột: thông tin liên hệ
-  và bản đồ Google), phong cách cam – xanh rêu của site. Số điện thoại, địa chỉ lấy từ
-  config/clinic; email, Zalo, Facebook là thông tin tạm.
-*/
+// Trang liên hệ của phòng khám
 
 import Link from "next/link";
 import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
@@ -22,7 +18,7 @@ export const metadata = { title: "Liên hệ | Vet Clinic" };
 export default function ContactPage() {
   return (
     <div className="bg-white pb-16">
-      {/* ---------- Đầu trang ---------- */}
+      {/* Đầu trang */}
       <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
         <section className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fffaf4_0%,#ffeedd_45%,#ffd9b3_100%)] px-6 py-12 sm:px-12 md:py-16">
           <div
@@ -57,7 +53,7 @@ export default function ContactPage() {
         </section>
       </div>
 
-      {/* ---------- Thông tin + bản đồ ---------- */}
+      {/* Thông tin liên hệ và bản đồ */}
       <div className="mx-auto grid max-w-[1200px] gap-12 px-4 pt-14 sm:px-6 lg:grid-cols-[1fr_1.15fr]">
         <section>
           <Eyebrow>Thông tin liên hệ</Eyebrow>

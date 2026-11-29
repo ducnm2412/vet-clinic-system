@@ -40,16 +40,13 @@ public class CustomerProfileService {
         return toProfileResponse(getOrCreateProfile(userId));
     }
 
-    // Gọi từ UserDeletedListener khi auth-service báo user đã bị xoá — dọn dữ liệu mồ côi.
-    // Addresses tự xoá theo qua FK ON DELETE CASCADE trong DB. Thú cưng giờ nằm ở pet-service,
-    // service đó tự nghe user.deleted và tự dọn.
+    // Xóa hồ sơ khách khi tài khoản bị xóa; địa chỉ tự xóa theo khóa ngoại
     @Transactional
     public void deleteByUserId(UUID userId) {
         customerProfileRepository.findByUserId(userId).ifPresent(customerProfileRepository::delete);
     }
 
-    // Dùng cho Staff/Admin tra cứu 1 khách hàng cụ thể — KHÔNG lazy-create như getMyProfile,
-    // vì id do người gọi tự cung cấp; nếu không tồn tại phải báo lỗi rõ ràng, không tự tạo hộ.
+    // Staff hoặc Admin xem hồ sơ theo id, không tự tạo nếu chưa có
     @Transactional(readOnly = true)
     public CustomerProfileResponse getProfileById(UUID customerProfileId) {
         CustomerProfile profile = customerProfileRepository.findById(customerProfileId)
@@ -57,8 +54,7 @@ public class CustomerProfileService {
         return toProfileResponse(profile);
     }
 
-    // Staff tra theo mã tài khoản (order-service điền số điện thoại vào hoá đơn quầy). Khác getMyProfile:
-    // không tự tạo hồ sơ hộ người khác, khách chưa có hồ sơ thì báo không tìm thấy.
+    // Tra hồ sơ theo mã tài khoản, không tự tạo nếu chưa có
     @Transactional(readOnly = true)
     public CustomerProfileResponse getProfileByUserId(UUID userId) {
         CustomerProfile profile = customerProfileRepository.findByUserId(userId)
@@ -72,12 +68,12 @@ public class CustomerProfileService {
         profile.setPhone(request.phone());
         profile.setDateOfBirth(request.dateOfBirth());
         profile.setGender(request.gender());
-        // flush ngay để @UpdateTimestamp được Hibernate điền vào object trước khi map ra response.
+        // Lưu và flush ngay để có thời gian cập nhật trong response
         customerProfileRepository.saveAndFlush(profile);
         return toProfileResponse(profile);
     }
 
-    // KHÔNG readOnly: getOrCreateProfile có thể phải INSERT profile mới cho customer lần đầu gọi.
+    // Không để readOnly vì có thể phải tạo hồ sơ mới
     @Transactional
     public List<AddressResponse> listAddresses(UUID userId) {
         CustomerProfile profile = getOrCreateProfile(userId);
@@ -135,12 +131,7 @@ public class CustomerProfileService {
         addressRepository.delete(address);
     }
 
-    /**
-     * CN-19: hồ sơ cho khách vừa được mở tài khoản tại quầy, kèm số điện thoại nhân viên nhập.
-     *
-     * Không ghi đè nếu hồ sơ đã có số điện thoại: tài khoản trùng email là chuyện của auth-service
-     * chặn, còn ở đây nếu vì lý do nào đó gọi lại thì dữ liệu khách tự khai vẫn được giữ.
-     */
+    // Tạo hồ sơ kèm số điện thoại cho khách mở tài khoản tại quầy, không ghi đè số đã có
     @Transactional
     public void ensureProfileWithPhone(UUID userId, String phone) {
         CustomerProfile profile = getOrCreateProfile(userId);
@@ -156,7 +147,7 @@ public class CustomerProfileService {
                         CustomerProfile.builder().userId(userId).build()));
     }
 
-    // excludeAddressId null khi tạo mới (chưa có id); khi update thì loại chính địa chỉ đang sửa.
+    // Bỏ cờ mặc định ở các địa chỉ khác, trừ địa chỉ đang sửa
     private void clearOtherDefaultAddresses(UUID customerProfileId, UUID excludeAddressId) {
         List<Address> toUnset = addressRepository.findByCustomerProfileId(customerProfileId).stream()
                 .filter(Address::isDefault)

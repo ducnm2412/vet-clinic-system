@@ -3,10 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, IconButton } from "./Button";
 
-/**
- * Phân trang cho PageResponse của backend. Hiện luôn tổng số bản ghi vì trong phần mềm
- * quản lý, "có bao nhiêu" thường là thông tin người dùng cần trước cả nội dung trang.
- */
+// Phân trang cho danh sách từ backend
 export function Pagination({
   page,
   totalPages,
@@ -17,7 +14,7 @@ export function Pagination({
   page: number;
   totalPages: number;
   totalElements: number;
-  /** Danh từ đếm được: "sản phẩm", "đơn hàng". */
+  // Danh từ đếm được
   unitLabel: string;
   onChange: (page: number) => void;
 }) {
@@ -61,7 +58,7 @@ export function Pagination({
   );
 }
 
-/** Nút tải thêm cho danh sách không phân trang phía backend. */
+// Nút tải thêm
 export function LoadMore({ onClick, loading }: { onClick: () => void; loading?: boolean }) {
   return (
     <div className="border-t border-line px-4 py-3 text-center">

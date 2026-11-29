@@ -22,16 +22,13 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * Quản lý đơn mẫu dùng chung của phòng khám: tạo, sửa, xoá. Mẫu chỉ là cách điền sẵn bệnh án
- * cho nhanh, nên xoá hẳn được — bệnh án đã lập không trỏ vào mẫu.
- */
+// Quản lý đơn mẫu: tạo, sửa, xoá
 export function TemplateManager() {
   const qc = useQueryClient();
   const toast = useToast();
 
   const [keyword, setKeyword] = useState("");
-  // undefined = đóng; null = tạo mới; chuỗi = sửa mẫu có id đó.
+  // undefined là đóng, null là tạo mới, chuỗi là id mẫu đang sửa
   const [formFor, setFormFor] = useState<string | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PrescriptionTemplateSummary | null>(null);
 

@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, authApi } from "@/lib/api";
 import { Button, Dialog, ErrorState, SelectField, TextField, useToast } from "@/components/ui";
 
-// Khớp CreateStaffAccountRequest ở auth-service: tên ≤ 100 ký tự, mật khẩu 8–100, chỉ DOCTOR/STAFF.
+// Ràng buộc khớp yêu cầu tạo tài khoản ở auth-service
 const schema = z.object({
   familyName: z.string().trim().min(1, "Nhập họ").max(100),
   givenName: z.string().trim().min(1, "Nhập tên").max(100),
@@ -19,13 +19,7 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-/**
- * Tạo tài khoản bác sĩ hoặc nhân viên. Tài khoản hoạt động ngay, không cần xác minh email;
- * người được cấp nên đổi mật khẩu sau lần đăng nhập đầu (nút chìa khoá ở thẻ người dùng, thanh bên).
- *
- * Thứ tự ô theo cách gọi tên Việt Nam: "Họ" đi vào firstName, "Tên" vào lastName — cùng quy ước
- * với sự kiện user.staff-created ghép họ tên cho profile-service (VD-20).
- */
+// Hộp thoại tạo tài khoản bác sĩ hoặc nhân viên, dùng được ngay
 export function CreateAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();

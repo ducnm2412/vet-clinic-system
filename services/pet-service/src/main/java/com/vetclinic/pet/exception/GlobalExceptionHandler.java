@@ -40,7 +40,7 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // Vượt spring.servlet.multipart.max-file-size — bị chặn trước khi tới service nên phải bắt riêng.
+    // Bắt lỗi file tải lên vượt dung lượng cho phép trước khi vào service
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
         return build(HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh quá lớn, tối đa 5MB");

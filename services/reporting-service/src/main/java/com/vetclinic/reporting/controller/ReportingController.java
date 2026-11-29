@@ -15,11 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/**
- * CN-46, CN-47, CN-49. Chỉ ADMIN.
- *
- * Bỏ trống from/to thì xem 30 ngày gần nhất tính tới hôm nay (giờ Việt Nam).
- */
+// API báo cáo cho ADMIN, không truyền ngày thì xem 30 ngày gần nhất
 @RestController
 @RequestMapping("/reporting")
 @RequiredArgsConstructor

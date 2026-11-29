@@ -17,11 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * CN-19: lễ tân mở tài khoản cho khách vãng lai ngay tại quầy.
- *
- * Điểm khác đăng ký online phải giữ được: tài khoản dùng ngay, không chờ bấm link trong email.
- */
+// Test lễ tân mở tài khoản cho khách tại quầy, tài khoản phải dùng được ngay
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -47,7 +43,7 @@ class CounterCustomerAccountTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body("quay1@vetclinic.vn")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("quay1@vetclinic.vn"))
-                // Người thật đang đứng ở quầy — không bắt họ mở hộp thư để bấm link xác minh.
+                // Tài khoản mở tại quầy phải hoạt động ngay
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"));
     }
@@ -88,7 +84,7 @@ class CounterCustomerAccountTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].roles[0]").value("CUSTOMER"));
 
-        // Khách không tra được danh sách khách khác.
+        // Khách hàng không được tra danh sách khách khác
         mockMvc.perform(get("/auth/customers").header("Authorization", token("CUSTOMER")))
                 .andExpect(status().isForbidden());
     }

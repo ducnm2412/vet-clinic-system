@@ -12,7 +12,7 @@ import java.time.ZoneId;
 @Configuration
 public class AppConfig {
 
-    /** Múi giờ của phòng khám: "hôm nay", "ngày mai" và trần theo ngày đều tính theo giờ Việt Nam. */
+    // Đồng hồ theo giờ Việt Nam để tính "hôm nay", "ngày mai" và trần theo ngày
     public static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Bean
@@ -20,10 +20,7 @@ public class AppConfig {
         return Clock.system(CLINIC_ZONE);
     }
 
-    /**
-     * RestClient gọi booking-service / product-service theo tên service qua Eureka
-     * (http://booking-service/...). Timeout ngắn: chatbot không được treo chờ service khác.
-     */
+    // RestClient gọi booking-service, product-service qua Eureka, timeout ngắn để chatbot không bị treo
     @Bean
     @LoadBalanced
     public RestClient.Builder internalRestClientBuilder() {

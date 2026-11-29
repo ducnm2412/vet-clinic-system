@@ -51,7 +51,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Sửa dòng hàng rồi thu tiền trên hoá đơn quầy đang chờ (Bước 3). */
+// Kiểm tra sửa sản phẩm và thu tiền hoá đơn quầy đang chờ
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class PendingCounterInvoiceTest {

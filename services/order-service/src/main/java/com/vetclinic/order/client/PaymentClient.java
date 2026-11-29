@@ -8,22 +8,14 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/**
- * Đọc khoản khám/thuốc ở payment-service để gộp vào hoá đơn tại quầy.
- *
- * Đính token của nhân viên đang lập hoá đơn: endpoint bên kia chỉ mở cho STAFF/ADMIN, giống cách
- * ProductClient.deductStock đang làm, nên hai service không cần danh tính riêng.
- */
+// Đọc khoản khám từ payment-service để gộp vào hoá đơn quầy, dùng token nhân viên
 @FeignClient(name = "payment-service")
 public interface PaymentClient {
 
     @GetMapping("/payment/payments/{id}")
     PaymentView getPayment(@PathVariable("id") UUID id, @RequestHeader("Authorization") String bearerToken);
 
-    /**
-     * Chỉ khai các trường order-service dùng. status để String thay vì enum: khỏi phải đồng bộ
-     * enum giữa hai service, giá trị lạ cũng không làm vỡ việc đọc.
-     */
+    // Chỉ khai các trường cần dùng, status để kiểu chuỗi cho khỏi đồng bộ enum
     record PaymentView(UUID id, UUID customerUserId, BigDecimal amount, String status) {
     }
 }

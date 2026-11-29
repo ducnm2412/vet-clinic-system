@@ -7,15 +7,11 @@ import { ApiError } from "@/lib/api";
 import { Button, useToast } from "@/components/ui";
 import { SiteButton } from "@/components/site/primitives";
 
-// Khớp giới hạn của profile-service và pet-service (PhotoStorageService): chặn sớm để khỏi tải cả file lớn rồi mới bị từ chối.
+// Giới hạn 5MB giống backend, chặn sớm file quá lớn
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
-/**
- * Nút chọn ảnh từ máy rồi tải lên ngay. Dùng chung cho thú cưng, bác sĩ, nhân viên: chỗ gọi truyền
- * hàm `upload` tương ứng và tự làm mới dữ liệu trong `onUploaded`.
- * `variant` chọn kiểu nút cho khớp phần trang: "site" cho trang khách, "dashboard" cho trang nội bộ.
- */
+// Nút chọn ảnh từ máy rồi tải lên ngay, dùng chung cho nhiều trang
 export function PhotoUploadButton({
   upload,
   onUploaded,
@@ -41,7 +37,7 @@ export function PhotoUploadButton({
 
   function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    // Xoá giá trị để chọn lại đúng file vừa rồi vẫn kích hoạt onChange.
+    // Xoá giá trị để chọn lại cùng file vẫn kích hoạt onChange
     e.target.value = "";
     if (!file) return;
 

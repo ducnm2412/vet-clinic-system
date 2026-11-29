@@ -21,11 +21,7 @@ import type {
   PrescriptionTemplate,
 } from "@/types";
 
-/**
- * Màn hình khám. Sắp theo đúng thứ tự bác sĩ làm việc: xem con vật → đọc lý do khám →
- * ghi chẩn đoán → kê thuốc. Mỗi bước một khối riêng thay vì một biểu mẫu dài, để lúc
- * đang khám nhìn phát là biết đang ở đâu.
- */
+// Màn hình khám bệnh của bác sĩ cho một lịch hẹn
 export default function DoctorAppointmentPage() {
   const { id } = useParams<{ id: string }>();
 
@@ -36,7 +32,7 @@ export default function DoctorAppointmentPage() {
 
   const record = useQuery({
     queryKey: ["medical-record", id],
-    // Ca chưa lập bệnh án thì backend trả 404 — đó là trạng thái bình thường, không phải lỗi.
+    // Chưa có bệnh án thì trả về null
     queryFn: () => medicalRecordApi.byAppointment(id).catch(() => null),
   });
 
@@ -70,11 +66,7 @@ export default function DoctorAppointmentPage() {
           onConfirm={() => confirm.mutate()}
           confirming={confirm.isPending}
         />
-        {/*
-          `key` gắn theo bệnh án: chưa có thì "new", có rồi thì id. Khi bác sĩ bấm lưu lần
-          đầu, React dựng lại khối biên tập với dữ liệu vừa lưu — không cần effect đồng bộ,
-          và cũng không có nguy cơ ghi đè lúc đang gõ dở.
-        */}
+        {/* Dựng lại khối biên tập khi bệnh án được lưu lần đầu */}
         <RecordEditor
           key={record.data?.id ?? "new"}
           appointmentId={id}
@@ -103,7 +95,7 @@ function PatientPanel({
     <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
       <section className="overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
         <div className="flex">
-          {/* Dải màu theo loài — cùng quy ước với thẻ thú cưng ở các màn hình khác. */}
+          {/* Dải màu theo loài thú cưng */}
           <span aria-hidden className={cn("w-1.5 shrink-0", speciesStripe(pet?.species))} />
           <div className="min-w-0 flex-1 p-4">
             <h1 className="font-[family-name:var(--font-display)] text-[20px] text-ink">
@@ -140,10 +132,7 @@ function PatientPanel({
                   </div>
                 </dl>
 
-                {/*
-                  VD-22: dị ứng không nằm lẫn trong danh sách trên. Đây là thông tin an toàn,
-                  phải đập vào mắt trước khi bác sĩ kê đơn — nên tách hẳn ra, viền và nền riêng.
-                */}
+                {/* Khối cảnh báo dị ứng hiển thị riêng */}
                 {pet.allergies && (
                   <p className="mt-3 flex gap-2 rounded-[var(--radius-control)] border border-amber/40 bg-amber/10 p-2.5 text-sm text-ink">
                     <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-amber" />
@@ -187,7 +176,7 @@ function PatientPanel({
         <div className="mt-3 border-t border-line pt-3">
           <p className="text-sm text-bark">Lý do khám</p>
           <p className="mt-0.5 text-sm text-ink">{a.reason || "Chủ nuôi không ghi"}</p>
-          {/* VD-21: dịch vụ khách chọn lúc đặt lịch — lịch hẹn cũ không có thì bỏ dòng này. */}
+          {/* Dịch vụ khách chọn khi đặt lịch */}
           {a.serviceName && (
             <p className="mt-2 text-sm">
               <span className="text-bark">Dịch vụ: </span>
@@ -249,10 +238,7 @@ function RecordEditor({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
 
-  /**
-   * Điền mẫu chỉ ghi vào bốn state của form, không gọi API lưu: bệnh án vẫn qua đúng đường lưu
-   * cũ, và mẫu không để lại dấu vết nào (không id mẫu) trong bệnh án hay phiếu thu.
-   */
+  // Điền đơn mẫu vào biểu mẫu, chưa lưu
   function applyTemplate(t: PrescriptionTemplate) {
     setDiagnosis(t.diagnosis);
     setTreatment(t.treatment ?? "");
@@ -272,7 +258,7 @@ function RecordEditor({
   const hasContent =
     diagnosis.trim() !== "" || treatment.trim() !== "" || notes.trim() !== "" || items.length > 0;
 
-  // Đơn thuốc đã thu tiền hoặc đã phát thì khoá lại — sửa lúc đó sẽ lệch với phiếu thu.
+  // Khoá đơn thuốc khi đã thu tiền hoặc đã phát
   const locked = record != null && record.status !== "PENDING";
 
   const save = useMutation({
@@ -291,7 +277,7 @@ function RecordEditor({
           ? "Đã lưu bệnh án, phiếu thu tiền thuốc đã gửi sang quầy"
           : "Đã lưu bệnh án",
       );
-      // Khám xong thì về danh sách ca khám để tiếp ca sau.
+      // Khám xong thì quay về danh sách ca khám
       router.push("/doctor/appointments");
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Không lưu được bệnh án."),
@@ -365,7 +351,7 @@ function RecordEditor({
         </div>
       )}
 
-      {/* Lưu mẫu không đụng tới bệnh án nên vẫn dùng được khi bệnh án đã khoá. */}
+      {/* Lưu mẫu vẫn dùng được khi bệnh án đã khoá */}
       <div>
         <Button
           variant="ghost"

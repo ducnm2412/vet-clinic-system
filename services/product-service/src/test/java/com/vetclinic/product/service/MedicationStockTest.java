@@ -17,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Kho thuốc: nhập/điều chỉnh, phát thuốc theo phiếu thu (không chặn, ghi phần thiếu, chống trừ trùng). */
+// Kiểm tra nhập, điều chỉnh và phát thuốc theo phiếu thu
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false"})
 @Transactional
 class MedicationStockTest {

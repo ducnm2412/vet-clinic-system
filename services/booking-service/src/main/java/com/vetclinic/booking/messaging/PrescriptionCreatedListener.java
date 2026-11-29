@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** Bác sĩ đã lập bệnh án cho lịch hẹn → lịch hẹn đó đã khám xong, không còn nằm ở "chờ khám". */
+// Nhận sự kiện bệnh án mới để chuyển lịch hẹn sang đã khám
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -17,7 +17,7 @@ public class PrescriptionCreatedListener {
     @RabbitListener(queues = RabbitMQConfig.PRESCRIPTION_CREATED_QUEUE)
     public void onPrescriptionCreated(PrescriptionCreatedEvent event) {
         if (event == null || event.appointmentId() == null) {
-            // Không ném: RabbitMQ sẽ giao lại mãi một message hỏng.
+            // Không ném lỗi, tránh RabbitMQ giao lại message hỏng mãi
             log.warn("Bỏ qua prescription.created thiếu appointmentId");
             return;
         }

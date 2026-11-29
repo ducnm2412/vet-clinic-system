@@ -21,11 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Phân quyền thật qua toàn bộ chuỗi filter: token đúng chữ ký của từng vai trò đi vào từng đường dẫn
- * và xem server trả 401/403 hay cho qua. Cho qua được kiểm bằng 400 (thân yêu cầu cố tình rỗng nên
- * bị validate chặn) — nghĩa là đã qua phân quyền mà chưa chạm tới nghiệp vụ hay kho.
- */
+// Kiểm tra phân quyền qua toàn bộ chuỗi filter theo từng vai trò
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false",
@@ -106,8 +102,7 @@ class ManageEndpointsSecurityTest {
 
     @Test
     void gatewayCallback_isReachableWithoutLogin() throws Exception {
-        // Cổng gọi từ máy chủ của họ nên không có token. Ở đây chưa bật cổng nào nên trả 503,
-        // quan trọng là KHÔNG bị chặn 401/403 trước khi tới bước kiểm tra chữ ký.
+        // Callback cổng không có token nhưng không được bị chặn 401 hoặc 403
         int status = send(post("/orders/pay/callback").content("{\"txnRef\":\"x\"}"));
 
         assertThat(status).isNotIn(401, 403);
@@ -115,8 +110,7 @@ class ManageEndpointsSecurityTest {
 
     @Test
     void vnpayCallbacks_areReachableWithoutLoginButDoNothingWhenVnpayIsOff() throws Exception {
-        // VNPAY gọi IPN từ máy chủ của họ và khách bị đưa về trang trả về: không có token. Khi chưa bật VNPAY
-        // thì IPN báo lỗi 99 (HTTP 200 đúng định dạng VNPAY) và trang trả về báo dịch vụ chưa khả dụng.
+        // IPN và trang trả về của VNPAY không cần token
         mvc.perform(get("/orders/pay/vnpay/ipn")).andExpect(status().isOk());
         assertThat(mvc.perform(get("/orders/pay/vnpay/ipn")).andReturn().getResponse().getContentAsString())
                 .contains("\"RspCode\":\"99\"");

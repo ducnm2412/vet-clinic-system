@@ -31,7 +31,7 @@ class QrTransferGatewayTest {
                 .isEqualTo("/pay/qr?lang=vi&orderId=" + id);
     }
 
-    /** Callback công khai không có chữ ký nào để tin, nên phải từ chối mọi thứ — kể cả khi trông như "đã trả". */
+    // Callback công khai của cổng QR phải từ chối mọi kết quả
     @Test
     void verifyCallback_alwaysRejects() {
         assertThatThrownBy(() -> gateway.verifyCallback(Map.of("txnRef", "TXN1", "amount", "330000", "status", "SUCCESS")))
@@ -50,7 +50,7 @@ class QrTransferGatewayTest {
         assertThatThrownBy(() -> new OnlineGatewayExclusivityCheck(
                 List.of(gateway, new MockPaymentGateway("test-secret", "/pay/mock"))))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("order.qr-gateway.enabled");
-        // Một cổng một mình thì không sao.
+        // Chỉ bật một cổng thì hợp lệ
         new OnlineGatewayExclusivityCheck(List.of(gateway));
     }
 }

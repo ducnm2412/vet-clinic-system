@@ -9,7 +9,7 @@ import { Button, Dialog, TextAreaField, TextField, useToast } from "@/components
 import type { ClinicService } from "@/types";
 
 const schema = z.object({
-  // Backend chỉ nhận chữ thường, số và gạch ngang — chặn ngay ở đây để khỏi phải đi một vòng.
+  // Mã dịch vụ chỉ gồm chữ thường, số và gạch ngang
   slug: z
     .string()
     .min(1, "Nhập mã dịch vụ")
@@ -25,7 +25,7 @@ const schema = z.object({
 type FormInput = z.input<typeof schema>;
 type FormValues = z.output<typeof schema>;
 
-/** VD-21. Dùng chung cho thêm mới và sửa — ngừng cung cấp là nút riêng ở bảng, không nằm đây. */
+// Hộp thoại thêm hoặc sửa dịch vụ khám
 export function ClinicServiceFormDialog({
   open,
   onClose,
@@ -33,7 +33,7 @@ export function ClinicServiceFormDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Có thì là sửa, không có thì là thêm mới. */
+  // Có giá trị là sửa, null là thêm mới
   editing: ClinicService | null;
 }) {
   const qc = useQueryClient();
@@ -74,7 +74,7 @@ export function ClinicServiceFormDialog({
       onClose();
     },
     onError: (err) => {
-      // Trùng mã dịch vụ: chỉ ra đúng ô đang sai thay vì một thông báo chung chung.
+      // Trùng mã dịch vụ thì báo lỗi ngay ở ô mã
       if (err instanceof ApiError && err.status === 409) {
         setError("slug", { message: err.message });
         return;

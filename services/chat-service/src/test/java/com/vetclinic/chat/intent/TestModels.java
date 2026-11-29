@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 
-/** Mô hình dựng sẵn cho test. */
+// Các mô hình dựng sẵn cho test
 final class TestModels {
 
     static final ObjectMapper MAPPER = new ObjectMapper();
@@ -15,7 +15,7 @@ final class TestModels {
     private TestModels() {
     }
 
-    /** Mô hình viết tay ở src/test/resources/ml/tiny-intent-model.json (OTHER, PRICE, EMERGENCY). */
+    // Mô hình nhỏ viết tay với ba nhãn OTHER, PRICE, EMERGENCY
     static MlIntentModel tiny() {
         try (InputStream in = TestModels.class.getResourceAsStream("/ml/tiny-intent-model.json")) {
             return MlIntentModel.load(in, MAPPER);
@@ -24,11 +24,7 @@ final class TestModels {
         }
     }
 
-    /**
-     * Mô hình "bất kỳ" không có đặc trưng nào: câu nào cũng ra {@code label} với đúng {@code confidence}
-     * (logit = ln p, softmax trả lại p); phần còn lại chia đều cho hai nhãn khác. Dùng để giả lập mô hình
-     * tự tin sai. Cần confidence > 1/3 để {@code label} là argmax.
-     */
+    // Mô hình luôn trả một nhãn với độ tin cậy cho trước, dùng để giả lập mô hình tự tin sai
     static MlIntentModel constant(Intent label, double confidence, double threshold) {
         Intent[] others = label == Intent.OTHER
                 ? new Intent[]{Intent.GREETING, Intent.THANKS}

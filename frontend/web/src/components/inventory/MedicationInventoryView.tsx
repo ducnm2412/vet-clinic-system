@@ -34,13 +34,7 @@ const FILTERS: Array<{ value: StatusFilter; label: string }> = [
   { value: "IN_STOCK", label: "Còn đủ" },
 ];
 
-/**
- * Kho thuốc cho nhân viên và quản trị: nhập kho, điều chỉnh sau kiểm kê, đặt ngưỡng báo sắp hết và
- * tra lịch sử. Tồn tự trừ khi quầy thu tiền đơn thuốc (xem MedicationService.applyDispense) — kho thiếu
- * thì vẫn thu được, tồn về 0 và phần thiếu hiện trong lịch sử.
- *
- * Chỉ vài trăm thuốc nên lấy hết một lần rồi lọc tên/tình trạng ở giao diện, không phân trang.
- */
+// Màn kho thuốc: nhập kho, điều chỉnh, đặt ngưỡng và xem lịch sử
 export function MedicationInventoryView() {
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -324,7 +318,7 @@ function ThresholdDialog({ medication, onClose }: { medication: Medication | nul
   );
 }
 
-/** Ô cảnh báo thuốc sắp hết hoặc đã hết, dùng ở đầu tab Thuốc. */
+// Ô cảnh báo thuốc sắp hết hoặc đã hết
 export function MedicationLowStockBanner() {
   const low = useQuery({
     queryKey: ["medication-low-stock"],

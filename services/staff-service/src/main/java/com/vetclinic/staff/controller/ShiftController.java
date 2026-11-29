@@ -23,7 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** CN-39: xếp ca trực. Xếp ca là việc của quản lý nên chỉ ADMIN; người đi làm xem được lịch chung. */
+// API xếp ca trực, chỉ Admin được xếp ca
 @RestController
 @RequestMapping("/staff/shifts")
 @RequiredArgsConstructor

@@ -11,7 +11,7 @@ import { useDisplayName } from "@/components/user/UserSidebar";
 import { btnPrimary, card, cardHover } from "@/components/user/ui";
 import { cn } from "@/lib/utils/cn";
 
-/** Trang mặc định sau khi khách đăng nhập: lời chào, số liệu, lịch hẹn sắp tới, đơn gần đây, thao tác nhanh. */
+// Trang tổng quan của khách sau khi đăng nhập
 export default function UserDashboardPage() {
   const name = useDisplayName();
   const pets = useQuery({ queryKey: ["pets", "mine"], queryFn: myPetApi.list });

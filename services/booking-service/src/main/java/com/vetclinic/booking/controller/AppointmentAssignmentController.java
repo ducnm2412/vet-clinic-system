@@ -23,7 +23,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Admin xếp bác sĩ cho các yêu cầu đặt lịch; khách đồng ý hoặc huỷ giờ được đề xuất. */
+// Admin xếp bác sĩ cho yêu cầu đặt lịch, khách đồng ý hoặc huỷ giờ đề xuất
 @RestController
 @RequiredArgsConstructor
 public class AppointmentAssignmentController {

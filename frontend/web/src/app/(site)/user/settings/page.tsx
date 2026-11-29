@@ -31,10 +31,7 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: "password", label: "Đổi mật khẩu" },
 ];
 
-/**
- * CN-09, CN-10: hồ sơ của chính khách, sổ địa chỉ, đổi mật khẩu.
- * Mở thẳng một tab bằng ?tab=password (dropdown ở header dùng).
- */
+// Trang cài đặt tài khoản: hồ sơ, địa chỉ, mật khẩu
 export default function AccountSettingsPage() {
   const [tab, setTab] = useState<Tab>(() => {
     const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
@@ -57,7 +54,7 @@ export default function AccountSettingsPage() {
   );
 }
 
-/** Điện thoại, ngày sinh, giới tính — sửa ngay trên form, không mở hộp thoại. */
+// Phần sửa điện thoại, ngày sinh, giới tính
 function ProfileSection() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -181,7 +178,7 @@ function PasswordSection() {
   const toast = useToast();
   const [show, setShow] = useState(false);
   const [f, setF] = useState({ current: "", next: "", confirm: "" });
-  // Lỗi do backend trả về theo từng ô (vd sai mật khẩu hiện tại); xoá khi người dùng sửa lại ô đó.
+  // Lỗi từng ô do backend trả về
   const [serverErrors, setServerErrors] = useState<Partial<Record<keyof typeof f, string>>>({});
 
   const change = useMutation({
@@ -256,7 +253,7 @@ function PasswordSection() {
   );
 }
 
-/** CN-10: sổ địa chỉ. Một địa chỉ mặc định, dùng sẵn khi thanh toán. */
+// Phần sổ địa chỉ của khách
 function AddressSection() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -399,7 +396,7 @@ function AddressDialog({
     line2: address?.line2 ?? "",
     ward: address?.ward ?? "",
     city: address?.city ?? "",
-    // Địa chỉ đầu tiên mặc định luôn: không có lý do bắt người ta tự đánh dấu.
+    // Địa chỉ đầu tiên tự đặt làm mặc định
     isDefault: address?.isDefault ?? !hasAny,
   });
 

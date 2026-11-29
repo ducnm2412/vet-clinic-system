@@ -1,12 +1,12 @@
 package com.vetclinic.payment.domain;
 
 public enum PaymentStatus {
-    // Vừa tạo từ prescription.created (pet-service) — chưa có amount, chờ staff nhập tay.
+    // Vừa tạo, chờ nhân viên nhập số tiền
     PENDING_AMOUNT,
-    // Staff đã nhập amount (PUT .../amount) — chờ khách hàng thanh toán.
+    // Đã có số tiền, chờ khách thanh toán
     PENDING_PAYMENT,
-    // Đã thanh toán xong — payment-service publish payment.completed cho pet-service.
+    // Đã thanh toán xong
     COMPLETED,
-    // Huỷ (vd: khách không lấy thuốc nữa) — không tính là đã thanh toán.
+    // Đã huỷ, không tính là đã thanh toán
     CANCELLED
 }

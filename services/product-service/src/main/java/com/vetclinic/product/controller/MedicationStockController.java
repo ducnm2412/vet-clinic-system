@@ -22,10 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Kho thuốc cho nhân viên quầy và ADMIN, giống kho sản phẩm. Tách khỏi MedicationController vì bên đó
- * dành cho bác sĩ và ADMIN (danh mục tra cứu), còn kho thì nhân viên mới là người nhập và kiểm.
- */
+// API kho thuốc cho nhân viên quầy và ADMIN
 @RestController
 @RequestMapping("/medications")
 @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
@@ -34,7 +31,7 @@ public class MedicationStockController {
 
     private final MedicationService medicationService;
 
-    /** Danh sách thuốc kèm tồn; {@code lowOnly=true} chỉ lấy thuốc sắp hết hoặc đã hết. */
+    // Danh sách thuốc kèm tồn, có thể chỉ lấy thuốc sắp hết
     @GetMapping("/inventory")
     public List<MedicationResponse> inventory(@RequestParam(required = false) String q,
                                               @RequestParam(defaultValue = "false") boolean includeInactive,

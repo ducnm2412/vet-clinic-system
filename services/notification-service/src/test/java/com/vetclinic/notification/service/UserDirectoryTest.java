@@ -56,7 +56,7 @@ class UserDirectoryTest {
         UUID long_ = UUID.randomUUID();
         LocalDate day = LocalDate.of(2026, 11, 20);
         when(client.userIdsByRole("STAFF", "k")).thenReturn(List.of(mai, long_));
-        // Bác sĩ cũng có ca nhưng không phải nhân viên: bị loại.
+        // Bác sĩ có ca nhưng không phải nhân viên nên bị loại
         when(staffClient.userIdsOnShift("2026-11-20", "k")).thenReturn(List.of(mai, UUID.randomUUID()));
 
         assertThat(directory.staffOnShiftOrAll(day)).containsExactly(mai);

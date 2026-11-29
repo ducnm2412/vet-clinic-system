@@ -55,18 +55,17 @@ public class AppointmentService {
         return createAppointment(customerUserId, null, bearerToken, request);
     }
 
-    /** `customerEmail` lấy từ JWT của khách, dùng cho email xác nhận lịch (CN-43). */
+    // Khách đặt lịch vào slot, email lấy từ JWT để gửi xác nhận
     @Transactional
     public AppointmentResponse createAppointment(UUID customerUserId, String customerEmail, String bearerToken,
                                                  AppointmentRequest request) {
         return book(customerUserId, customerEmail, request, validateOwnsPet(request.petId(), bearerToken));
     }
 
-    /** Phần chung của hai đường đặt lịch — quyền sở hữu con vật đã kiểm xong trước khi vào đây. */
+    // Phần chung của hai đường đặt lịch
     private AppointmentResponse book(UUID customerUserId, String customerEmail, AppointmentRequest request,
                                     PetResponse pet) {
-        // Chặn đặt vào khung giờ đã trôi qua của hôm nay — kể cả khi client gọi thẳng API,
-        // bỏ qua bộ lọc đã có ở SlotService.getAvailableTimes.
+        // Chặn đặt vào khung giờ đã qua của hôm nay
         if (request.date().isEqual(LocalDate.now(ClinicSchedule.ZONE_ID))
                 && !request.startTime().isAfter(LocalTime.now(ClinicSchedule.ZONE_ID))) {
             List<SuggestedSlotResponse> suggestions = suggestionService.findSuggestions(
@@ -83,9 +82,7 @@ public class AppointmentService {
             throw new SlotFullyBookedException(suggestions);
         }
 
-        // Auto-assign: nếu nhiều bác sĩ cùng rảnh đúng khung giờ này, chọn bác sĩ có ít lịch hẹn
-        // active nhất trong ngày (cân bằng tải) — ORDER BY doctorUserId ở repository chỉ còn tác
-        // dụng tie-break deterministic khi có từ 2 bác sĩ trở lên bằng số lịch nhau.
+        // Chọn bác sĩ có ít lịch nhất trong ngày khi nhiều bác sĩ cùng rảnh
         AppointmentSlot slot = available.stream()
                 .min(Comparator.comparingLong(s -> appointmentRepository.countActiveAppointmentsForDoctorOnDate(
                         s.getDoctorUserId(), s.getDate())))
@@ -97,7 +94,7 @@ public class AppointmentService {
                 .slot(slot)
                 .customerUserId(customerUserId)
                 .petId(request.petId())
-                // VD-21: kiểm dịch vụ có thật và còn cung cấp; null thì bỏ qua, khách không chọn.
+                // Kiểm tra dịch vụ còn cung cấp, null thì bỏ qua
                 .service(clinicServiceCatalog.requireBookable(request.serviceId()))
                 .reason(request.reason())
                 .build();
@@ -112,9 +109,7 @@ public class AppointmentService {
         return toResponse(appointment);
     }
 
-    // DOCTOR/STAFF/ADMIN xem chi tiết 1 appointment bất kỳ, enrich thêm thông tin pet qua
-    // getPetById (bước 6) — dùng chính token của người gọi vì route đó vốn đã yêu cầu 1 trong
-    // 3 role này bên profile-service.
+    // Xem chi tiết một lịch kèm thông tin thú cưng, dùng token của người gọi
     @Transactional(readOnly = true)
     public AppointmentDetailResponse getAppointmentDetail(UUID appointmentId, String bearerToken) {
         Appointment appointment = getAppointmentOrThrow(appointmentId);
@@ -127,17 +122,13 @@ public class AppointmentService {
         return appointmentRepository.findByCustomerUserId(customerUserId).stream().map(this::toResponse).toList();
     }
 
-    // date/status/doctorUserId đều optional — bác sĩ tự xem lịch của mình truyền doctorUserId =
-    // userId của chính họ, staff/admin lọc toàn bộ theo tham số tự chọn.
+    // Tìm lịch theo ngày, trạng thái, bác sĩ, tham số nào cũng có thể bỏ trống
     @Transactional(readOnly = true)
     public List<AppointmentResponse> search(LocalDate date, AppointmentStatus status, UUID doctorUserId) {
         return appointmentRepository.search(date, status, doctorUserId).stream().map(this::toResponse).toList();
     }
 
-    // privileged=true (STAFF/ADMIN): huỷ bất kỳ appointment nào. privileged=false (CUSTOMER):
-    // chỉ huỷ được appointment của chính mình — không phải chủ thì báo not-found (không phải
-    // forbidden) để không lộ appointment đó có tồn tại hay không, giống pattern ownership check
-    // của profile-service.
+    // Huỷ lịch: nhân viên huỷ bất kỳ, khách chỉ huỷ của mình, không phải chủ thì báo không tìm thấy
     @Transactional
     public AppointmentResponse cancelAppointment(UUID appointmentId, UUID callerUserId, boolean privileged) {
         Appointment appointment = getAppointmentOrThrow(appointmentId);
@@ -146,22 +137,21 @@ public class AppointmentService {
         }
 
         if (appointment.getStatus() != AppointmentStatus.CANCELLED) {
-            // Chỉ lịch CONFIRMED mới có bác sĩ đã nhận; lịch chờ xếp hoặc đang đề xuất thì bác sĩ chưa
-            // được báo gì nên cũng không cần báo huỷ.
+            // Chỉ lịch CONFIRMED mới có bác sĩ cần được báo huỷ
             boolean doctorHadIt = appointment.getStatus() == AppointmentStatus.CONFIRMED && appointment.getSlot() != null;
-            // Yêu cầu chưa xếp bác sĩ mà giờ khách chọn đã trôi qua: khách được báo rõ lý do là quá giờ.
+            // Đánh dấu yêu cầu bị huỷ vì đã quá giờ khách chọn
             boolean overdue = isOverdueRequest(appointment);
             appointment.setStatus(AppointmentStatus.CANCELLED);
             AppointmentSlot slot = appointment.getSlot();
-            // Lịch còn chờ xếp bác sĩ chưa giữ slot nào, không có gì để trả lại.
+            // Trả lại slot nếu lịch đã giữ slot
             if (slot != null) {
-                // CN-08: bác sĩ đang bị khoá thì giờ vừa trống không được mở lại cho khách khác đặt.
+                // Bác sĩ đang bị khoá thì slot vừa trống chuyển sang BLOCKED
                 slot.setStatus(blockedDoctorRepository.existsById(slot.getDoctorUserId())
                         ? SlotStatus.BLOCKED : SlotStatus.AVAILABLE);
                 appointmentSlotRepository.saveAndFlush(slot);
             }
             appointmentRepository.saveAndFlush(appointment);
-            // Khách tự huỷ thì họ vừa bấm, không cần thư. Phòng khám huỷ thì khách phải được biết.
+            // Chỉ báo khách khi phòng khám huỷ, khách tự huỷ thì không
             if (privileged && !appointment.getCustomerUserId().equals(callerUserId)) {
                 if (overdue) {
                     notifier.cancelledOverdue(appointment);
@@ -176,7 +166,7 @@ public class AppointmentService {
         return toResponse(appointment);
     }
 
-    /** Yêu cầu còn chờ xếp bác sĩ và giờ khách mong muốn đã qua (giờ phòng khám). */
+    // Yêu cầu còn chờ xếp bác sĩ mà giờ mong muốn đã qua
     private static boolean isOverdueRequest(Appointment a) {
         if (a.getStatus() != AppointmentStatus.AWAITING_ASSIGNMENT
                 || a.getPreferredDate() == null || a.getPreferredTime() == null) {
@@ -191,9 +181,7 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse updateStatus(UUID appointmentId, AppointmentStatus newStatus) {
         Appointment appointment = getAppointmentOrThrow(appointmentId);
-        // Lịch còn chờ xếp bác sĩ hoặc chờ khách đồng ý chỉ đi tiếp bằng đúng thao tác của nó (xếp
-        // bác sĩ, khách đồng ý) hoặc bị huỷ. Chặn ở đây để không ai đánh dấu "đã khám" một lịch
-        // chưa có người khám, hay "xác nhận" một giờ khách chưa đồng ý.
+        // Lịch đang chờ xếp hoặc chờ khách đồng ý không được đổi trạng thái tay
         if ((appointment.getStatus() == AppointmentStatus.AWAITING_ASSIGNMENT
                 || appointment.getStatus() == AppointmentStatus.AWAITING_CUSTOMER)
                 && newStatus != AppointmentStatus.CANCELLED) {
@@ -205,11 +193,7 @@ public class AppointmentService {
         return toResponse(appointment);
     }
 
-    /**
-     * Bác sĩ vừa lập bệnh án cho lịch này: đánh dấu đã khám xong. Chỉ đổi lịch đang CONFIRMED (hoặc PENDING
-     * kiểu cũ chưa tiếp nhận); lịch đã huỷ, vắng mặt, đã hoàn thành hay còn chờ xếp bác sĩ thì giữ nguyên.
-     * Gọi từ consumer RabbitMQ nên không ném lỗi với dữ liệu lạ và gọi lại nhiều lần vô hại.
-     */
+    // Đánh dấu lịch đã khám xong khi có bệnh án, gọi lại nhiều lần vẫn an toàn
     @Transactional
     public void completeAfterExam(UUID appointmentId) {
         Appointment appointment = appointmentRepository.findById(appointmentId).orElse(null);
@@ -229,10 +213,7 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found: " + appointmentId));
     }
 
-    /**
-     * Tên bác sĩ cho email xác nhận. Không tra được thì trả null chứ không làm hỏng việc đặt
-     * lịch — lịch đã giữ chỗ xong, thiếu một cái tên trong email không đáng để khách phải đặt lại.
-     */
+    // Lấy tên bác sĩ cho email, lỗi thì trả null để không hỏng việc đặt lịch
     private String doctorNameOf(UUID doctorUserId) {
         try {
             return profileServiceClient.listDoctors().stream()

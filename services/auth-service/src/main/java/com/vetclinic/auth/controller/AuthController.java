@@ -54,27 +54,14 @@ public class AuthController {
         return authService.register(request);
     }
 
-    /**
-     * CN-19: lễ tân mở tài khoản cho khách vãng lai ngay tại quầy.
-     *
-     * Nằm ở đây chứ không ở AdminController vì người làm việc này là nhân viên lễ tân, không phải
-     * quản trị — mà cả nhánh /admin/** thì chỉ ADMIN vào được.
-     *
-     * Quyền khai trong SecurityConfig (STAFF hoặc ADMIN), không phải bằng @PreAuthorize: service
-     * này chưa bật @EnableMethodSecurity nên annotation đó sẽ im lặng không chạy.
-     */
+    // Lễ tân mở tài khoản cho khách vãng lai tại quầy, quyền khai trong SecurityConfig
     @PostMapping("/customers")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createCustomerAccount(@Valid @RequestBody CreateCustomerAccountRequest request) {
         return authService.createCustomerAccount(request);
     }
 
-    /**
-     * CN-19: lễ tân tìm khách đang đứng ở quầy để đặt lịch hộ.
-     *
-     * Khoá cứng role CUSTOMER chứ không mở {@code /admin/users} cho nhân viên: lễ tân cần tìm
-     * khách, không cần thấy danh sách tài khoản bác sĩ và quản trị.
-     */
+    // Lễ tân tìm khách hàng để đặt lịch hộ, chỉ trả tài khoản vai trò CUSTOMER
     @GetMapping("/customers")
     public PageResponse<UserResponse> searchCustomers(@RequestParam(required = false) String keyword,
                                                       @RequestParam(defaultValue = "0") int page,
@@ -82,7 +69,7 @@ public class AuthController {
         return userQueryService.search(RoleName.CUSTOMER, null, keyword, page, size);
     }
 
-    /** Nhân viên lấy họ tên của một khách theo mã tài khoản (order-service điền vào hoá đơn quầy). */
+    // Lấy họ tên khách theo mã tài khoản để điền vào hoá đơn tại quầy
     @GetMapping("/customers/{userId}")
     public UserResponse getCustomer(@PathVariable UUID userId) {
         return userQueryService.getCustomer(userId);
@@ -98,23 +85,19 @@ public class AuthController {
         return withRefreshCookie(authService.login(request));
     }
 
-    /** Dang nhap/dang ky bang Google - idToken lay thang tu Google phia trinh duyet. */
+    // Đăng nhập hoặc đăng ký bằng ID token Google lấy từ trình duyệt
     @PostMapping("/google")
     public ResponseEntity<AccessTokenResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
         return withRefreshCookie(authService.loginWithGoogle(request.idToken()));
     }
 
-    /** Dang nhap/dang ky bang Facebook - accessToken lay thang tu Facebook JS SDK phia trinh duyet. */
+    // Đăng nhập hoặc đăng ký bằng access token Facebook lấy từ trình duyệt
     @PostMapping("/facebook")
     public ResponseEntity<AccessTokenResponse> loginWithFacebook(@Valid @RequestBody FacebookLoginRequest request) {
         return withRefreshCookie(authService.loginWithFacebook(request.accessToken()));
     }
 
-    /**
-     * Không đòi access token — cả lý do tồn tại của endpoint này là access token đã hết hạn.
-     * Refresh token nằm trong cookie httpOnly (trình duyệt tự gửi kèm) chính là bằng chứng danh
-     * tính, không còn trong thân request nữa.
-     */
+    // Làm mới phiên bằng refresh token trong cookie, không cần access token
     @PostMapping("/refresh")
     public ResponseEntity<AccessTokenResponse> refresh(
             @CookieValue(value = "refreshToken", required = false) String refreshToken) {
@@ -135,7 +118,7 @@ public class AuthController {
                 .build();
     }
 
-    /** Luôn 200 với cùng một thông báo, dù email có tồn tại hay không — không lộ tài khoản nào có thật. */
+    // Luôn trả cùng một thông báo để không lộ email nào có tài khoản
     @PostMapping("/forgot-password")
     public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         return passwordResetService.requestReset(request.email());
@@ -146,10 +129,7 @@ public class AuthController {
         return passwordResetService.reset(request.token(), request.newPassword());
     }
 
-    /**
-     * Đổi mật khẩu khi đang đăng nhập (mọi vai trò). Cookie refresh token của thiết bị này được giữ
-     * lại; các thiết bị khác bị đăng xuất.
-     */
+    // Đổi mật khẩu khi đang đăng nhập, giữ phiên thiết bị này và đăng xuất thiết bị khác
     @PostMapping("/change-password")
     public MessageResponse changePassword(
             Authentication authentication,

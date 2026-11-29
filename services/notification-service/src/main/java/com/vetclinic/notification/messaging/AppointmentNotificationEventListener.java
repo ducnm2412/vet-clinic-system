@@ -8,11 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Báo khách về lịch đặt theo yêu cầu (đã nhận, đã xác nhận, đề xuất giờ khác, bị huỷ) qua hai kênh:
- * thông báo trong app (chuông) và email. Hai kênh độc lập: thiếu email vẫn có thông báo trong app,
- * thiếu userId (booking-service bản cũ) vẫn gửi được email.
- */
+// Báo khách về lịch hẹn qua thông báo trong app và email
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -23,16 +19,14 @@ public class AppointmentNotificationEventListener {
 
     @RabbitListener(queues = RabbitMQConfig.APPOINTMENT_NOTIFICATION_QUEUE)
     public void onAppointmentNotification(AppointmentNotificationEvent event) {
-        // Khách tự huỷ chỉ để báo bác sĩ (AppointmentStaffNoticeListener) — khách vừa tự bấm huỷ.
+        // Khách tự huỷ thì không cần báo lại khách
         if ("CANCELLED_BY_CUSTOMER".equals(event.type())) {
             return;
         }
-        // Lưu thông báo trong app trước: ghi database nhanh và ít khi lỗi. Gửi email lỗi thì RabbitMQ
-        // thử lại cả message, nên làm email trước sẽ lưu trùng thông báo ở mỗi lần thử.
+        // Lưu thông báo trong app trước để tránh lưu trùng khi gửi email lỗi và bị thử lại
         boolean known = saveInApp(event);
 
-        // Không có địa chỉ thì không có gì để gửi. Bỏ qua chứ không ném lỗi — ném lỗi chỉ khiến
-        // RabbitMQ thử lại vô ích.
+        // Không có email thì bỏ qua, không ném lỗi
         if (event.customerEmail() == null || event.customerEmail().isBlank()) {
             log.warn("Skip appointment notification email {}: no customer email, appointmentId={}", event.type(),
                     event.appointmentId());
@@ -48,7 +42,7 @@ public class AppointmentNotificationEventListener {
         log.info("Processed appointment.notification {} for appointmentId={}", event.type(), event.appointmentId());
     }
 
-    /** Trả {@code true} nếu loại sự kiện này biết được (kể cả khi không có người nhận để lưu). */
+    // Trả true nếu biết loại sự kiện này
     private boolean saveInApp(AppointmentNotificationEvent event) {
         var content = InAppNotificationFactory.forAppointment(event);
         if (content.isEmpty()) {

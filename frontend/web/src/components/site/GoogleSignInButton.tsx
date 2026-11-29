@@ -53,11 +53,7 @@ function loadGoogleScript(): Promise<void> {
   return scriptPromise;
 }
 
-/**
- * Google chỉ cho gọi initialize() MỘT lần mỗi trang: gọi lại (mỗi lần trang đăng nhập/đăng ký
- * dựng lại nút) thì GSI cảnh báo "called multiple times" và nút đã vẽ trước đó có lúc bấm không ăn.
- * Nên khởi tạo đúng một lần, callback cố định trỏ tới handler của nút đang hiển thị hiện tại.
- */
+// Chỉ khởi tạo Google Sign-In một lần mỗi trang
 let initializedClientId: string | null = null;
 let currentHandler: ((credential: string) => void) | null = null;
 
@@ -70,7 +66,7 @@ function ensureInitialized(clientId: string) {
   initializedClientId = clientId;
 }
 
-/** Chữ "G" nhiều màu của Google, đúng theo bộ nhận diện của Google Sign-In. */
+// Logo chữ G của Google
 function GoogleLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={className}>
@@ -82,20 +78,11 @@ function GoogleLogo({ className }: { className?: string }) {
   );
 }
 
-/** Google chỉ vẽ nút rộng từ 200 tới 400px. */
+// Google chỉ vẽ nút rộng từ 200 tới 400px
 const GSI_MIN_WIDTH = 200;
 const GSI_MAX_WIDTH = 400;
 
-/**
- * Nút "Đăng nhập bằng Google" — hiện THẲNG nút chính chủ của Google (renderButton), rộng theo khung
- * nhưng tối đa 400px (giới hạn của Google), đặt giữa.
- *
- * Trước đây dùng nút tự vẽ rồi phủ nút thật của Google trong suốt + kéo giãn lên trên cho rộng hết
- * khung — nhưng kiểu đó lúc bấm được lúc không: bấm trước khi Google vẽ xong, bấm sát mép rơi vào
- * phần lề của iframe, và nút trong suốt/kéo méo bị trình duyệt coi là "không hiển thị". Nút thật
- * hiện ra thì người dùng bấm vào đâu là trúng đó.
- * Tự ẩn nếu chưa cấu hình NEXT_PUBLIC_GOOGLE_CLIENT_ID (xem .env.example).
- */
+// Nút đăng nhập Google, tự ẩn khi chưa cấu hình client ID
 export function GoogleSignInButton() {
   const { signInWithGoogle } = useAuth();
   const router = useRouter();
@@ -108,7 +95,7 @@ export function GoogleSignInButton() {
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  // Handler của nút đang hiển thị — cập nhật mỗi lần render để luôn dùng next/router mới nhất.
+  // Cập nhật handler của nút đang hiển thị
   useEffect(() => {
     const handler = async (credential: string) => {
       setError(null);

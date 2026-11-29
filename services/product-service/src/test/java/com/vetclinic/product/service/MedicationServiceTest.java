@@ -16,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Danh mục thuốc. Transaction rollback sau mỗi test, chạy trên product_db_test (VD-12). */
+// Kiểm tra dịch vụ danh mục thuốc
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class MedicationServiceTest {
@@ -45,7 +45,7 @@ class MedicationServiceTest {
 
         assertThat(created.name()).isEqualTo("Smecta Test");
         assertThat(created.unit()).isEqualTo("gói");
-        // Ô trống thành null chứ không phải chuỗi rỗng — "chưa có lưu ý" khác "lưu ý rỗng".
+        // Ô trống thành null
         assertThat(created.caution()).isNull();
         assertThat(created.active()).isTrue();
     }
@@ -63,9 +63,9 @@ class MedicationServiceTest {
         add("Smecta Test");
         add("Kháng sinh Test");
 
-        // Khớp đầu tên xếp trước khớp giữa tên.
+        // Khớp đầu tên xếp trước khớp giữa tên
         assertThat(names("smec")).containsExactly("Smecta Test", "Zzsmecta Test");
-        // Gõ không dấu vẫn ra thuốc có dấu.
+        // Gõ không dấu vẫn tìm ra thuốc có dấu
         assertThat(names("khang sinh")).containsExactly("Kháng sinh Test");
         assertThat(names("khung sinh")).isEmpty();
     }
@@ -76,7 +76,7 @@ class MedicationServiceTest {
         add("Thuoc Abc Test");
 
         assertThat(names("5%")).containsExactly("Thuoc 5% Test");
-        // "_" không được thành ký tự đại diện khớp mọi chữ.
+        // Dấu gạch dưới không thành ký tự đại diện
         assertThat(names("thuoc_")).isEmpty();
     }
 
@@ -85,7 +85,7 @@ class MedicationServiceTest {
         MedicationResponse m = add("Thuoc An Test");
 
         medicationService.deactivate(m.id());
-        medicationService.deactivate(m.id()); // gọi lại không lỗi
+        medicationService.deactivate(m.id()); // Gọi lại không lỗi
 
         assertThat(names("thuoc an test")).isEmpty();
         assertThat(medicationService.search("thuoc an test", true, null))
@@ -102,7 +102,7 @@ class MedicationServiceTest {
                 new MedicationRequest("Thuoc Gia Test", "viên", null, null, new BigDecimal("15000")));
         assertThat(repriced.unitPrice()).isEqualByComparingTo("15000");
 
-        // Ô giá để trống = chưa có giá (quầy nhập tay), không phải 0 đồng.
+        // Giá để trống là chưa có giá
         MedicationResponse cleared = medicationService.update(created.id(),
                 new MedicationRequest("Thuoc Gia Test", "viên", null, null, null));
         assertThat(cleared.unitPrice()).isNull();
@@ -128,7 +128,7 @@ class MedicationServiceTest {
         add("Thuoc B Test");
         medicationService.deactivate(a.id());
 
-        // Gửi lại đúng tên của chính nó thì không bị coi là trùng, và cờ active để trống thì giữ nguyên.
+        // Gửi lại đúng tên cũ không bị coi là trùng
         MedicationResponse same = medicationService.update(a.id(),
                 new MedicationRequest("Thuoc A Test", "ml", null, null));
         assertThat(same.active()).isFalse();
@@ -155,7 +155,7 @@ class MedicationServiceTest {
         }
 
         assertThat(medicationService.search("gioi han", false, 2)).hasSize(2);
-        // Giới hạn không hợp lệ không được làm vỡ truy vấn.
+        // Giới hạn không hợp lệ không làm lỗi truy vấn
         assertThat(medicationService.search("gioi han", false, 0)).hasSize(1);
         assertThat(medicationService.search("gioi han", false, 9999)).hasSize(3);
     }
@@ -168,7 +168,7 @@ class MedicationServiceTest {
         var prices = medicationService.pricesByName(
                 List.of("thuốc có giá test", "Thuoc Chua Gia Test", "Thuoc Ngoai Danh Muc"));
 
-        // Khoá là đúng chuỗi người gọi gửi lên; chỉ thuốc có giá mới có mặt.
+        // Chỉ thuốc có giá mới có trong kết quả
         assertThat(prices).containsOnlyKeys("thuốc có giá test");
         assertThat(prices.get("thuốc có giá test")).isEqualByComparingTo("8000");
     }

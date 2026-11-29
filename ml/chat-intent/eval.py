@@ -1,7 +1,7 @@
 """Đánh giá mô hình đã xuất (đọc model/intent-model.json, suy luận thuần Python giống Java).
 
-So sánh rule / ml / hybrid. hybrid: luật ra EMERGENCY/OFF_TOPIC → giữ nhãn luật; ngược lại ML conf ≥ threshold → nhãn ML;
-ngược lại → nhãn luật.
+So sánh rule / ml / hybrid. hybrid: luật ra EMERGENCY/OFF_TOPIC thì giữ nhãn luật; ngược lại ML conf ≥ threshold thì lấy nhãn ML;
+ngược lại lấy nhãn luật.
 
 Nếu có `intent-model-a2.json` cạnh mô hình A1 và cache embedding (embed.py) của split, đánh giá thêm A2 và chính sách
 A1+A2 giống `CompositeIntentClassifier` (xem `composite_a2`), ghi `final.md` cạnh file `--out`.
@@ -43,9 +43,9 @@ def composite_a2(rule_label: str, a1_label: str, a1_conf: float, a1_threshold: f
                  trigger_below: float = A2_TRIGGER_BELOW) -> tuple[str, str]:
     """Chính sách CompositeIntentClassifier (chế độ hybrid, có A2). Trả (nhãn, nguồn).
 
-    1. luật EMERGENCY/OFF_TOPIC → nhãn luật;
-    2. A1 conf < trigger_below và A2 có kết quả (None = không gọi: câu ngắn/lỗi) với conf ≥ a2_threshold → nhãn A2;
-    3. A1 conf ≥ a1_threshold → nhãn A1; còn lại → nhãn luật.
+    1. luật EMERGENCY/OFF_TOPIC thì lấy nhãn luật;
+    2. A1 conf < trigger_below và A2 có kết quả (None = không gọi: câu ngắn/lỗi) với conf ≥ a2_threshold thì lấy nhãn A2;
+    3. A1 conf ≥ a1_threshold thì lấy nhãn A1; còn lại lấy nhãn luật.
     """
     if rule_label in ("EMERGENCY", "OFF_TOPIC"):
         return rule_label, "rule-override"
@@ -116,7 +116,7 @@ def per_sentence_ms(fn, items, reps: int = 5) -> float:
 
 
 def bootstrap_macro_f1(gold, preds: dict, n: int = 1000, seed: int = 42) -> dict:
-    """Mẫu bootstrap (theo câu, cùng chỉ số cho mọi hệ) của macro-F1 12 nhãn → {hệ: mảng n giá trị}."""
+    """Mẫu bootstrap (theo câu, cùng chỉ số cho mọi hệ) của macro-F1 12 nhãn, trả về {hệ: mảng n giá trị}."""
     rng = np.random.default_rng(seed)
     gold = np.asarray(gold)
     arr = {k: np.asarray(v) for k, v in preds.items()}
@@ -135,7 +135,7 @@ def run_systems(a1: dict, a2: dict, split: str, df, emb_dir: Path, extra: list |
     rule_pred = [rules.classify(t) for t in texts]
     a1_out = [predict_from_json(a1, t) for t in texts]
     X = embed.load_embeddings(a2["embedding"]["model"], split, texts, emb_dir)
-    # Câu chuẩn hoá rỗng → OTHER, không gọi API (MODEL_FORMAT mục A2).
+    # Câu chuẩn hoá rỗng thì ra OTHER, không gọi API (MODEL_FORMAT mục A2).
     a2_out = [("OTHER", 1.0) if not normalize(t) else predict_a2_from_json(a2, x)[:2] for t, x in zip(texts, X)]
     a1_thr, a2_thr = a1["threshold"], a2["threshold"]
     comp = [composite_a2(r, m, c, a1_thr, (a2o if a2_accepts(t) else None), a2_thr)
@@ -157,7 +157,7 @@ def run_systems(a1: dict, a2: dict, split: str, df, emb_dir: Path, extra: list |
 
 def refit_reference_a2(emb_model: str, C: float, data: Path, split: str, df) -> list | None:
     """A2 tham khảo trên model embedding khác (không xuất): logreg với C ĐÃ CHỌN TRÊN VAL (training-log-a2.json),
-    khớp lại trên train (cùng seed → cùng mô hình lúc chọn). Không chỉnh gì theo test. None nếu thiếu cache."""
+    khớp lại trên train (cùng seed nên cùng mô hình lúc chọn). Không chỉnh gì theo test. None nếu thiếu cache."""
     import embed
     import train_a2
     emb_dir = data / "embeddings"

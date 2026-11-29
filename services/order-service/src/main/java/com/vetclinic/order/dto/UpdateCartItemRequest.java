@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateCartItemRequest(
-        // Muốn bỏ hẳn sản phẩm thì dùng DELETE, không truyền 0 vào đây.
+        // Số lượng tối thiểu là 1, muốn bỏ sản phẩm thì dùng DELETE
         @NotNull @Min(1) Integer quantity
 ) {
 }

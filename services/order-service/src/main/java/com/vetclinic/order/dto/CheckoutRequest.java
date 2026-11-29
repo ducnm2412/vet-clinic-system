@@ -18,10 +18,7 @@ public record CheckoutRequest(
         @NotNull PaymentMethod paymentMethod
 ) {
 
-    /**
-     * Đặt qua giỏ hàng chỉ có COD hoặc ONLINE. CASH và BANK_TRANSFER là cách thu tại quầy, do nhân viên
-     * chọn: nếu khách chọn được thì đơn tự nhận "đã trả tiền" mà không ai thu.
-     */
+    // Đặt qua giỏ hàng chỉ được chọn COD hoặc ONLINE
     @JsonIgnore
     @AssertTrue(message = "chỉ hỗ trợ thanh toán khi nhận hàng (COD) hoặc thanh toán online (ONLINE)")
     public boolean isPaymentMethodAllowedForCustomers() {

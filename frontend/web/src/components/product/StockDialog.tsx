@@ -9,7 +9,7 @@ import { ApiError, productApi } from "@/lib/api";
 import { Button, Dialog, ErrorState, SelectField, TextAreaField, TextField, useToast } from "@/components/ui";
 import type { StockAdjustmentRequest } from "@/types";
 
-/** Thứ gì có tồn kho cũng nhập/điều chỉnh được: sản phẩm (mặc định) hay thuốc (truyền `adjust`). */
+// Đối tượng cần nhập hoặc điều chỉnh tồn
 export interface StockTarget {
   id: string;
   name: string;
@@ -32,14 +32,11 @@ const schema = z
     message: "Nhập kho thì số lượng phải dương",
   });
 
-// z.coerce nhan chuoi tu <input type="number"> roi tra ra so, nen input va output khac kieu.
+// Kiểu đầu vào và đầu ra của schema khác nhau do z.coerce
 type FormInput = z.input<typeof schema>;
 type FormValues = z.output<typeof schema>;
 
-/**
- * Nhập kho và điều chỉnh sau kiểm kê. Đây là con đường duy nhất đổi tồn từ giao diện —
- * mỗi lần đều ghi một dòng vào lịch sử biến động kèm số tồn sau đó.
- */
+// Hộp thoại nhập kho và điều chỉnh sau kiểm kê
 export function StockDialog({
   product,
   onClose,
@@ -49,7 +46,7 @@ export function StockDialog({
   product: StockTarget | null;
   onClose: () => void;
   adjust?: (id: string, body: StockAdjustmentRequest) => Promise<unknown>;
-  /** Gốc các query phải nạp lại sau khi đổi tồn (cộng thêm "stock-movements"). */
+  // Các query cần nạp lại sau khi đổi tồn
   invalidateKeys?: string[];
 }) {
   const qc = useQueryClient();

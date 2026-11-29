@@ -1,9 +1,4 @@
-/**
- * Dựng dữ liệu mã QR chuyển khoản VietQR (chuẩn EMVCo/Napas 247) có sẵn số tiền và nội dung, từ
- * mã QR tĩnh của chính chủ tài khoản (ngân hàng hoặc ví như MoMo đều xuất được). Mã tĩnh đã chứa
- * sẵn ngân hàng/ví nhận và số tài khoản nên không phải tự ghép từng trường; ở đây chỉ đổi nó
- * thành mã động: thêm số tiền (tag 54), nội dung chuyển khoản (tag 62.08) rồi tính lại CRC (tag 63).
- */
+// Dựng mã QR VietQR từ mã tĩnh có sẵn
 
 interface Tlv {
   tag: string;
@@ -28,7 +23,7 @@ function encodeTlv(items: Tlv[]): string {
   return items.map(({ tag, value }) => `${tag}${String(value.length).padStart(2, "0")}${value}`).join("");
 }
 
-/** CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) như chuẩn EMVCo yêu cầu, in hoa 4 ký tự hex. */
+// Tính CRC-16/CCITT-FALSE
 function crc16(text: string): string {
   let crc = 0xffff;
   for (let i = 0; i < text.length; i++) {
@@ -40,7 +35,7 @@ function crc16(text: string): string {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-/** Nội dung chuyển khoản: chỉ chữ/số/khoảng trắng không dấu, tối đa 25 ký tự theo chuẩn VietQR. */
+// Làm sạch nội dung chuyển khoản
 export function sanitizeTransferContent(text: string): string {
   return text
     .normalize("NFD")
@@ -52,10 +47,7 @@ export function sanitizeTransferContent(text: string): string {
     .slice(0, 25);
 }
 
-/**
- * Trả về chuỗi để vẽ thành mã QR, hoặc null khi mã tĩnh cấu hình sai / số tiền không hợp lệ
- * (khi đó giao diện chỉ hiện thông tin chuyển khoản bằng chữ, không vẽ mã).
- */
+// Tạo chuỗi QR, null khi cấu hình sai
 export function buildTransferQrPayload(template: string, amount: number, content: string): string | null {
   if (!Number.isInteger(amount) || amount <= 0) return null;
 
@@ -64,13 +56,13 @@ export function buildTransferQrPayload(template: string, amount: number, content
 
   const next: Tlv[] = [];
   for (const item of items) {
-    // CRC cũ và số tiền cũ (nếu mã tĩnh đã có) bỏ đi, dựng lại bên dưới.
+    // Bỏ CRC và số tiền cũ
     if (item.tag === "63" || item.tag === "54") continue;
     if (item.tag === "01") {
-      // 11 = mã dùng nhiều lần, 12 = mã dùng cho một giao dịch (có số tiền).
+      // Đặt mã dùng một lần
       next.push({ tag: "01", value: "12" });
     } else if (item.tag === "62") {
-      // Giữ các trường phụ sẵn có (vd. nhãn tham chiếu của MoMo), chỉ đặt lại nội dung (08).
+      // Đặt lại nội dung chuyển khoản
       const sub = (parseTlv(item.value) ?? []).filter((s) => s.tag !== "08");
       const cleaned = sanitizeTransferContent(content);
       if (cleaned) sub.push({ tag: "08", value: cleaned });
@@ -79,7 +71,7 @@ export function buildTransferQrPayload(template: string, amount: number, content
     } else {
       next.push(item);
     }
-    // Số tiền (54) nằm ngay sau đơn vị tiền tệ (53).
+    // Chèn số tiền sau đơn vị tiền tệ
     if (item.tag === "53") next.push({ tag: "54", value: String(amount) });
   }
 
@@ -92,7 +84,7 @@ export function buildTransferQrPayload(template: string, amount: number, content
   return body + crc16(body);
 }
 
-/** Phục vụ kiểm thử: tính lại CRC của một chuỗi VietQR có sẵn, trả về true nếu CRC đúng. */
+// Kiểm tra CRC của chuỗi VietQR
 export function hasValidCrc(payload: string): boolean {
   if (payload.length < 8) return false;
   return crc16(payload.slice(0, -4)) === payload.slice(-4).toUpperCase();

@@ -11,12 +11,7 @@ import type { MedicalRecord, Pet } from "@/types";
 import { PetThumb } from "@/components/pet/PetThumb";
 import { Button, Dialog, EmptyState, ErrorState, Spinner, StatusTag, Tag } from "@/components/ui";
 
-/**
- * Danh sách bệnh án của một thú cưng, dùng ở trang hồ sơ thú cưng và ở hộp thoại trên trang khám.
- *
- * `currentAppointmentId`: bệnh án của đúng ca đang khám được đánh dấu và không có nút mở lại ca đó.
- * `openInNewTab`: hộp thoại trên trang khám mở ca khác ở tab mới, để không bỏ trang đang có bản nháp.
- */
+// Danh sách bệnh án của một thú cưng
 export function MedicalRecordList({
   records,
   currentAppointmentId,
@@ -83,10 +78,7 @@ export function MedicalRecordList({
   );
 }
 
-/**
- * Hồ sơ bệnh án của thú cưng, hiện ngay trên trang khám. Là hộp thoại chứ không chuyển trang: bác sĩ
- * đang gõ dở chẩn đoán hay đơn thuốc, rời trang là mất bản nháp chưa lưu.
- */
+// Hộp thoại xem hồ sơ bệnh án ngay trên trang khám
 export function PetHistoryDialog({
   pet,
   open,
@@ -98,7 +90,7 @@ export function PetHistoryDialog({
   onClose: () => void;
   currentAppointmentId?: string;
 }) {
-  // Chỉ gọi khi hộp thoại mở: phần lớn ca khám bác sĩ không cần xem lịch sử.
+  // Chỉ tải khi hộp thoại mở
   const records = useQuery({
     queryKey: ["medical-records", "by-pet", pet.id],
     queryFn: () => petLookupApi.history(pet.id),

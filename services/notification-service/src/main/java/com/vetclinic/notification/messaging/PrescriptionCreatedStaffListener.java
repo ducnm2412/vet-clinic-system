@@ -8,10 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Bác sĩ vừa lưu bệnh án lần đầu nên payment-service có phiếu thu chờ chốt số tiền: báo mọi nhân
- * viên quầy. Phiếu thu chưa có sự kiện riêng; sự kiện kê đơn là thời điểm phiếu được tạo.
- */
+// Báo nhân viên quầy khi có phiếu thu mới chờ chốt số tiền
 @Slf4j
 @Component
 @RequiredArgsConstructor

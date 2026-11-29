@@ -27,11 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Ai được làm gì với bệnh án: bác sĩ lập, quầy giao thuốc, khách chỉ đọc của mình.
- *
- * Hai nhánh phải chặn được người ngoài kể cả khi biết đúng UUID lịch hẹn.
- */
+// Kiểm tra phân quyền bệnh án: bác sĩ lập, quầy giao thuốc, khách chỉ đọc của mình
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -65,7 +61,7 @@ class MedicalRecordSecurityTest {
               {"medicationName":"Amoxicillin","dosage":"1 vien","frequency":"2 lan/ngay","durationDays":5}]}
             """;
 
-    /** Tạo một con vật của khách rồi trả về id — dùng mock lịch hẹn trỏ vào con đó. */
+    // Tạo một thú cưng cho khách và trả về id để giả lập lịch hẹn
     private UUID givenPetOf(UUID ownerUserId) throws Exception {
         String body = mockMvc.perform(post("/pets/me").header("Authorization", bearer("CUSTOMER", ownerUserId))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -117,12 +113,12 @@ class MedicalRecordSecurityTest {
                         .header("Authorization", bearer("CUSTOMER", owner)))
                 .andExpect(status().isOk());
 
-        // Khách khác biết đúng id lịch hẹn vẫn không đọc được.
+        // Khách khác biết id lịch hẹn vẫn không đọc được bệnh án
         mockMvc.perform(get("/medical-records/by-appointment/" + appointmentId)
                         .header("Authorization", bearer("CUSTOMER")))
                 .andExpect(status().isNotFound());
 
-        // Chưa thanh toán thì quầy không giao thuốc được.
+        // Đơn chưa thanh toán thì quầy không giao thuốc được
         mockMvc.perform(put("/medical-records/by-appointment/" + appointmentId + "/receive")
                         .header("Authorization", bearer("STAFF")))
                 .andExpect(status().isConflict());

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Một đơn mẫu theo bệnh. Chỉ để điền sẵn vào bệnh án, xem V4__create_prescription_templates.sql. */
+// Một đơn mẫu theo bệnh
 @Entity
 @Table(name = "prescription_templates")
 @Getter
@@ -39,7 +39,7 @@ public class PrescriptionTemplate {
     @Column(nullable = false)
     private String name;
 
-    /** Tên bỏ dấu, chữ thường — service giữ cho khớp với {@link #name}, đừng gán tay. */
+    // Tên bỏ dấu và chữ thường để tìm kiếm
     @Column(name = "search_name", nullable = false)
     private String searchName;
 

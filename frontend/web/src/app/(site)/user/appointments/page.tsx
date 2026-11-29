@@ -23,7 +23,7 @@ export default function MyAppointmentsPage() {
   const [range, setRange] = useState<Range>("ALL");
   const [q, setQ] = useState("");
   const appointments = useQuery({ queryKey: ["appointments", "mine"], queryFn: bookingApi.mine });
-  // Lịch hẹn chỉ mang petId — tra tên/ảnh bé từ danh sách thú cưng của chính khách.
+  // Tải thú cưng của khách để tra tên và ảnh
   const pets = useQuery({ queryKey: ["pets", "mine"], queryFn: myPetApi.list });
   const doctors = useDoctorDirectory();
 

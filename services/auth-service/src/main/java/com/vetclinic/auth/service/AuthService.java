@@ -85,9 +85,7 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // Publish event nội bộ (Spring, không phải RabbitMQ) — UserEventPublisher sẽ chỉ đẩy lên
-        // RabbitMQ thật SAU KHI transaction này commit thành công (@TransactionalEventListener
-        // AFTER_COMMIT), tránh trường hợp DB rollback nhưng email "chào mừng" vẫn lỡ được gửi.
+        // Phát sự kiện đăng ký, chỉ gửi lên RabbitMQ sau khi transaction commit
         applicationEventPublisher.publishEvent(new UserRegisteredEvent(user.getId(), user.getEmail(),
                 user.getFirstName(), user.getLastName(), verificationToken, user.getVerificationTokenExpiresAt()));
 
@@ -114,20 +112,14 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // VD-20: mang họ tên sang profile-service. Chỉ đẩy lên RabbitMQ sau khi commit.
+        // Gửi họ tên nhân viên sang profile-service sau khi commit
         applicationEventPublisher.publishEvent(new StaffAccountCreatedEvent(user.getId(), user.getEmail(),
                 (user.getFirstName() + " " + user.getLastName()).trim(), request.role().name()));
 
         return new MessageResponse("Account created for " + request.email() + " with role " + request.role());
     }
 
-    /**
-     * CN-19: nhân viên mở tài khoản cho khách đang đứng ở quầy.
-     *
-     * Khác đăng ký online ở chỗ tài khoản ACTIVE ngay, không phải chờ bấm link trong email: người
-     * thật đang đứng trước mặt, bắt họ mở hộp thư ở quầy là vô lý. Đổi lại, email vẫn phải nhập để
-     * sau này khách tự đăng nhập được, và mật khẩu do nhân viên đặt rồi đọc lại cho khách.
-     */
+    // Lễ tân mở tài khoản cho khách tại quầy, tài khoản hoạt động ngay không cần xác minh email
     @Transactional
     public UserResponse createCustomerAccount(CreateCustomerAccountRequest request) {
         if (userRepository.existsByEmail(request.email())) {
@@ -148,8 +140,7 @@ public class AuthService {
 
         userRepository.saveAndFlush(user);
 
-        // Mang số điện thoại sang profile-service: khách vãng lai gần như không bao giờ tự mở
-        // trang hồ sơ để điền, mà phòng khám thì cần gọi lại được.
+        // Gửi số điện thoại sang profile-service để phòng khám liên lạc được với khách
         applicationEventPublisher.publishEvent(new CustomerAccountCreatedEvent(user.getId(), user.getEmail(),
                 (user.getFirstName() + " " + user.getLastName()).trim(), request.phone()));
 
@@ -162,9 +153,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
-        // Chỉ xoá được Bác sĩ / Nhân viên. Khách hàng gắn với đơn hàng, thú cưng, bệnh án; admin
-        // xoá nhầm là mất quyền quản trị — hai loại này chỉ khoá (CN-08). Admin không mang
-        // DOCTOR/STAFF nên cũng không tự xoá mình được qua nhánh này.
+        // Chỉ cho xoá tài khoản bác sĩ hoặc nhân viên, khách hàng và admin chỉ được khoá
         boolean staffOnly = !user.getRoles().isEmpty() && user.getRoles().stream()
                 .allMatch(r -> r.getName() == RoleName.DOCTOR || r.getName() == RoleName.STAFF);
         if (!staffOnly) {
@@ -173,9 +162,7 @@ public class AuthService {
         }
 
         userRepository.delete(user);
-        // Publish event nội bộ (Spring, không phải RabbitMQ) — UserEventPublisher sẽ chỉ đẩy lên
-        // RabbitMQ thật SAU KHI transaction này commit thành công (@TransactionalEventListener
-        // AFTER_COMMIT), tránh trường hợp DB rollback nhưng message "đã xoá" vẫn lỡ bay đi.
+        // Phát sự kiện xoá tài khoản, chỉ gửi lên RabbitMQ sau khi transaction commit
         applicationEventPublisher.publishEvent(new UserDeletedEvent(userId));
 
         return new MessageResponse("User deleted: " + userId);
@@ -197,14 +184,13 @@ public class AuthService {
         return new MessageResponse("Email verified successfully. You can now log in.");
     }
 
-    // Không còn readOnly: đăng nhập giờ ghi một dòng refresh_tokens.
+    // Đăng nhập có ghi refresh token nên cần transaction ghi
     @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(InvalidCredentialsException::new);
 
-        // passwordHash null nghia la tai khoan tao qua Google, chua tung dat mat khau - tra
-        // cung mot loi chung, khong noi rieng ra keo lo tai khoan nao dang nhap kieu gi.
+        // Không có mật khẩu hoặc sai mật khẩu đều trả cùng một lỗi
         if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
@@ -220,16 +206,8 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
-    /**
-     * Dang nhap/dang ky bang Google. idToken da duoc trinh duyet lay thang tu Google (luong
-     * ID token, khong phai Authorization Code) nen khong can client secret hay redirect qua
-     * gateway - chi can xac minh chu ky ngay tren server.
-     *
-     * Tim theo googleSub truoc, roi moi toi email: mot tai khoan da dang ky bang mat khau ma
-     * dang nhap Google voi cung email thi duoc gan luon googleSub vao (Google da xac minh chu
-     * so huu email do), tu do dang nhap duoc bang ca hai cach. Khong tim thay ca hai moi tao
-     * moi - luon ACTIVE va khong dat mat khau, vi Google da xac minh email thay minh roi.
-     */
+    // Đăng nhập hoặc đăng ký bằng Google, tìm theo googleSub rồi theo email
+    // Không thấy thì tạo tài khoản mới đã kích hoạt
     @Transactional
     public AuthResponse loginWithGoogle(String idToken) {
         GoogleIdToken.Payload payload = googleTokenVerifier.verify(idToken);
@@ -251,8 +229,7 @@ public class AuthService {
         if (user.getStatus() == UserStatus.LOCKED) {
             throw new AccountLockedException();
         }
-        // Email da xac minh boi Google roi - tai khoan dang INACTIVE (vi du tu dang ky bang
-        // mat khau nhung chua bam link) thi kich hoat luon, khong bat cho xac minh lai.
+        // Google đã xác minh email nên kích hoạt luôn tài khoản đang chờ xác minh
         if (user.getStatus() == UserStatus.INACTIVE) {
             user.setStatus(UserStatus.ACTIVE);
         }
@@ -289,11 +266,7 @@ public class AuthService {
         return familyName != null ? familyName : "";
     }
 
-    /**
-     * Dang nhap/dang ky bang Facebook. Cung logic tim/tao/gan lien ket voi loginWithGoogle,
-     * chi khac o buoc xac minh: FacebookTokenVerifier da goi Graph API kiem accessToken va lay
-     * ho so ve, AuthService chi con lo phan tim/tao user.
-     */
+    // Đăng nhập hoặc đăng ký bằng Facebook, cùng logic với Google
     @Transactional
     public AuthResponse loginWithFacebook(String accessToken) {
         FacebookProfile profile = facebookTokenVerifier.verify(accessToken);
@@ -333,15 +306,8 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    /**
-     * VD-05 — đổi refresh token lấy cặp token mới.
-     *
-     * Kiểm lại tài khoản mỗi lần làm mới, không chỉ kiểm token: tài khoản đã bị xoá hoặc
-     * không còn ACTIVE thì token còn hạn cũng không được dùng nữa.
-     *
-     * `noRollbackFor` phải có ở cả tầng này. RefreshTokenService.consume ghi lệnh thu hồi rồi
-     * mới ném lỗi; nếu method bao ngoài vẫn rollback theo mặc định thì lệnh thu hồi đó mất.
-     */
+    // Đổi refresh token lấy cặp token mới, kiểm tra lại trạng thái tài khoản
+    // Không rollback khi lỗi để giữ lệnh thu hồi token
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public AuthResponse refresh(String refreshToken) {
         UUID userId = refreshTokenService.consume(refreshToken);

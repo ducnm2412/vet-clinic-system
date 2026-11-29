@@ -1,6 +1,6 @@
 package com.vetclinic.auth.exception;
 
-/** Khoá tài khoản bị từ chối vì sẽ làm hệ thống mất quyền quản trị — 409. */
+// Từ chối khoá tài khoản vì hệ thống sẽ mất quyền quản trị (409)
 public class AccountStatusChangeException extends RuntimeException {
 
     public AccountStatusChangeException(String message) {

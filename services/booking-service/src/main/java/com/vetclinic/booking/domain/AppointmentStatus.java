@@ -2,9 +2,9 @@ package com.vetclinic.booking.domain;
 
 public enum AppointmentStatus {
     PENDING,
-    /** Khách đã gửi yêu cầu theo giờ mong muốn; chờ admin xếp bác sĩ. Chưa có slot. */
+    // Khách đã gửi yêu cầu, chờ admin xếp bác sĩ, chưa có slot
     AWAITING_ASSIGNMENT,
-    /** Admin đề xuất giờ khác; chờ khách đồng ý hoặc huỷ. Chưa có slot. */
+    // Admin đã đề xuất giờ khác, chờ khách đồng ý hoặc huỷ
     AWAITING_CUSTOMER,
     CONFIRMED,
     CANCELLED,

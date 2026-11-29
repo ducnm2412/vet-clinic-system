@@ -13,10 +13,10 @@ import { SiteButton } from "./primitives";
 import { SiteDialog } from "./SiteDialog";
 import { SiteInput, SiteSelect, SiteTextarea } from "./fields";
 
-// Loài phổ biến ở phòng khám thú y Việt Nam; vẫn cho gõ tự do vì danh sách không thể đủ.
+// Các loài phổ biến, vẫn cho gõ tự do
 const SPECIES = ["Chó", "Mèo", "Chim", "Thỏ", "Hamster", "Bò sát", "Cá"];
 
-/** Ngày hôm nay theo giờ máy (yyyy-MM-dd), không dùng toISOString vì nó lệch sang giờ UTC. */
+// Ngày hôm nay theo giờ máy
 function todayLocal(): string {
   const d = new Date();
   const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -29,7 +29,7 @@ const schema = z.object({
   species: z.string().min(1, "Chọn hoặc nhập loài").max(50),
   breed: z.string().max(100).optional(),
   gender: z.enum(["MALE", "FEMALE", "UNKNOWN"]),
-  // Chuỗi yyyy-MM-dd so sánh theo thứ tự chữ cái cũng đúng thứ tự thời gian.
+  // So sánh chuỗi yyyy-MM-dd đúng thứ tự thời gian
   dateOfBirth: z
     .string()
     .optional()
@@ -46,7 +46,7 @@ const schema = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-// Zod 4 đổi kiểu đầu vào và đầu ra của `coerce`, nên phải khai cả hai cho React Hook Form.
+// Khai cả kiểu đầu vào và đầu ra cho React Hook Form
 type FormInput = z.input<typeof schema>;
 type FormValues = z.output<typeof schema>;
 
@@ -56,7 +56,7 @@ export function PetFormDialog({
   onClose,
 }: {
   open: boolean;
-  /** Có thì là sửa, không có thì là thêm mới. */
+  // Có giá trị là sửa, null là thêm mới
   pet: Pet | null;
   onClose: () => void;
 }) {
@@ -132,7 +132,7 @@ export function PetFormDialog({
         </>
       }
     >
-      {/* Chưa có id thì chưa tải ảnh lên được — thú cưng mới thêm xong mở "Sửa hồ sơ" để đăng ảnh. */}
+      {/* Chỉ tải ảnh lên được khi thú cưng đã có id */}
       {pet && (
         <div className="mb-4 flex items-center gap-4 sm:mb-5 sm:gap-5">
           <PetAvatar species={pet.species} photoUrl={pet.photoUrl} name={pet.name} small className="h-16 w-14 sm:h-20 sm:w-16" />

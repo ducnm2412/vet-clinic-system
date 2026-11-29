@@ -1,6 +1,5 @@
 package com.vetclinic.auth.dto;
 
-/** Thân JSON của /login, /google, /facebook, /refresh — refresh token không còn ở đây, nó đi qua
- * Set-Cookie httpOnly (xem RefreshCookieFactory) để JavaScript không đọc được. */
+// Phản hồi chỉ chứa access token, refresh token được gửi qua cookie httpOnly
 public record AccessTokenResponse(String accessToken) {
 }

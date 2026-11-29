@@ -40,7 +40,7 @@ public class OrderItem {
     @Column(name = "product_id", nullable = false)
     private UUID productId;
 
-    // SKU, tên và giá là bản chụp lúc đặt hàng — xem ghi chú trong V1 migration.
+    // SKU, tên và giá được chụp lại lúc đặt hàng
     @Column(nullable = false, length = 64)
     private String sku;
 

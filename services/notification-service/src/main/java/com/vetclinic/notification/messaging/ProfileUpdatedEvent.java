@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.util.UUID;
 
-/** Mirror của profile-service ProfileUpdatedEvent: bác sĩ/nhân viên vừa lưu hồ sơ của mình. */
+// Sự kiện bác sĩ hoặc nhân viên vừa lưu hồ sơ
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ProfileUpdatedEvent(UUID userId, String role) {
 }

@@ -60,7 +60,7 @@ class ChatControllerTest {
         when(chatService.reply(any(), any())).thenReturn(new ChatResponse("Xin chào", ChatResponse.AI));
 
         mockMvc.perform(post("/chat/messages").contentType(MediaType.APPLICATION_JSON).content(BODY)
-                        // phần tử đầu do khách tự đặt; phần tử cuối do api-gateway nối (trusted-proxy-hops mặc định 1)
+                        // Phần tử đầu do khách tự đặt, phần tử cuối do api-gateway thêm vào
                         .header("X-Forwarded-For", "6.6.6.6, 9.9.9.9"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("Xin chào"))

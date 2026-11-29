@@ -18,7 +18,7 @@ import { ButtonLink } from "./primitives";
 
 type NavLink = { href: string; label: string };
 
-/** Khách vãng lai: các trang giới thiệu chung. */
+// Liên kết cho khách vãng lai
 const GUEST_LINKS: NavLink[] = [
   { href: "/", label: "Trang chủ" },
   { href: "/about", label: "Giới thiệu" },
@@ -27,7 +27,7 @@ const GUEST_LINKS: NavLink[] = [
   { href: "/contact", label: "Liên hệ" },
 ];
 
-/** Khách hàng đã đăng nhập: các mục riêng (thú cưng, lịch hẹn, đơn hàng…) nằm ở sidebar /user. */
+// Liên kết cho khách đã đăng nhập
 const CUSTOMER_LINKS: NavLink[] = [
   { href: "/", label: "Trang chủ" },
   { href: "/services", label: "Dịch vụ" },
@@ -45,7 +45,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
 
   const isCustomer = hasRole("CUSTOMER");
-  // Danh sách dịch vụ cho dropdown "Dịch vụ" — dùng chung cache với trang dịch vụ.
+  // Danh sách dịch vụ cho menu Dịch vụ
   const servicesQuery = useQuery({ queryKey: ["clinic-services"], queryFn: clinicServiceApi.list, staleTime: 5 * 60_000 });
   const services = (servicesQuery.data ?? [])
     .filter((s) => s.active)
@@ -53,8 +53,7 @@ export function SiteHeader() {
     .map((s) => ({ href: `/services/${s.slug}`, label: s.name }));
   const links = isCustomer ? CUSTOMER_LINKS : GUEST_LINKS;
 
-  // Đầu trang chỉ hiện đường kẻ sau khi người ta bắt đầu cuộn — lúc mới mở, hero liền
-  // mạch với đầu trang, không bị một vạch cắt ngang.
+  // Chỉ hiện đường kẻ dưới header sau khi cuộn
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -62,7 +61,7 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Mở ngăn kéo thì khoá cuộn nền, không thì nền trôi sau lưng menu.
+  // Khoá cuộn nền khi mở ngăn kéo
   useEffect(() => {
     if (!drawerOpen) return;
     const previous = document.body.style.overflow;
@@ -82,7 +81,7 @@ export function SiteHeader() {
     <header
       className={cn(
         "top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300",
-        // Trang chủ: header nằm đè lên hero (trong suốt, chữ trắng), cuộn xuống mới hiện nền trắng.
+        // Trang chủ thì header nằm đè lên hero
         pathname === "/" ? "fixed inset-x-0" : "sticky",
         pathname === "/" && !scrolled && !drawerOpen
           ? "header-overlay bg-transparent"
@@ -138,11 +137,7 @@ export function SiteHeader() {
 
           {email ? (
             <div className="relative hidden sm:block">
-              {/*
-                Chỉ biểu tượng, không kèm email: thanh này còn phải chứa menu, giỏ hàng và
-                nút đặt lịch, mà một địa chỉ email dài đẩy hết mọi thứ khác vỡ hàng.
-                Email vẫn nằm trong menu xổ xuống.
-              */}
+              {/* Chỉ hiện biểu tượng tài khoản để tiết kiệm chỗ */}
               <button
                 onClick={() => setAccountOpen((v) => !v)}
                 aria-expanded={accountOpen}
@@ -220,10 +215,7 @@ export function SiteHeader() {
             </Link>
           )}
 
-          {/*
-            Nút đặt lịch có mặt ở mọi khổ màn hình, kể cả điện thoại: đó là việc cả trang
-            này tồn tại để mời người ta làm.
-          */}
+          {/* Nút đặt lịch luôn hiện ở mọi khổ màn hình */}
           <ButtonLink href="/appointments/create" size="sm">
             Đặt lịch khám
           </ButtonLink>
@@ -277,14 +269,7 @@ function AccountItem({
   );
 }
 
-/**
- * Ngăn kéo trên điện thoại: trượt từ phải, mỗi mục cao 56px để ngón tay bấm không trượt.
- * Không phải bản thu nhỏ của thanh điều hướng máy để bàn.
- */
-/**
- * Dropdown "Dịch vụ" trên máy để bàn: mở khi rê chuột hoặc khi focus bằng bàn phím
- * (focus-within), không cần state. Bấm chữ "Dịch vụ" vẫn đi tới trang danh sách.
- */
+// Menu Dịch vụ trên máy để bàn, mở khi rê chuột hoặc focus
 function ServicesDropdown({ active, items }: { active: boolean; items: Array<{ href: string; label: string }> }) {
   return (
     <li className="group relative">
@@ -301,7 +286,7 @@ function ServicesDropdown({ active, items }: { active: boolean; items: Array<{ h
         <ChevronDown aria-hidden className="size-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
       </Link>
 
-      {/* pt-3 làm "cầu nối" để chuột đi từ chữ xuống menu không bị mất hover */}
+      {/* Phần đệm để chuột đi xuống menu không mất hover */}
       <div className="invisible absolute left-1/2 top-full z-30 -translate-x-1/2 pt-3 opacity-0 transition-all duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
         <div className="nav-menu w-[34rem] overflow-hidden rounded-3xl border border-[#f1e6dc] bg-white shadow-[0_20px_50px_-20px_rgba(160,80,20,0.45)]">
           <div className="flex items-center gap-2 bg-[linear-gradient(100deg,#fff6ee,#ffe6cf)] px-5 py-3">
@@ -353,8 +338,7 @@ function MobileDrawer({
   onSignOut: () => void;
 }) {
   const [servicesOpen, setServicesOpen] = useState(false);
-  // Render ra thẳng <body>: header có backdrop-blur, mà backdrop-filter biến header thành khung
-  // chứa của phần tử `fixed` con — menu sẽ bị ép vào chiều cao 72px của header.
+  // Render vào body để menu không bị header giới hạn
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[60] xl:hidden">
@@ -455,7 +439,7 @@ function MobileDrawer({
   );
 }
 
-/** Tìm sản phẩm nhanh từ header — chuyển sang /products?q=… */
+// Ô tìm sản phẩm nhanh trên header
 function HeaderSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");

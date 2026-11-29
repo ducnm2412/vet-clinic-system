@@ -17,10 +17,7 @@ import type { CurrentUser } from "@/types";
 
 const BACK = { href: "/admin/users", label: "Danh sách tài khoản" };
 
-/**
- * Chi tiết một tài khoản: thông tin, thú cưng (với khách hàng), và Khoá / Xoá gom vào menu ⋮.
- * Chỉ dùng API có sẵn — backend chưa có API sửa tài khoản nên trang không có form sửa.
- */
+// Trang chi tiết một tài khoản người dùng
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -33,7 +30,7 @@ export default function Page() {
     queryKey: ["admin-user", id],
     queryFn: () => authApi.findUser(id),
     enabled: !deleted,
-    // Bấm từ bảng thì dữ liệu đã nằm sẵn trong cache; đừng lật lại cả danh sách ngay khi vào trang.
+    // Dùng dữ liệu có sẵn trong cache, không tải lại ngay
     staleTime: 60_000,
   });
 
@@ -154,7 +151,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Điện thoại, địa chỉ của khách nằm ở profile-service — khách chưa mở trang hồ sơ thì không có. */
+// Thông tin liên hệ của khách lấy từ profile-service
 function CustomerContact({ userId }: { userId: string }) {
   const summary = useQuery({
     queryKey: ["customer-summaries", [userId]],
@@ -206,7 +203,7 @@ function CustomerPets({ userId }: { userId: string }) {
   );
 }
 
-/** Menu ⋮: Khoá / Mở khoá và Xoá. Không hiện khi xem chính tài khoản của mình. */
+// Menu khoá, mở khoá và xoá tài khoản
 function ActionMenu({
   user,
   deletable,

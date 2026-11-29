@@ -7,10 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-/**
- * {@code active} để trống thì giữ nguyên (khi sửa) hoặc mặc định đang dùng (khi tạo): form sửa
- * thông thường không phải nhớ gửi lại cờ này. {@code unitPrice} để trống nghĩa là chưa có giá.
- */
+// Dữ liệu tạo hoặc sửa thuốc, trường để trống thì giữ nguyên
 public record MedicationRequest(
         @NotBlank @Size(max = 255) String name,
         @Size(max = 50) String unit,
@@ -20,7 +17,7 @@ public record MedicationRequest(
         @DecimalMax(value = "9999999999", message = "Đơn giá quá lớn")
         BigDecimal unitPrice
 ) {
-    /** Không kèm giá: giữ chữ ký cũ cho chỗ chỉ cần tên, đơn vị, lưu ý. */
+    // Hàm tạo không kèm giá
     public MedicationRequest(String name, String unit, String caution, Boolean active) {
         this(name, unit, caution, active, null);
     }

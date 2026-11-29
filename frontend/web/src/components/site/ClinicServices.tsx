@@ -6,13 +6,7 @@ import { clinicServiceApi } from "@/lib/api";
 import { formatPrice } from "@/lib/utils/format";
 import { Section, SectionHead } from "./primitives";
 
-/**
- * VD-21: danh mục dịch vụ lấy từ `GET /booking/services` thay vì nội dung tĩnh trong code.
- * Quản trị thêm hay ngừng dịch vụ là trang này đổi theo, không phải build lại frontend.
- *
- * Biểu tượng vẫn nằm ở frontend và tra theo `slug`: ảnh minh hoạ là việc của giao diện, không
- * đáng để backend phải lưu. Dịch vụ mới chưa có biểu tượng riêng thì dùng ống nghe.
- */
+// Biểu tượng của từng dịch vụ, tra theo slug
 const ICONS: Record<string, LucideIcon> = {
   "kham-tong-quat": Stethoscope,
   "tiem-phong": ShieldCheck,
@@ -26,8 +20,7 @@ export function ClinicServices() {
 
   const list = services.data ?? [];
 
-  // Trang giới thiệu không phải chỗ bày lỗi kỹ thuật — giống DoctorTeam, hỏng thì bỏ hẳn dải
-  // này còn hơn để một khoảng trống có chữ "không tải được".
+  // Lỗi thì ẩn hẳn phần này
   if (services.isLoading) return <ServicesSkeleton />;
   if (services.isError || list.length === 0) return null;
 

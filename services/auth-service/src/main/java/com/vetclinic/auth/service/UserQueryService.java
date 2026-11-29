@@ -18,12 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * VD-18: danh sách tài khoản cho quản trị viên. auth-service là nơi duy nhất giữ họ tên, email,
- * vai trò và trạng thái — trang Tài khoản, Khách hàng và Nhân viên đều đọc từ đây.
- *
- * Không trả mật khẩu băm hay token xác minh: UserResponse không có các field đó.
- */
+// Truy vấn danh sách tài khoản cho quản trị viên, không trả dữ liệu nhạy cảm
 @Service
 @RequiredArgsConstructor
 public class UserQueryService {
@@ -41,11 +36,7 @@ public class UserQueryService {
         return PageResponse.of(userRepository.findAll(spec, pageable), UserQueryService::toResponse);
     }
 
-    /**
-     * Một khách hàng theo mã tài khoản, cho nhân viên điền thông tin vào hoá đơn. Tài khoản không phải
-     * khách hàng (bác sĩ, nhân viên, quản trị) trả như không tồn tại: đường này không để lộ họ tên và
-     * email của người trong phòng khám.
-     */
+    // Lấy một khách hàng theo id, tài khoản không phải khách hàng coi như không tồn tại
     @Transactional(readOnly = true)
     public UserResponse getCustomer(UUID userId) {
         User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
@@ -60,8 +51,7 @@ public class UserQueryService {
         if (role == null) {
             return null;
         }
-        // Subquery thay vì join thẳng: join làm một tài khoản nhiều vai trò hiện nhiều lần và
-        // làm lệch tổng số bản ghi của trang.
+        // Lọc theo vai trò bằng subquery để không bị trùng dòng khi phân trang
         return (root, query, cb) -> {
             var sub = query.subquery(UUID.class);
             var user = sub.from(User.class);
@@ -75,7 +65,7 @@ public class UserQueryService {
         return status == null ? null : (root, query, cb) -> cb.equal(root.get("status"), status);
     }
 
-    /** Tìm theo email hoặc họ tên, không phân biệt hoa thường. */
+    // Tìm theo email hoặc họ tên, không phân biệt hoa thường
     private static Specification<User> matches(String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return null;
@@ -87,7 +77,7 @@ public class UserQueryService {
         };
     }
 
-    // Người gõ "%" hay "_" là tìm đúng ký tự đó, không phải ký tự đại diện.
+    // Thoát ký tự % và _ để tìm đúng ký tự đó
     private static String escapeLike(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

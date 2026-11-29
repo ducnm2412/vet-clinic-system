@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.within;
 
 class EmbeddingIntentModelTest {
 
-    /** Logreg 3 chiều, 3 nhãn: mỗi nhãn "thích" một trục. */
+    // Mô hình logreg 3 chiều, mỗi nhãn ứng với một trục
     static ObjectNode logregJson() {
         ObjectNode root = TestModels.MAPPER.createObjectNode();
         root.put("version", 1);
@@ -55,7 +55,7 @@ class EmbeddingIntentModelTest {
     void predictsWithSoftmaxOverLogits() {
         MlIntentModel.Prediction prediction = tinyLogreg().predict(new double[]{1, 0, 0});
 
-        // logit = [4, 0, 0.5] → softmax
+        // Tính softmax tay trên logit để so sánh
         double z = Math.exp(4) + Math.exp(0) + Math.exp(0.5);
         assertThat(prediction.intent()).isEqualTo(Intent.PRICE);
         assertThat(prediction.confidence()).isCloseTo(Math.exp(4) / z, within(1e-12));
@@ -135,7 +135,7 @@ class EmbeddingIntentModelTest {
                 .hasMessageContaining("embedding");
     }
 
-    // --- MLP ---
+    // Mô hình MLP
 
     static ObjectNode mlpJson(String hiddenActivation) {
         ObjectNode root = logregJson();
@@ -144,14 +144,14 @@ class EmbeddingIntentModelTest {
         root.remove("intercept");
         ArrayNode layers = root.putArray("layers");
         ObjectNode hidden = layers.addObject();
-        // 2 nơ-ron ẩn × 3 đầu vào
+        // Trọng số lớp ẩn: 2 nơ-ron, 3 đầu vào
         ArrayNode w1 = hidden.putArray("weights");
         w1.addArray().add(1.0).add(-1.0).add(0.0);
         w1.addArray().add(0.0).add(1.0).add(-1.0);
         hidden.putArray("bias").add(0.0).add(0.1);
         hidden.put("activation", hiddenActivation);
         ObjectNode out = layers.addObject();
-        // 3 nhãn × 2 nơ-ron ẩn
+        // Trọng số lớp ra: 3 nhãn, 2 nơ-ron ẩn
         ArrayNode w2 = out.putArray("weights");
         w2.addArray().add(2.0).add(0.0);
         w2.addArray().add(0.0).add(2.0);
@@ -166,7 +166,7 @@ class EmbeddingIntentModelTest {
         EmbeddingIntentModel model = EmbeddingIntentModel.fromJson(mlpJson("relu"));
         double[] x = {0.6, 0.0, 0.8}; // đã chuẩn hoá L2
 
-        // h1 = relu([0.6, 0.1 - 0.8]) = [0.6, 0]; z2 = [1.2, 0, -0.6 + 0.2]
+        // Tính tay lớp ẩn qua relu rồi lớp ra để so sánh
         double[] z = {1.2, 0.0, -0.4};
         double sum = Math.exp(z[0]) + Math.exp(z[1]) + Math.exp(z[2]);
         MlIntentModel.Prediction prediction = model.predict(x);
@@ -196,14 +196,14 @@ class EmbeddingIntentModelTest {
     @Test
     void mlpLayerShapesMustChain() {
         ObjectNode json = mlpJson("relu");
-        ((ArrayNode) json.get("layers").get(1).get("weights").get(0)).add(1.0); // 3 cột thay vì 2
+        ((ArrayNode) json.get("layers").get(1).get("weights").get(0)).add(1.0); // sai số cột
 
         assertThatThrownBy(() -> EmbeddingIntentModel.fromJson(json))
                 .isInstanceOf(MlIntentModel.InvalidModelException.class)
                 .hasMessageContaining("mong đợi 2");
     }
 
-    // --- file thật ---
+    // Kiểm tra với file mô hình thật
 
     @Test
     void shippedModelLoads() throws Exception {

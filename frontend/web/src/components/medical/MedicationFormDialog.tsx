@@ -8,12 +8,12 @@ import { ApiError, medicationApi } from "@/lib/api";
 import { Button, Dialog, TextAreaField, TextField, useToast } from "@/components/ui";
 import type { Medication } from "@/types";
 
-// Giới hạn khớp cột DB và MedicationRequest của backend: vượt thì chặn ngay ở đây thay vì nhận 400.
+// Ràng buộc khớp cột DB và yêu cầu của backend
 const schema = z.object({
   name: z.string().trim().min(1, "Nhập tên thuốc").max(255, "Tối đa 255 ký tự"),
   unit: z.string().trim().max(50, "Tối đa 50 ký tự").optional(),
   caution: z.string().max(2000, "Tối đa 2000 ký tự").optional(),
-  // Giữ dạng chuỗi để phân biệt "để trống" (chưa có giá) với 0; đổi sang số lúc gửi.
+  // Giữ dạng chuỗi để phân biệt để trống với 0
   unitPrice: z
     .string()
     .trim()
@@ -23,10 +23,7 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-/**
- * Thêm hoặc sửa một thuốc trong danh mục. Ẩn/hiện thuốc là nút riêng ở bảng, không nằm đây —
- * nên khi sửa không gửi `active`, backend giữ nguyên trạng thái hiện tại.
- */
+// Hộp thoại thêm hoặc sửa thuốc trong danh mục
 export function MedicationFormDialog({
   open,
   onClose,
@@ -34,7 +31,7 @@ export function MedicationFormDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Có thì là sửa, không có thì là thêm mới. */
+  // Có giá trị là sửa, null là thêm mới
   editing: Medication | null;
 }) {
   const qc = useQueryClient();
@@ -57,7 +54,7 @@ export function MedicationFormDialog({
 
   const save = useMutation({
     mutationFn: (v: FormValues) => {
-      // Ô trống gửi là undefined: backend lưu null, "chưa có lưu ý" khác "lưu ý rỗng".
+      // Ô trống gửi undefined để backend lưu null
       const body = {
         name: v.name,
         unit: v.unit || undefined,
@@ -72,7 +69,7 @@ export function MedicationFormDialog({
       onClose();
     },
     onError: (err) => {
-      // Trùng tên (không phân biệt hoa/thường và dấu): chỉ đúng ô đang sai thay vì báo chung chung.
+      // Trùng tên thuốc thì báo lỗi ngay ở ô tên
       if (err instanceof ApiError && err.status === 409) {
         setError("name", { message: err.message });
         return;

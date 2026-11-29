@@ -17,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** CN-09 → CN-12. Transaction rollback sau mỗi test, chạy trên pet_db_test (VD-12). */
+// Kiểm tra nghiệp vụ thú cưng, mỗi test tự rollback trên database test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class PetServiceTest {
@@ -34,12 +34,11 @@ class PetServiceTest {
         UUID owner = UUID.randomUUID();
 
         PetResponse created = petService.create(owner, milo());
-        // Tên nhập kèm khoảng trắng hai đầu — lưu bản đã cắt, không để "Milo " và "Milo" thành hai con.
+        // Tên được cắt khoảng trắng hai đầu trước khi lưu
         assertThat(created.name()).isEqualTo("Milo");
         assertThat(created.species()).isEqualTo("Chó");
         assertThat(created.ownerUserId()).isEqualTo(owner);
-        // VD-22: dị ứng cắt khoảng trắng hai đầu; ô để trống thành null chứ không phải chuỗi rỗng —
-        // "chưa khai" khác hẳn "đã khai là không có gì".
+        // Dị ứng được cắt khoảng trắng, ô để trống lưu thành null
         assertThat(created.allergies()).isEqualTo("Dị ứng Penicillin");
         assertThat(created.notes()).isNull();
         assertThat(petService.listMine(owner)).hasSize(1);
@@ -61,7 +60,7 @@ class PetServiceTest {
         UUID intruder = UUID.randomUUID();
         PetResponse pet = petService.create(owner, milo());
 
-        // 404 chứ không phải 403: 403 tự xác nhận con vật đó có thật.
+        // Người khác truy cập thì báo không tìm thấy thay vì không có quyền
         assertThatThrownBy(() -> petService.getMine(intruder, pet.id()))
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> petService.update(intruder, pet.id(), milo()))

@@ -18,7 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 
-/** Bốn loại thư báo khách về lịch đặt theo yêu cầu. */
+// Kiểm tra các loại email báo khách về lịch hẹn
 class AppointmentNotificationEmailTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -72,7 +72,7 @@ class AppointmentNotificationEmailTest {
         String mail = send(event("PROPOSAL", "Milo", "Trần Minh Khoa", null, null));
 
         assertThat(mail).contains("Phòng khám đề xuất giờ khác cho Milo");
-        // Giờ khách chọn (9:00) và giờ đề xuất (10:00) đều có mặt.
+        // Có cả giờ khách chọn và giờ đề xuất
         assertThat(mail).contains("09:00").contains("10:00").contains("bác sĩ Trần Minh Khoa");
         assertThat(mail).contains("Bạn cần trả lời");
         assertThat(mail).contains("http://localhost:3000/appointments/" + appointmentId);
@@ -84,7 +84,7 @@ class AppointmentNotificationEmailTest {
 
         assertThat(mail).contains("Lịch khám của Milo đã bị huỷ");
         assertThat(mail).contains("http://localhost:3000/appointments/create");
-        // Dấu chấm nằm sau ngoặc, không kẹt trong ngoặc.
+        // Dấu chấm nằm sau ngoặc
         assertThat(mail).contains("đến 10:30).").doesNotContain("10:30.)");
     }
 
@@ -95,7 +95,7 @@ class AppointmentNotificationEmailTest {
         assertThat(mail).contains("Yêu cầu đặt lịch của Milo đã bị huỷ");
         assertThat(mail).contains("quá giờ");
         assertThat(mail).contains("http://localhost:3000/appointments/create");
-        // Dấu chấm cuối giờ không kẹt trong ngoặc.
+        // Dấu chấm cuối giờ nằm ngoài ngoặc
         assertThat(mail).contains("đến 10:30) đã quá giờ").doesNotContain("10:30.)");
     }
 

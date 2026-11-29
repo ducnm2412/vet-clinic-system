@@ -13,7 +13,7 @@ import lombok.AllArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Một thông báo trong app gửi cho một người dùng. Đã đọc khi {@code readAt} khác null. */
+// Thông báo trong app gửi cho một người dùng
 @Entity
 @Table(name = "notifications")
 @Getter
@@ -29,7 +29,7 @@ public class Notification {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    /** Loại sự kiện gốc (CONFIRMED, PROPOSAL...) — frontend chọn biểu tượng theo đây. */
+    // Loại sự kiện gốc, frontend dựa vào đây để chọn biểu tượng
     @Column(nullable = false, length = 40)
     private String type;
 

@@ -22,10 +22,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 const EMPTY: FormValues = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
-/**
- * Đổi mật khẩu cho tài khoản đang đăng nhập ở khu vực quản trị (admin, bác sĩ, nhân viên) — mở từ
- * thẻ người dùng ở thanh bên. Người được cấp tài khoản mới nên đổi mật khẩu ban đầu ở đây.
- */
+// Hộp thoại đổi mật khẩu cho tài khoản đang đăng nhập
 export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast();
   const {
@@ -55,7 +52,7 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
     },
   });
 
-  // Lỗi không thuộc ô nào (vd tài khoản đăng nhập bằng Google chưa có mật khẩu, mất mạng).
+  // Lỗi chung không thuộc ô nào
   const generalError =
     change.error && !(change.error instanceof ApiError && change.error.fieldErrors)
       ? change.error instanceof Error

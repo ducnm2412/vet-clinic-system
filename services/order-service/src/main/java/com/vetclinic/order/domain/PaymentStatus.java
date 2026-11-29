@@ -2,7 +2,7 @@ package com.vetclinic.order.domain;
 
 public enum PaymentStatus {
 
-    /** Chưa thu tiền. Đơn COD ở trạng thái này cho tới khi giao xong. */
+    // Chưa thu tiền
     UNPAID,
 
     PAID

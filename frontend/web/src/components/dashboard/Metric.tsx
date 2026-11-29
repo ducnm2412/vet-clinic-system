@@ -2,10 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Skeleton } from "@/components/ui";
 
-/**
- * Ô số liệu. Không có phần "so với kỳ trước": reporting-service chưa trả số của kỳ liền trước,
- * và thà bỏ trống còn hơn hiện mũi tên tăng giảm không có thật.
- */
+// Ô số liệu trên trang tổng quan
 export function Metric({
   label,
   value,
@@ -18,11 +15,11 @@ export function Metric({
   label: string;
   value: number | string | null;
   unit?: string;
-  /** Dòng phụ dưới con số, ví dụ số đơn tạo nên doanh thu đó. */
+  // Dòng phụ dưới con số
   hint?: string;
   icon: LucideIcon;
   loading?: boolean;
-  /** "alert" dùng khi con số này là thứ cần xử lý ngay, ví dụ hàng sắp hết. */
+  // Kiểu alert cho số cần xử lý ngay
   tone?: "plain" | "alert";
 }) {
   return (

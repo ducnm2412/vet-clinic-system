@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Kho thuốc: nhân viên và ADMIN dùng; bác sĩ, khách và người chưa đăng nhập bị chặn. */
+// Kiểm tra phân quyền kho thuốc
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false"})
 @AutoConfigureMockMvc
 @Transactional
@@ -84,7 +84,7 @@ class MedicationStockSecurityTest {
     @Test
     void invalidStockRequestsAreRejected() throws Exception {
         String id = createMedication();
-        // SALE chỉ do sự kiện phiếu thu sinh ra; không nhận qua API tay. Số 0 và âm sai kiểu cũng bị chặn.
+        // Không nhận SALE qua API và số lượng sai dấu
         for (String body : List.of(
                 "{\"type\":\"SALE\",\"quantityChange\":-1}",
                 "{\"type\":\"IMPORT\",\"quantityChange\":0}",
@@ -96,7 +96,7 @@ class MedicationStockSecurityTest {
         mockMvc.perform(put("/medications/" + id + "/low-stock-threshold").header("Authorization", bearer("STAFF"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"threshold\":-1}"))
                 .andExpect(status().isBadRequest());
-        // Điều chỉnh xuống dưới 0 là 409 (kho không đủ), không phải 500.
+        // Điều chỉnh xuống dưới 0 trả 409
         mockMvc.perform(post("/medications/" + id + "/stock").header("Authorization", bearer("STAFF"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"ADJUSTMENT\",\"quantityChange\":-1}"))
                 .andExpect(status().isConflict());

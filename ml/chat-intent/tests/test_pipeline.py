@@ -1,4 +1,4 @@
-"""Train trên tập giả nhỏ (thư mục tạm) → JSON → predict_from_json khớp sklearn."""
+"""Train trên tập giả nhỏ (thư mục tạm), xuất JSON, rồi predict_from_json khớp sklearn."""
 import json
 import os
 import subprocess
@@ -70,9 +70,9 @@ def data_dir(tmp_path_factory):
     half = len(rows) // 2
     pd.DataFrame(rows[:half], columns=["text", "label", "source"]).to_csv(raw / "a.csv", index=False)
     extra = rows[half:] + [
-        ("MÈO NHÀ EM ĐANG CO GIẬT!!!", "EMERGENCY", "variant"),  # trùng sau chuẩn hoá, cùng nhãn → bỏ 1
-        ("xin chào", "THANKS", "persona"),                      # trùng khác nhãn → bỏ cả hai
-        ("abc", "NOT_A_LABEL", "persona"),                     # nhãn lạ → bỏ
+        ("MÈO NHÀ EM ĐANG CO GIẬT!!!", "EMERGENCY", "variant"),  # trùng sau chuẩn hoá, cùng nhãn thì bỏ 1
+        ("xin chào", "THANKS", "persona"),                      # trùng khác nhãn thì bỏ cả hai
+        ("abc", "NOT_A_LABEL", "persona"),                     # nhãn lạ thì bỏ
         ("opening hours?", "opening hours", "persona"),        # alias nhãn
     ]
     pd.DataFrame(extra, columns=["text", "label", "source"]).to_csv(raw / "b.csv", index=False)

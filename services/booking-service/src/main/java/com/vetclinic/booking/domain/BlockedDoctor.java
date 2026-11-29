@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-/** CN-08: bác sĩ có tài khoản đang bị khoá — không sinh slot mới, slot tương lai bị chặn. */
+// Bác sĩ có tài khoản đang bị khoá, không sinh slot mới cho họ
 @Entity
 @Table(name = "blocked_doctors")
 @Getter

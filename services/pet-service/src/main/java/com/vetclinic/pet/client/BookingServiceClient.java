@@ -8,17 +8,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/**
- * Hỏi booking-service một lần duy nhất, lúc bác sĩ lập bệnh án: lịch hẹn này có thật không, của
- * con nào, của khách nào, bác sĩ nào khám.
- *
- * Không nhận ba thông tin đó từ client: nếu tin body gửi lên thì một bác sĩ có thể gắn bệnh án vào
- * con vật của người khác.
- *
- * Mọi lần ĐỌC bệnh án về sau không gọi lại service này — dữ liệu đã chép sẵn vào bệnh án. Vòng gọi
- * hai chiều (booking hỏi pet để lấy tên thú cưng, pet hỏi booking khi lập bệnh án) chỉ xảy ra lúc
- * chạy, Feign khởi tạo lười nên không service nào phải chờ service kia lúc khởi động.
- */
+// Gọi booking-service khi bác sĩ lập bệnh án để xác thực lịch hẹn,
+// lấy thú cưng, khách và bác sĩ từ nguồn tin cậy thay vì từ client
 @FeignClient(name = "booking-service")
 public interface BookingServiceClient {
 
@@ -26,11 +17,11 @@ public interface BookingServiceClient {
     AppointmentRef getAppointment(@PathVariable("appointmentId") UUID appointmentId,
                                  @RequestHeader("Authorization") String bearerToken);
 
-    /** Chỉ lấy những trường bệnh án và phiếu thu cần (kèm tên và giá dịch vụ của lịch); các trường khác của booking-service Jackson bỏ qua. */
+    // Chỉ lấy các trường bệnh án và phiếu thu cần, kèm tên và giá dịch vụ
     record AppointmentRef(UUID id, UUID petId, UUID customerUserId, UUID doctorUserId, String status,
                           String billingServiceName, BigDecimal billingServicePrice) {
 
-        /** Chỗ không quan tâm dịch vụ (test, lịch cũ không chọn dịch vụ). */
+        // Hàm tạo rút gọn khi không cần thông tin dịch vụ
         public AppointmentRef(UUID id, UUID petId, UUID customerUserId, UUID doctorUserId, String status) {
             this(id, petId, customerUserId, doctorUserId, status, null, null);
         }

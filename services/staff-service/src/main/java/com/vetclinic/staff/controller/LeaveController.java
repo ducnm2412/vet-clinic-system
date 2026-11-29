@@ -23,7 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Ngày nghỉ do admin ghi tay. Chỉ ADMIN xem và sửa: lý do nghỉ là chuyện riêng của từng người. */
+// API ngày nghỉ, chỉ Admin xem và sửa
 @RestController
 @RequestMapping("/staff/leaves")
 @RequiredArgsConstructor

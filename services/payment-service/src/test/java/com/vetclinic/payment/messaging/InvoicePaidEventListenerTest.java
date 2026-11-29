@@ -14,8 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Gọi thẳng listener để test LOGIC xử lý message với DB thật, không đi qua RabbitMQ thật (cùng cách
-// PrescriptionCreatedEventListenerTest); routing key/queue được kiểm bằng E2E thật ở bước cuối.
+// Gọi thẳng listener để kiểm tra logic xử lý message với database
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class InvoicePaidEventListenerTest {

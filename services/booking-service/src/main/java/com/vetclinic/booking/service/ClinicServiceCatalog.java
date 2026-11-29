@@ -15,32 +15,24 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * VD-21: danh mục dịch vụ của phòng khám.
- *
- * Không có xoá, chỉ ẩn — lịch hẹn cũ vẫn trỏ tới dịch vụ đó, giống cách đã làm với sản phẩm
- * (VD-03) và tài khoản (CN-08).
- */
+// Quản lý danh mục dịch vụ, chỉ ẩn chứ không xoá
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ClinicServiceCatalog {
 
-    /**
-     * Dịch vụ tính tiền khi lịch hẹn không chọn dịch vụ nào (lịch cũ, tạo hộ tại quầy): lượt khám đã có bệnh
-     * án thì ít nhất là một lượt khám, tính theo giá dịch vụ này. Mã khớp V8__seed_clinic_services.sql.
-     */
+    // Mã dịch vụ tính tiền mặc định khi lịch không chọn dịch vụ
     public static final String DEFAULT_BILLING_SLUG = "kham-dieu-tri";
 
     private final ClinicServiceRepository clinicServiceRepository;
 
-    /** Rỗng nếu admin đã đổi mã hoặc xoá dịch vụ mặc định — khi đó quầy nhập tiền dịch vụ tay. */
+    // Lấy dịch vụ tính tiền mặc định, rỗng nếu không còn
     @Transactional(readOnly = true)
     public java.util.Optional<ClinicService> defaultBillingService() {
         return clinicServiceRepository.findBySlug(DEFAULT_BILLING_SLUG);
     }
 
-    /** Trang chủ và trang đặt lịch chỉ thấy dịch vụ đang cung cấp; quản trị thấy cả dịch vụ đã ẩn. */
+    // Liệt kê dịch vụ, có thể kèm dịch vụ đã ẩn
     @Transactional(readOnly = true)
     public List<ClinicServiceResponse> list(boolean includeInactive) {
         List<ClinicService> services = includeInactive
@@ -95,10 +87,7 @@ public class ClinicServiceCatalog {
         return toResponse(clinicServiceRepository.saveAndFlush(service));
     }
 
-    /**
-     * Dịch vụ khách chọn lúc đặt lịch. Null nghĩa là khách không chọn — vẫn đặt được, phòng khám
-     * đọc ô lý do khám.
-     */
+    // Kiểm tra dịch vụ khách chọn khi đặt lịch, null nghĩa là không chọn
     @Transactional(readOnly = true)
     public ClinicService requireBookable(UUID serviceId) {
         if (serviceId == null) {
@@ -106,7 +95,7 @@ public class ClinicServiceCatalog {
         }
         ClinicService service = findOrThrow(serviceId);
         if (!Boolean.TRUE.equals(service.getActive())) {
-            // Dịch vụ vừa bị ngừng giữa lúc khách đang mở trang đặt lịch: nói rõ thay vì lặng lẽ bỏ.
+            // Dịch vụ đã ngừng thì báo lỗi rõ ràng
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Phòng khám đã ngừng dịch vụ " + service.getName());
         }

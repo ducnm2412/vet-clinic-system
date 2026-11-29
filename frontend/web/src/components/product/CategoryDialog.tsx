@@ -7,15 +7,7 @@ import { ApiError, categoryApi } from "@/lib/api";
 import { Button, Dialog, EmptyState, ErrorState, IconButton, Skeleton, TextField, useToast } from "@/components/ui";
 import type { Category } from "@/types";
 
-/**
- * CN-27: quản lý danh mục sản phẩm.
- *
- * Danh mục là danh sách ngắn, thỉnh thoảng mới sửa — không đáng một trang riêng trong thanh
- * điều hướng, nên để thành hộp thoại mở từ trang Sản phẩm, ngay cạnh chỗ dùng nó.
- *
- * Ở đây có nút xoá, khác với sản phẩm (VD-03): danh mục không mang lịch sử kho, và
- * `product-service` đã chặn xoá danh mục còn sản phẩm.
- */
+// Hộp thoại quản lý danh mục sản phẩm
 export function CategoryDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -50,7 +42,7 @@ export function CategoryDialog({ open, onClose }: { open: boolean; onClose: () =
       toast.success("Đã xoá danh mục");
     },
     onError: (err) =>
-      // Danh mục còn sản phẩm thì backend trả 409 kèm lý do — nói lại nguyên văn cho người dùng.
+      // Hiện nguyên văn lý do backend từ chối xoá
       toast.error(err instanceof ApiError ? err.message : "Không xoá được danh mục."),
   });
 

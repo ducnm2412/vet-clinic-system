@@ -2,18 +2,14 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
-/*
-  Bộ phận tử nền của website khách hàng. Cố tình tách khỏi components/ui — bộ kia phục vụ
-  dashboard (nút vuông 6px, dày đặc thông tin), bộ này phục vụ mặt tiền (nút viên thuốc,
-  nhiều khoảng thở). Trộn chung thì một bên luôn phải chịu thiệt.
-*/
+// Kiểu nút của website khách hàng
 
 const BUTTON_VARIANT = {
-  /* San hô đậm. Mỗi màn hình chỉ nên có một nút mang màu này. */
+  // Nút chính màu san hô
   primary: "bg-coral-deep text-white hover:bg-[#b3361f] disabled:bg-coral-deep/45",
   teal: "bg-teal text-white hover:bg-teal-deep disabled:bg-teal/45",
   outline: "border border-mist bg-white text-pine hover:border-teal hover:bg-mint",
-  /* Trên nền tối. */
+  // Dùng trên nền tối
   light: "bg-white text-pine hover:bg-mint",
 } as const;
 
@@ -85,10 +81,7 @@ export function ButtonLink({
   );
 }
 
-/**
- * Một dải nội dung. `tone` quyết định nền, `flush` bỏ khoảng đệm dưới khi dải sau cần
- * dính liền vào (dùng cho chỗ mái vòm tràn qua ranh giới).
- */
+// Một dải nội dung của trang
 export function Section({
   tone = "white",
   id,
@@ -114,7 +107,7 @@ export function Section({
   );
 }
 
-/** Khung trong, dùng cho những chỗ không phải là dải nền màu. */
+// Khung bọc nội dung bên trong
 export function Container({
   className,
   children,
@@ -127,10 +120,7 @@ export function Container({
   );
 }
 
-/**
- * Tiêu đề của một dải. Không có nhãn IN HOA phía trên — đó là thứ trang nào cũng có và
- * nó chẳng nói thêm điều gì. Chỗ nào cần dẫn dắt thì viết hẳn một câu.
- */
+// Tiêu đề của một dải nội dung
 export function SectionHead({
   title,
   lede,
@@ -170,10 +160,7 @@ export function SectionHead({
   );
 }
 
-/**
- * Dấu chân — lấy từ logo của dự án (assets/logo/vet_clinic_icon.svg). Dùng làm hình thay
- * thế mỗi khi không có ảnh thật, thay vì để khung rỗng hoặc ảnh vỡ.
- */
+// Dấu chân lấy từ logo, dùng thay ảnh trống
 export function PawMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 200 200" aria-hidden className={className} fill="currentColor">
@@ -186,25 +173,18 @@ export function PawMark({ className }: { className?: string }) {
   );
 }
 
-/**
- * Mái vòm rỗng: nền màu phẳng kèm dấu chân mờ. Đây là chỗ đứng của mọi ảnh chưa có —
- * sản phẩm thiếu `imageUrl`, thú cưng chưa có ảnh đại diện.
- */
+// Mái vòm thay cho ảnh chưa có
 export function ArchPlaceholder({
   tone = 0,
   className,
   small,
 }: {
-  /** Số bất kỳ; dùng để chọn màu nền sao cho cùng một thứ luôn ra cùng một màu. */
+  // Số dùng để chọn màu nền
   tone?: number;
   className?: string;
   small?: boolean;
 }) {
-  /*
-    Ba cặp màu, mỗi cặp là một đĩa tròn đậm hơn nền một chút với dấu chân nổi lên trên.
-    Bản đầu chỉ có dấu chân mờ trên nền phẳng, nhìn như ô trống chưa tải xong — có đĩa
-    tròn thì mắt đọc ra ngay đây là một hình cố ý.
-  */
+  // Các cặp màu nền và đĩa tròn
   const TONES = [
     { skin: "bg-mint", disc: "bg-teal/12", paw: "text-teal/55" },
     { skin: "bg-peach", disc: "bg-coral/12", paw: "text-coral/60" },

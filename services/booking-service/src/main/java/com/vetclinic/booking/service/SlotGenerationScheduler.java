@@ -12,16 +12,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.List;
 
-// Giờ làm việc cố định giống hệt nhau cho mọi bác sĩ (ClinicSchedule.SLOT_TIMES) nên không cần
-// staff/admin chủ động gọi tay POST /booking/slots/generate cho từng bác sĩ — tự động sinh sẵn
-// slot cho TOÀN BỘ bác sĩ đang có trong profile-service, chạy 1 lần lúc service khởi động (đỡ
-// phải chờ qua đêm mới test được) và lặp lại mỗi đêm để luôn có đủ slot N ngày tới.
-// Endpoint POST /booking/slots/generate vẫn giữ lại cho trường hợp cần sinh ngay không đợi job
-// (vd vừa thêm bác sĩ mới giữa chừng).
-// @ConditionalOnProperty tắt bean này trong test (src/test/resources/application.yml) — nếu
-// không, mọi @SpringBootTest sẽ vô tình boot luôn scheduler này; khi chạy nhiều test class liên
-// tiếp vượt quá initialDelay 45s, nó thật sự chèn dữ liệu vào DB test, đè lên các ngày cố định
-// mà test dùng để assert.
+// Tự sinh slot cho mọi bác sĩ lúc khởi động và mỗi đêm
+// Tắt trong test bằng cấu hình để không chèn dữ liệu vào DB test
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "app.scheduling.slot-generation.enabled", havingValue = "true", matchIfMissing = true)
@@ -31,9 +23,7 @@ public class SlotGenerationScheduler {
     private final SlotService slotService;
     private final ProfileServiceClient profileServiceClient;
 
-    // initialDelay chờ qua mốc ~30-40s Eureka propagation quen thuộc của dự án này trước khi
-    // gọi Feign lần đầu; fixedDelay = MAX_VALUE để trigger này chỉ thực sự chạy đúng 1 lần lúc
-    // khởi động, việc lặp lại định kỳ giao hẳn cho generateNightly() bên dưới.
+    // Chạy một lần sau khi khởi động, chờ Eureka sẵn sàng
     @Scheduled(initialDelay = 45_000, fixedDelay = Long.MAX_VALUE)
     public void generateOnStartup() {
         generateSlotsForAllDoctors();

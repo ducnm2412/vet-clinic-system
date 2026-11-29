@@ -15,14 +15,7 @@ import {
   controlClass,
 } from "@/components/ui";
 
-/**
- * Tra cứu thú cưng cho bác sĩ, nhân viên và quản trị — cả ba dùng chung
- * `GET /pets`. Lọc theo tên làm ở phía giao diện vì endpoint không nhận tham số
- * tìm kiếm; danh sách một phòng khám đủ nhỏ để làm vậy.
- *
- * `basePath` (nếu truyền vào, ví dụ "/doctor/pets") biến mỗi thẻ thành link sang
- * `${basePath}/{petId}` — trang xem lịch sử khám của riêng thú cưng đó (VD-17).
- */
+// Tra cứu thú cưng cho bác sĩ, nhân viên và quản trị
 export function PetsLookupView({ basePath }: { basePath?: string }) {
   const [keyword, setKeyword] = useState("");
   const pets = useQuery({ queryKey: ["pets", "all"], queryFn: petLookupApi.list });

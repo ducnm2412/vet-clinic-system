@@ -1,9 +1,4 @@
-/*
-  Trang giới thiệu — bố cục theo ảnh mẫu (đầu trang + bảng 4 thông tin nhanh; khối "Năng lực"
-  hai cột với lĩnh vực và 3 điểm mạnh đánh số; "Phương châm"; "Đội ngũ" với 4 tổ chuyên môn và
-  hai ảnh), phong cách cam – xanh rêu của site. Nội dung giới thiệu là nội dung tạm, thay bằng
-  thông tin thật của phòng khám khi triển khai.
-*/
+// Trang giới thiệu phòng khám
 
 import Image from "next/image";
 import Link from "next/link";
@@ -47,7 +42,7 @@ const TEAMS = [
 export default function AboutPage() {
   return (
     <div className="bg-white">
-      {/* ---------- Đầu trang ---------- */}
+      {/* Đầu trang */}
       <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
         <section className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fffaf4_0%,#ffeedd_45%,#ffd9b3_100%)] px-6 py-12 sm:px-12 md:py-16">
           <Paw className="left-[44%] top-10 size-9 -rotate-12 text-[#f9a55c]" />
@@ -79,7 +74,7 @@ export default function AboutPage() {
         </section>
       </div>
 
-      {/* ---------- Năng lực ---------- */}
+      {/* Năng lực của phòng khám */}
       <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
         <Eyebrow>Năng lực</Eyebrow>
         <h2 className="mt-3 max-w-4xl text-[30px] font-extrabold leading-tight sm:text-[40px]" style={{ color: GREEN }}>
@@ -130,7 +125,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ---------- Phương châm ---------- */}
+      {/* Phương châm */}
       <section className="mx-auto grid max-w-[1200px] gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-2">
         <div>
           <Eyebrow>Phương châm hoạt động</Eyebrow>
@@ -151,7 +146,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ---------- Đội ngũ ---------- */}
+      {/* Đội ngũ */}
       <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffaf4,#fff0e2)] py-16">
         <Paw className="right-[6%] top-10 size-10 rotate-12 text-[#f9a55c]" />
         <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6">

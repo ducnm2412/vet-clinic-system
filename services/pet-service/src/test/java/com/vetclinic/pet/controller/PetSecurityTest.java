@@ -26,12 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Ai được làm gì với hồ sơ thú cưng: khách tự quản lý con của mình qua {@code /pets/me/**};
- * bác sĩ và nhân viên tra cứu mọi con qua {@code /pets/**} nhưng KHÔNG sửa được.
- *
- * Chủ nuôi luôn lấy từ token — không có đường nào để client tự khai mình là chủ của con khác.
- */
+// Kiểm tra phân quyền hồ sơ thú cưng giữa khách và người trong phòng khám
 @SpringBootTest(properties = {"eureka.client.enabled=false", "app.upload.dir=${java.io.tmpdir}/pet-photo-test"})
 @AutoConfigureMockMvc
 @Transactional
@@ -87,12 +82,12 @@ class PetSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
-        // Khách khác hỏi đúng id đó: không tìm thấy, không phải "không có quyền".
+        // Khách khác hỏi đúng id thì nhận 404 chứ không phải 403
         mockMvc.perform(get("/pets/me/" + petId).header("Authorization", bearer("CUSTOMER")))
                 .andExpect(status().isNotFound());
     }
 
-    // 8 byte chữ ký PNG + vài byte dữ liệu: đủ để qua kiểm tra nội dung thật của file.
+    // Chữ ký PNG kèm vài byte dữ liệu để qua bước kiểm tra nội dung file
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4};
 
     private String createMilo(String customer) throws Exception {
@@ -128,12 +123,12 @@ class PetSecurityTest {
                     .andExpect(status().isOk());
         }
 
-        // Khách khác: không thấy ảnh, không phải "không có quyền".
+        // Khách khác không xem được ảnh, nhận 404
         mockMvc.perform(get("/pets/photos/" + petId).header("Authorization", bearer("CUSTOMER")))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/pets/photos/" + petId)).andExpect(status().isUnauthorized());
 
-        // Tải ảnh mới: tăng phiên bản để trình duyệt bỏ cache.
+        // Tải ảnh mới thì phiên bản ảnh tăng lên
         mockMvc.perform(multipart("/pets/me/" + petId + "/photo")
                         .file(new MockMultipartFile("file", "milo.png", "image/png", PNG))
                         .header("Authorization", customer))
@@ -145,7 +140,7 @@ class PetSecurityTest {
         String customer = bearer("CUSTOMER");
         String petId = createMilo(customer);
 
-        // Tên và Content-Type khai là ảnh nhưng nội dung không phải: bị từ chối theo nội dung.
+        // File khai là ảnh nhưng nội dung không phải thì bị từ chối
         mockMvc.perform(multipart("/pets/me/" + petId + "/photo")
                         .file(new MockMultipartFile("file", "x.png", "image/png", "not an image".getBytes()))
                         .header("Authorization", customer))
@@ -181,7 +176,7 @@ class PetSecurityTest {
                             .param("ownerUserIds", UUID.randomUUID().toString()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(0));
-            // Thêm hộ khách là việc của khách; vai trò phòng khám không có cửa nào vào /pets/me.
+            // Vai trò phòng khám không được gọi /pets/me
             mockMvc.perform(post("/pets/me").header("Authorization", bearer(role))
                             .contentType(MediaType.APPLICATION_JSON).content(MILO))
                     .andExpect(status().isForbidden());
@@ -195,14 +190,14 @@ class PetSecurityTest {
                 {"ownerUserId":"%s","pet":{"name":"Mun","species":"Cho"}}
                 """.formatted(owner);
 
-        // CN-19: nhánh duy nhất nhận chủ nuôi từ thân request — chỉ nhân viên phòng khám gọi được.
+        // Nhân viên tạo thú cưng hộ khách, chủ nuôi lấy từ request
         mockMvc.perform(post("/pets").header("Authorization", bearer("STAFF"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ownerUserId").value(owner.toString()))
                 .andExpect(jsonPath("$.name").value("Mun"));
 
-        // Con vật vừa lập thuộc về khách đó, không thuộc nhân viên vừa bấm nút.
+        // Thú cưng vừa tạo thuộc về khách, không thuộc nhân viên
         mockMvc.perform(get("/pets/me").header("Authorization", bearer("CUSTOMER", owner)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));

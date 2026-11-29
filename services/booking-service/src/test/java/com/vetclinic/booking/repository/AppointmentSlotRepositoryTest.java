@@ -67,8 +67,7 @@ class AppointmentSlotRepositoryTest {
         appointmentSlotRepository.deleteById(slot.getId());
     }
 
-    // Chứng minh PESSIMISTIC_WRITE thật sự chống double-booking: 5 thread cùng cố book
-    // 1 slot duy nhất tại cùng 1 thời điểm — chỉ đúng 1 thread được thành công.
+    // Năm thread cùng đặt một slot: chỉ một thread thành công
     @Test
     void findAvailableForUpdate_preventsDoubleBooking_underConcurrency() throws InterruptedException {
         AppointmentSlot slot = appointmentSlotRepository.saveAndFlush(AppointmentSlot.builder()

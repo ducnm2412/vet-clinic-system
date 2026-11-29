@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RateLimiterTest {
 
-    /** Đồng hồ chỉnh tay được. */
+    // Đồng hồ chỉnh tay được
     static class MutableClock extends Clock {
         private Instant now = Instant.parse("2026-11-24T03:00:00Z");
 
@@ -85,7 +85,7 @@ class RateLimiterTest {
             limiter.acquire(user);
         }
         assertThatThrownBy(() -> limiter.acquire(user)).isInstanceOf(RateLimitExceededException.class);
-        // Một người hết hạn mức không ảnh hưởng người khác.
+        // Một người hết hạn mức không ảnh hưởng người khác
         assertThatCode(() -> limiter.acquire(guest)).doesNotThrowAnyException();
     }
 

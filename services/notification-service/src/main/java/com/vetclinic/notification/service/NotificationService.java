@@ -19,7 +19,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NotificationService {
 
-    /** Chuông chỉ cần vài chục thông báo gần nhất; không phân trang để giữ giao diện đơn giản. */
+    // Số thông báo gần nhất trả về cho chuông
     public static final int MAX_LIST = 30;
 
     private final NotificationRepository repository;
@@ -35,12 +35,7 @@ public class NotificationService {
                 .build());
     }
 
-    /**
-     * Tạo thông báo loại này cho người này nếu họ chưa có — cho thông báo chỉ gửi một lần trong đời
-     * (nhắc cập nhật hồ sơ), an toàn khi RabbitMQ giao lại cùng một sự kiện.
-     *
-     * @return {@code true} nếu vừa tạo mới
-     */
+    // Tạo thông báo nếu người này chưa có loại đó, trả true nếu vừa tạo mới
     @Transactional
     public boolean createOnce(UUID userId, String type, String title, String message, String link) {
         if (repository.existsByUserIdAndType(userId, type)) {
@@ -50,13 +45,13 @@ public class NotificationService {
         return true;
     }
 
-    /** Gỡ mọi thông báo loại này của người này (việc được nhắc đã làm xong). @return số thông báo đã gỡ */
+    // Gỡ mọi thông báo loại này của người dùng, trả số thông báo đã gỡ
     @Transactional
     public int removeByType(UUID userId, String type) {
         return repository.deleteByUserIdAndType(userId, type);
     }
 
-    /** Cùng một thông báo cho nhiều người, trong một transaction: lỗi giữa chừng thì không ai có bản nào, thử lại không nhân đôi. */
+    // Lưu cùng một thông báo cho nhiều người trong một transaction
     @Transactional
     public void createForAll(Collection<UUID> userIds, String type, String title, String message, String link) {
         userIds.forEach(userId -> create(userId, type, title, message, link));

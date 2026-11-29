@@ -13,15 +13,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Quét định kỳ và tự hoàn tất các đơn đã giao quá lâu mà khách không bấm "Đã nhận hàng", để đơn không treo ở
- * "Đang giao" mãi. Đặt {@code order.auto-complete-after-days} bằng 0 để tắt.
- */
+// Quét định kỳ và tự hoàn tất đơn đã giao quá lâu, đặt số ngày bằng 0 để tắt
 @Slf4j
 @Component
 public class ShippedOrderAutoCompleteJob {
 
-    // Mỗi lượt xử lý tối đa chừng này đơn; phần còn lại để lượt sau.
+    // Số đơn tối đa xử lý mỗi lượt
     static final int BATCH_SIZE = 200;
 
     private final OrderRepository orderRepository;
@@ -50,7 +47,7 @@ public class ShippedOrderAutoCompleteJob {
                     completed++;
                 }
             } catch (RuntimeException e) {
-                // Một đơn lỗi không được chặn các đơn còn lại; lượt sau sẽ thử lại.
+                // Lỗi một đơn không chặn các đơn còn lại
                 log.error("Không tự hoàn tất được đơn {}", id, e);
             }
         }

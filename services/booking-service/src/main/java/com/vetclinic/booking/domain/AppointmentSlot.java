@@ -34,7 +34,7 @@ public class AppointmentSlot {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Liên kết tới userId bên auth-service/profile-service — khác DB nên không có FK thật.
+    // Mã bác sĩ ở service khác nên không có khoá ngoại
     @Column(name = "doctor_user_id", nullable = false)
     private UUID doctorUserId;
 

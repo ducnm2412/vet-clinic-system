@@ -30,14 +30,7 @@ const PAGE_SIZE = 20;
 const ROLES: Role[] = ["ADMIN", "DOCTOR", "STAFF", "CUSTOMER"];
 const STATUSES: UserStatus[] = ["ACTIVE", "INACTIVE", "LOCKED"];
 
-/**
- * Bảng tài khoản đọc từ GET /admin/users. Trang Tài khoản dùng đủ bộ lọc; trang Khách hàng
- * khoá cứng `role="CUSTOMER"`, ẩn cột vai trò và ghép điện thoại, địa chỉ (profile-service)
- * cùng thú cưng (pet-service) cho đúng các khách đang hiện trên trang — hai service, hai lượt gọi.
- *
- * Nút Xoá chỉ hiện cho Bác sĩ / Nhân viên. Khách hàng và Admin chỉ Khoá (CN-08): xoá khách làm
- * đơn hàng, thú cưng, bệnh án mất chủ.
- */
+// Bảng tài khoản từ GET /admin/users, có thể lọc theo vai trò
 export function UserTable({ role, title, unitLabel }: { role?: Role; title: string; unitLabel: string }) {
   const [draft, setDraft] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -73,15 +66,14 @@ export function UserTable({ role, title, unitLabel }: { role?: Role; title: stri
     enabled: isCustomerList && pageIds.length > 0,
     placeholderData: keepPreviousData,
   });
-  // Nhiều con một chủ: gom theo chủ, giữ thứ tự pet-service trả về (cũ nhất trước).
+  // Gom thú cưng theo chủ, giữ thứ tự backend trả về
   const petsOf = new Map<string, string[]>();
   for (const pet of pets.data ?? []) {
     petsOf.set(pet.ownerUserId, [...(petsOf.get(pet.ownerUserId) ?? []), pet.name]);
   }
 
   const summaryOf = new Map((summaries.data ?? []).map((s) => [s.userId, s]));
-  // Đang tải hiện "…"; không có hồ sơ (khách chưa từng mở trang hồ sơ) hoặc tải hỏng hiện "—".
-  // Không lặp chữ "chưa khai" ở cả ba cột — một dòng đọc thành một bức tường chữ xám.
+  // Ô thông tin hồ sơ: đang tải hiện ba chấm, không có thì hiện gạch
   const profileCell = (userId: string, pick: (s: NonNullable<ReturnType<typeof summaryOf.get>>) => React.ReactNode) => {
     if (summaries.isLoading) return <span className="text-bark">…</span>;
     const s = summaryOf.get(userId);
@@ -101,7 +93,7 @@ export function UserTable({ role, title, unitLabel }: { role?: Role; title: stri
       cell: (u) => (
         <Link
           href={`/admin/users/${u.id}`}
-          // Trang chi tiết đọc sẵn dòng này, khỏi phải lật lại cả danh sách để tìm.
+          // Lưu sẵn dòng này vào cache cho trang chi tiết
           onClick={() => qc.setQueryData(["admin-user", u.id], u)}
           className="font-medium text-ink underline-offset-2 hover:text-moss hover:underline"
         >

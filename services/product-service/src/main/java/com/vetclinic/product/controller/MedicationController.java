@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Danh mục thuốc: bác sĩ gõ để gợi ý khi kê đơn; bác sĩ và ADMIN cùng quản lý. */
+// API danh mục thuốc cho bác sĩ và ADMIN
 @RestController
 @RequestMapping("/medications")
 @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
@@ -32,7 +32,7 @@ public class MedicationController {
 
     private final MedicationService medicationService;
 
-    /** {@code q} trống thì liệt kê theo tên. Mặc định chỉ thuốc đang dùng; màn quản lý xin thêm thuốc đã ẩn. */
+    // Tìm thuốc theo tên, mặc định chỉ thuốc đang dùng
     @GetMapping
     public List<MedicationResponse> search(@RequestParam(required = false) String q,
                                            @RequestParam(defaultValue = "false") boolean includeInactive,
@@ -40,10 +40,7 @@ public class MedicationController {
         return medicationService.search(q, includeInactive, limit);
     }
 
-    /**
-     * pet-service hỏi giá khi bác sĩ lưu bệnh án (chuyển tiếp token của bác sĩ). Khai TRƯỚC các
-     * route có {id} cho dễ đọc; POST không đụng với PUT/DELETE /{id}.
-     */
+    // Trả giá của các thuốc theo tên
     @PostMapping("/prices")
     public Map<String, BigDecimal> prices(@RequestBody List<String> names) {
         return medicationService.pricesByName(names);
@@ -60,7 +57,7 @@ public class MedicationController {
         return medicationService.update(id, request);
     }
 
-    /** Ẩn khỏi gợi ý (không xoá cứng). Bật lại bằng PUT với {@code active=true}. */
+    // Ẩn thuốc khỏi gợi ý, không xoá cứng
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deactivate(@PathVariable UUID id) {

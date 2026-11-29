@@ -28,26 +28,19 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
-                        // Danh sách bác sĩ công khai — trang đặt lịch cần hiển thị được kể cả khách
-                        // chưa đăng nhập. Đây là endpoint /profile/doctors riêng (số nhiều), KHÔNG phải
-                        // /profile/doctor/me — "me" luôn cần xác thực vì phải biết "me" là ai.
+                        // Danh sách bác sĩ công khai cho trang đặt lịch, không cần đăng nhập
                         .requestMatchers(HttpMethod.GET, "/profile/doctors").permitAll()
-                        // Ảnh bác sĩ và nhân viên mở công khai (thẻ <img> không gửi kèm được Bearer token).
-                        // Ảnh thú cưng và khách hàng chỉ cần đăng nhập, không phân biệt role — bác sĩ,
-                        // nhân viên, chủ nuôi đều có chỗ cần xem. Rule cụ thể phải đứng trước rule chung.
+                        // Ảnh bác sĩ và nhân viên công khai; ảnh khách hàng chỉ cần đăng nhập
                         .requestMatchers(HttpMethod.GET, "/profile/photos/doctors/*", "/profile/photos/staff/*")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/profile/photos/**").authenticated()
-                        // Staff/Admin tra cứu 1 khách hàng cụ thể — path "by-id" tách biệt hẳn khỏi
-                        // "me" nên không lo bị rule /profile/customer/** phía dưới nuốt mất.
+                        // Staff hoặc Admin tra cứu hồ sơ một khách cụ thể
                         .requestMatchers(HttpMethod.GET, "/profile/customer/by-id/**", "/profile/customer/by-user/**").hasAnyRole("STAFF", "ADMIN")
-                        // Trang Khách hàng của admin tra hồ sơ nhiều khách một lượt. "customers" số
-                        // nhiều nên không trùng rule /profile/customer/** của chính khách.
+                        // Admin tra tóm tắt hồ sơ nhiều khách một lượt
                         .requestMatchers(HttpMethod.GET, "/profile/customers/summary").hasRole("ADMIN")
                         .requestMatchers("/profile/customer/**").hasRole("CUSTOMER")
                         .requestMatchers("/profile/doctor/**").hasRole("DOCTOR")
-                        // Danh sách nhân viên chỉ Admin xem được — /profile/staff/** cũng khớp path
-                        // /profile/staff (không có /me) nên rule cụ thể này phải đứng trước.
+                        // Chỉ Admin xem danh sách nhân viên, đặt trước rule chung của /profile/staff
                         .requestMatchers(HttpMethod.GET, "/profile/staff").hasRole("ADMIN")
                         .requestMatchers("/profile/staff/**").hasAnyRole("STAFF", "ADMIN")
                         .anyRequest().authenticated())

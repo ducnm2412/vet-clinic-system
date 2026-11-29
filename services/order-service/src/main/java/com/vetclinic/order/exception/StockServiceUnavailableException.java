@@ -1,11 +1,6 @@
 package com.vetclinic.order.exception;
 
-/**
- * VD-14: không hỏi được product-service lúc xác nhận đơn (service tắt, quá hạn, lỗi lạ).
- *
- * Trả 503 chứ không 500: đây không phải lỗi dữ liệu, nhân viên bấm lại sau là được. Quan trọng
- * hơn, đơn KHÔNG được xác nhận khi chưa chắc còn hàng.
- */
+// Không gọi được product-service lúc xác nhận đơn, trả 503
 public class StockServiceUnavailableException extends RuntimeException {
 
     public StockServiceUnavailableException(Throwable cause) {

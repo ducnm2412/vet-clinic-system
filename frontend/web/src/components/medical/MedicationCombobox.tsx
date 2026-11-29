@@ -9,23 +9,10 @@ import { cn } from "@/lib/utils/cn";
 import type { Medication } from "@/types";
 import { Field, controlClass } from "@/components/ui";
 
-/** Số gợi ý hiện tối đa — đủ để chọn, không biến thành một danh sách dài phải cuộn. */
+// Số gợi ý tối đa
 const SUGGESTION_LIMIT = 8;
 
-/**
- * Ô nhập tên thuốc có gợi ý từ danh mục. Gõ vài chữ (không cần dấu) thì hiện các thuốc khớp.
- *
- * Gõ tự do vẫn được: danh mục chỉ để gợi ý, không phải danh sách bắt buộc — nếu chặn cứng thì
- * danh mục thiếu một thuốc là bác sĩ không kê được. Đơn thuốc lưu tên dạng chữ, nên chọn gợi ý
- * hay gõ tay đều ra cùng một giá trị `value`.
- *
- * `strict` dành cho đơn mẫu, nơi thuốc bắt buộc nằm trong danh mục: ô vẫn gõ được để tìm, nhưng
- * lời nhắn khi không khớp đổi sang "hãy thêm vào danh mục". Việc giữ `medicationId` do chỗ gọi lo
- * (xoá khi gõ, đặt khi `onSelect`) — combobox không biết dòng nào đã gắn thuốc nào.
- *
- * Bàn phím theo mẫu ARIA combobox: ↑ ↓ chọn dòng, Enter nhận, Esc đóng. Enter chỉ bị chặn khi
- * đang chọn một dòng gợi ý, để không lỡ gửi form khi bác sĩ chỉ muốn chốt tên vừa gõ.
- */
+// Ô nhập tên thuốc có gợi ý từ danh mục, vẫn cho gõ tự do
 export function MedicationCombobox({
   label = "Tên thuốc",
   value,
@@ -38,13 +25,13 @@ export function MedicationCombobox({
 }: {
   label?: string;
   value: string;
-  /** Mỗi lần gõ. */
+  // Gọi mỗi lần gõ
   onChange: (text: string) => void;
-  /** Khi chọn một gợi ý (sau onChange với tên đầy đủ của thuốc). */
+  // Gọi khi chọn một gợi ý
   onSelect?: (medication: Medication) => void;
   required?: boolean;
   disabled?: boolean;
-  /** Chỉ nhận thuốc trong danh mục — đổi lời nhắn khi gõ không khớp. */
+  // Chỉ nhận thuốc có trong danh mục
   strict?: boolean;
   error?: string;
 }) {
@@ -52,7 +39,7 @@ export function MedicationCombobox({
   const listId = `${inputId}-list`;
 
   const [open, setOpen] = useState(false);
-  // -1 = chưa chọn dòng nào. Đặt lại mỗi khi gõ, vì danh sách đổi theo chữ mới.
+  // Dòng gợi ý đang chọn, -1 là chưa chọn
   const [active, setActive] = useState(-1);
 
   const q = useDebouncedValue(value.trim());
@@ -61,7 +48,7 @@ export function MedicationCombobox({
     queryKey: ["medications", "suggest", q],
     queryFn: () => medicationApi.search(q, { limit: SUGGESTION_LIMIT }),
     enabled: open && !disabled,
-    // Giữ gợi ý cũ trong lúc tải gợi ý mới để danh sách không chớp.
+    // Giữ gợi ý cũ trong lúc tải để danh sách không chớp
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
@@ -120,7 +107,7 @@ export function MedicationCombobox({
             setActive(-1);
           }}
           onFocus={() => setOpen(true)}
-          // Chọn bằng chuột dùng onMouseDown (preventDefault) nên blur chỉ xảy ra khi thật sự rời ô.
+          // Đóng gợi ý khi rời ô
           onBlur={() => {
             setOpen(false);
             setActive(-1);

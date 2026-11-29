@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-/** CN-27: quản lý danh mục sản phẩm. */
+// Quản lý danh mục sản phẩm
 @Service
 @RequiredArgsConstructor
 public class CategoryService {
@@ -45,8 +45,7 @@ public class CategoryService {
                 .description(request.description())
                 .build();
 
-        // saveAndFlush chứ không phải save: @CreationTimestamp chỉ được điền lúc flush,
-        // nếu không response của POST sẽ trả createdAt/updatedAt là null.
+        // Flush ngay để có thời gian tạo trong response
         return toResponse(categoryRepository.saveAndFlush(category));
     }
 
@@ -54,7 +53,7 @@ public class CategoryService {
     public CategoryResponse update(UUID id, CategoryRequest request) {
         Category category = findOrThrow(id);
 
-        // Chỉ báo trùng khi slug thực sự đổi sang slug của danh mục khác.
+        // Chỉ báo trùng khi slug đổi sang slug đã có
         if (!category.getSlug().equals(request.slug()) && categoryRepository.existsBySlug(request.slug())) {
             throw new DuplicateResourceException("Category slug already exists: " + request.slug());
         }
@@ -70,8 +69,7 @@ public class CategoryService {
     public void delete(UUID id) {
         Category category = findOrThrow(id);
 
-        // Xoá danh mục còn sản phẩm sẽ làm sản phẩm mồ côi — chặn ngay ở tầng nghiệp vụ
-        // để trả lỗi 409 rõ ràng thay vì để FK ném ra lỗi 500 khó hiểu.
+        // Không cho xoá danh mục còn sản phẩm
         if (productRepository.existsByCategoryId(id)) {
             throw new DuplicateResourceException("Category still has products: " + id);
         }

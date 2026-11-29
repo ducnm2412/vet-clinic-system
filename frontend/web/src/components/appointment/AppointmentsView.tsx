@@ -31,12 +31,7 @@ const STATUSES: AppointmentStatus[] = [
   "NO_SHOW",
 ];
 
-/**
- * Tra cứu và xử lý lịch khám cho nhân viên và quản trị.
- *
- * Có cột và bộ lọc bác sĩ từ khi response trả `doctorUserId` (VD-16) — trước đó lễ tân nhìn
- * danh sách chung không phân biệt được ca nào của ai.
- */
+// Tra cứu và xử lý lịch khám cho nhân viên và quản trị
 export function AppointmentsView() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -114,7 +109,7 @@ export function AppointmentsView() {
           </div>
         ) : a.status === "CONFIRMED" ? (
           <div className="flex justify-end gap-1">
-            {/* "Đã khám" không có ở đây: bác sĩ lưu bệnh án thì lịch tự chuyển sang đã khám. */}
+            {/* Không có nút Đã khám, lịch tự chuyển khi bác sĩ lưu bệnh án */}
             <Button
               size="sm"
               variant="ghost"

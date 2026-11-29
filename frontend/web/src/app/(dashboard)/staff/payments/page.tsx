@@ -24,13 +24,7 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * Phiếu thu tại quầy. Bác sĩ lưu bệnh án → nhân viên xác nhận tiền dịch vụ và nhập số lượng thuốc (đơn giá
- * điền sẵn) → mở hoá đơn để thêm sản phẩm (nếu có) rồi thu một lần.
- * Tổng thu = tiền dịch vụ + tiền thuốc (nếu có) + tiền sản phẩm mua thêm (nếu có). Cả ba nhập ngay trong phiếu;
- * khi chốt, dịch vụ và thuốc thành khoản khám của phiếu, sản phẩm được ghi vào hoá đơn quầy của khoản đó.
- * Không thu tiền ngay trên phiếu này: thu ở hoá đơn quầy.
- */
+// Trang phiếu thu tiền khám tại quầy
 export default function StaffPaymentsPage() {
   const [selected, setSelected] = useState<Payment | null>(null);
 
@@ -108,11 +102,11 @@ export default function StaffPaymentsPage() {
 
 function PaymentDialog({ payment, onClose }: { payment: Payment | null; onClose: () => void }) {
   if (!payment) return null;
-  // key theo phiếu: chọn phiếu khác thì các ô đang gõ bắt đầu lại từ dữ liệu của phiếu đó.
+  // Đặt key theo phiếu để các ô nhập làm mới khi đổi phiếu
   return <PaymentDialogBody key={payment.id} payment={payment} onClose={onClose} />;
 }
 
-/** Bỏ dấu, chữ thường — cùng cách backend chuẩn hoá tên thuốc để khớp danh mục. */
+// Chuẩn hoá tên thuốc: bỏ dấu, chữ thường
 function normalizeName(s: string): string {
   return s
     .replace(/đ/g, "d")
@@ -124,14 +118,14 @@ function normalizeName(s: string): string {
     .toLowerCase();
 }
 
-/** Chuỗi rỗng = chưa nhập; khác với số 0. */
+// Đổi chuỗi sang số, chuỗi rỗng thì trả về null
 function toNumber(value: string): number | null {
   if (value.trim() === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
 
-/** Ô đang gõ. `unitPrice` null = chưa gõ: dùng giá có sẵn (của phiếu hoặc danh mục) thay vì chuỗi rỗng. */
+// Dữ liệu đang nhập của một dòng thuốc
 interface LineDraft {
   unitPrice: string | null;
   quantity: string;
@@ -151,7 +145,7 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
 
   const needsAmount = payment.status === "PENDING_AMOUNT";
 
-  // Phiếu tạo trước khi có tính tiền dịch vụ thì chưa mang tiền dịch vụ: hỏi lại lịch hẹn để điền sẵn.
+  // Phiếu cũ chưa có tiền dịch vụ thì tra lại từ lịch hẹn
   const needsServiceLookup = needsAmount && payment.serviceAmount === null;
   const appointment = useQuery({
     queryKey: ["appointments", payment.appointmentId],
@@ -168,11 +162,11 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
         : "";
   const [serviceDraft, setServiceDraft] = useState<string | null>(null);
   const serviceText = serviceDraft ?? defaultServiceAmount;
-  // Để trống = không tính tiền dịch vụ (lượt khám không có dịch vụ).
+  // Để trống thì không tính tiền dịch vụ
   const serviceAmount = serviceText.trim() === "" ? 0 : toNumber(serviceText);
   const serviceValid = serviceAmount !== null && serviceAmount >= 0;
 
-  // Dòng thuốc thiếu giá (phiếu cũ, hoặc lúc kê thuốc chưa có giá): tra giá hiện tại trong danh mục theo tên.
+  // Tra giá thuốc trong danh mục cho dòng chưa có giá
   const lookups = useQueries({
     queries: payment.items.map((i: PaymentItem) => ({
       queryKey: ["medication-price", i.medicationName],
@@ -185,7 +179,7 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
       },
     })),
   });
-  /** Giá mặc định của dòng: giá trên phiếu, không có thì giá danh mục, không có nữa thì để trống. */
+  // Lấy giá mặc định của một dòng thuốc
   const defaultPrice = (idx: number): string => {
     const item = payment.items[idx];
     if (item.unitPrice !== null) return String(item.unitPrice);
@@ -195,7 +189,7 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
 
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>(() =>
     Object.fromEntries(
-      // Phiếu chưa nhập số lượng thì gợi ý = số lần mỗi ngày × số ngày của đơn; đã nhập rồi thì giữ.
+      // Gợi ý số lượng thuốc theo đơn nếu phiếu chưa có
       payment.items.map((i: PaymentItem) => [
         i.id,
         { unitPrice: null, quantity: String(i.quantity ?? suggestQuantity(i.frequency, i.durationDays)) },
@@ -206,23 +200,19 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
     setDrafts((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
   }
 
-  // Sản phẩm cửa hàng khách mua thêm (nếu có): cộng vào tổng thu, ghi vào hoá đơn quầy lúc chốt.
+  // Sản phẩm khách mua thêm tại quầy
   const [productLines, setProductLines] = useState<ProductLine[]>([]);
   const productsTotal = productLines.reduce((sum, l) => sum + l.product.price * l.quantity, 0);
 
   const lineAmounts = payment.items.map((i, idx) => lineAmountOf(drafts[i.id], defaultPrice(idx)));
   const drugsValid = lineAmounts.every((a) => a !== null);
   const drugsTotal = lineAmounts.reduce<number>((sum, a) => sum + (a ?? 0), 0);
-  // Tiền khám (dịch vụ + thuốc) là thứ phiếu thu lưu; sản phẩm cộng thêm ở hoá đơn quầy.
+  // Tổng tiền khám gồm dịch vụ và thuốc
   const examTotal = (serviceValid ? (serviceAmount ?? 0) : 0) + drugsTotal;
   const grandTotal = examTotal + productsTotal;
   const canSave = serviceValid && drugsValid && examTotal > 0;
 
-  /**
-   * Chốt tiền khám, rồi ghi sản phẩm (nếu có) vào hoá đơn quầy của khoản khám. Chốt xong thì tiền khám đã
-   * lưu dù bước sản phẩm có lỗi: khi đó báo rõ và quầy thêm lại ở hoá đơn, không phải làm lại từ đầu.
-   * `goCollect` = chuyển luôn sang hoá đơn quầy để thu tiền.
-   */
+  // Lưu tiền khám rồi thêm sản phẩm vào hoá đơn quầy
   const save = useMutation({
     mutationFn: async (goCollect: boolean) => {
       await paymentApi.setItems(payment.id, {
@@ -346,11 +336,7 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
                           {item.dosage} · {item.frequency}
                           {item.durationDays ? ` · ${item.durationDays} ngày` : ""}
                         </p>
-                        {/*
-                          Căn theo đỉnh, dòng gợi ý nằm NGOÀI hàng: để gợi ý trong ô đơn giá thì ô đó cao
-                          hơn ô số lượng và hai ô lệch nhau. Thành tiền đẩy xuống ngang hai ô nhập (chiều
-                          cao nhãn + ô).
-                        */}
+                        {/* Hàng nhập đơn giá và số lượng, căn theo đỉnh */}
                         <div className="mt-2 grid grid-cols-[1fr_1fr_6rem] items-start gap-2">
                           <TextField
                             label="Số lượng"
@@ -448,7 +434,7 @@ function PaymentDialogBody({ payment, onClose }: { payment: Payment; onClose: ()
   );
 }
 
-/** Tách rõ từng khoản để quầy đối chiếu với khách: dịch vụ, thuốc, tổng; sản phẩm cộng sau ở hoá đơn. */
+// Bảng chia tiền dịch vụ, tiền thuốc và tổng
 function Breakdown({
   service,
   drugs,

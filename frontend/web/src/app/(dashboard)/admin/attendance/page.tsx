@@ -35,12 +35,7 @@ function clock(iso: string | null): string {
   });
 }
 
-/**
- * CN-40, CN-48: bảng công của cả phòng khám.
- *
- * staff-service chỉ biết userId; họ tên lấy từ auth-service rồi ghép lại — giống cách trang
- * Nhân viên làm.
- */
+// Trang bảng công của cả phòng khám, ghép họ tên từ auth-service
 export default function AdminAttendancePage() {
   const [range, setRange] = useState({ from: isoDaysAgo(29), to: isoDaysAgo(0) });
 

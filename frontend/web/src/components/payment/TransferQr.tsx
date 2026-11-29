@@ -5,16 +5,12 @@ import QRCode from "qrcode";
 import { formatPrice } from "@/lib/utils/format";
 import { buildTransferQrPayload, sanitizeTransferContent } from "@/lib/utils/vietqr";
 
-// NEXT_PUBLIC_* được Next dựng thẳng vào bundle lúc build (xem frontend/Dockerfile).
+// Mẫu QR lấy từ biến môi trường lúc build
 const TEMPLATE = process.env.NEXT_PUBLIC_TRANSFER_QR_TEMPLATE ?? "";
 const ACCOUNT_NAME = process.env.NEXT_PUBLIC_TRANSFER_ACCOUNT_NAME ?? "";
 const ACCOUNT_NUMBER = process.env.NEXT_PUBLIC_TRANSFER_ACCOUNT_NUMBER ?? "";
 
-/**
- * Mã QR chuyển khoản cho khách quét bằng app ngân hàng/ví: đã điền sẵn số tiền và nội dung.
- * Không cấu hình tài khoản nhận (NEXT_PUBLIC_TRANSFER_QR_TEMPLATE) thì không hiện gì, thu ngân
- * vẫn đối chiếu thủ công như trước.
- */
+// Mã QR chuyển khoản có sẵn số tiền và nội dung
 export function TransferQr({
   amount,
   content,
@@ -22,7 +18,7 @@ export function TransferQr({
 }: {
   amount: number;
   content: string;
-  /** Trang khách quét bằng điện thoại: vẽ mã to hơn so với khung thu ngân. */
+  // Vẽ mã to hơn cho trang khách
   large?: boolean;
 }) {
   const [svg, setSvg] = useState<string | null>(null);
@@ -48,7 +44,7 @@ export function TransferQr({
   return (
     <div className="mt-4 rounded-[var(--radius-control)] border border-line bg-paper p-4 text-center">
       {payload && svg ? (
-        // SVG do thư viện qrcode tự sinh từ dữ liệu của mình, không có nội dung từ người dùng.
+        // SVG do thư viện qrcode sinh ra nên an toàn
         <div
           role="img"
           aria-label="Mã QR chuyển khoản"

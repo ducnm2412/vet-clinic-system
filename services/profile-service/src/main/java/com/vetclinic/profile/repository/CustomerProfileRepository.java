@@ -14,6 +14,6 @@ public interface CustomerProfileRepository extends JpaRepository<CustomerProfile
 
     List<CustomerProfile> findByUserIdIn(Collection<UUID> userIds);
 
-    /** Hồ sơ có ảnh trên đĩa mà chưa có URL Cloudinary — đối tượng của LegacyPhotoMigration. */
+    // Tìm hồ sơ còn ảnh trên đĩa nhưng chưa có URL Cloudinary
     List<CustomerProfile> findByPhotoVersionGreaterThanAndPhotoUrlIsNull(int photoVersion);
 }

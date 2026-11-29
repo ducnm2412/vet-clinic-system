@@ -2,10 +2,7 @@ package com.vetclinic.product.exception;
 
 import java.util.UUID;
 
-/**
- * Kho không đủ hàng. Thông báo đi thẳng ra màn hình nhân viên (order-service trả nguyên văn khi
- * xác nhận đơn thất bại — VD-14), nên viết bằng tiếng Việt và nêu tên sản phẩm, không phải UUID.
- */
+// Lỗi kho không đủ hàng, thông báo nêu tên sản phẩm
 public class InsufficientStockException extends RuntimeException {
 
     public InsufficientStockException(String productName, String unit, int available, int requested) {

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-/** Thay toàn bộ dòng sản phẩm trên hoá đơn quầy đang chờ thu. Giá và kho lấy từ product-service. */
+// Thay toàn bộ sản phẩm trên hoá đơn quầy đang chờ thu
 public record ReplaceCounterItemsRequest(
         @Valid @NotNull @Size(max = 50) List<CounterInvoiceRequest.Line> items
 ) {

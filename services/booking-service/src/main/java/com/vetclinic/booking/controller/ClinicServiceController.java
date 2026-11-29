@@ -21,10 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * VD-21. Danh sách công khai vì trang chủ và trang đặt lịch đều cần đọc khi chưa đăng nhập;
- * thêm và sửa là việc của ADMIN.
- */
+// Danh mục dịch vụ: ai cũng xem được, chỉ ADMIN được thêm và sửa
 @RestController
 @RequestMapping("/booking/services")
 @RequiredArgsConstructor
@@ -34,8 +31,7 @@ public class ClinicServiceController {
 
     @GetMapping
     public List<ClinicServiceResponse> list(Authentication authentication) {
-        // Dịch vụ đã ngừng chỉ người trong phòng khám thấy — khách vãng lai gửi tham số gì cũng
-        // chỉ nhận được danh sách đang cung cấp (cùng lối nghĩ với VD-01 bên product-service).
+        // Chỉ nhân viên và admin mới xem được dịch vụ đã ngừng
         boolean includeInactive = authentication != null
                 && RoleUtils.hasAnyRole(authentication, "STAFF", "ADMIN");
         return clinicServiceCatalog.list(includeInactive);
@@ -54,7 +50,7 @@ public class ClinicServiceController {
         return clinicServiceCatalog.update(id, request);
     }
 
-    // Không có xoá: lịch hẹn cũ vẫn trỏ tới dịch vụ này (cùng lý do với VD-03).
+    // Chỉ ẩn dịch vụ, không xoá, vì lịch hẹn cũ vẫn trỏ tới
     @PutMapping("/{id}/hide")
     @PreAuthorize("hasRole('ADMIN')")
     public ClinicServiceResponse hide(@PathVariable UUID id) {

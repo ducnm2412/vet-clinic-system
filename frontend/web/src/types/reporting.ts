@@ -1,13 +1,7 @@
-/**
- * reporting-service (CN-46, CN-47, CN-49). Chỉ ADMIN.
- *
- * Quy ước quan trọng: một nguồn không trả lời thì field của nó là `null` và tên nguồn nằm trong
- * `unavailable`. `0` nghĩa là đã hỏi và thật sự không có. Giao diện phải hiện "—" cho null,
- * không được coi null là 0.
- */
+// Kiểu dữ liệu báo cáo, null nghĩa là nguồn không trả lời
 export type ReportInterval = "DAY" | "MONTH" | "QUARTER";
 
-/** sales = order-service, services = payment-service, appointments = booking-service. */
+// Các nguồn dữ liệu báo cáo
 export type ReportSource = "sales" | "services" | "appointments";
 
 export interface RevenuePoint {
@@ -47,7 +41,7 @@ export interface AppointmentReport {
   to: string;
   interval: ReportInterval;
   totals: AppointmentCounts;
-  /** 0..1; null khi không có lịch nào trong khoảng. */
+  // Tỉ lệ huỷ lịch, null khi không có lịch
   cancellationRate: number | null;
   noShowRate: number | null;
   points: { periodStart: string; periodEnd: string; counts: AppointmentCounts }[];

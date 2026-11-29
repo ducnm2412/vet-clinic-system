@@ -14,7 +14,7 @@ import type {
 
 export const authApi = {
   async login(email: string, password: string): Promise<AccessTokenResponse> {
-    // MOCK-TẠM: tài khoản demo đăng nhập không cần backend (chỉ khi chạy dev).
+    // MOCK-TẠM: đăng nhập tài khoản demo khi chạy dev
     const demo = mockLogin(email, password);
     if (demo) {
       setToken(demo);
@@ -25,34 +25,28 @@ export const authApi = {
     return res;
   },
 
-  /** idToken lấy thẳng từ Google phía trình duyệt (Google Identity Services) — backend tự tạo
-   * tài khoản nếu email chưa có, không cần bước xác minh email vì Google đã xác minh rồi. */
+  // Đăng nhập bằng idToken của Google
   async google(idToken: string): Promise<AccessTokenResponse> {
     const res = await http.post<AccessTokenResponse>("/auth/google", { idToken }, true);
     setToken(res.accessToken);
     return res;
   },
 
-  /** accessToken lấy thẳng từ Facebook JS SDK phía trình duyệt — backend tự gọi Graph API để
-   * xác minh rồi tự tạo tài khoản nếu email chưa có, giống hệt luồng Google. */
+  // Đăng nhập bằng accessToken của Facebook
   async facebook(accessToken: string): Promise<AccessTokenResponse> {
     const res = await http.post<AccessTokenResponse>("/auth/facebook", { accessToken }, true);
     setToken(res.accessToken);
     return res;
   },
 
-  /**
-   * Thu hồi refresh token ở server (cookie httpOnly gửi kèm tự động) rồi xoá phiên ở máy. Xoá
-   * access token ở máy luôn chạy trước, kể cả khi mất mạng — người bấm đăng xuất phải thoát ra
-   * được ngay, không phải chờ server trả lời.
-   */
+  // Xoá phiên ở máy rồi báo server thu hồi refresh token
   async logout(): Promise<void> {
     setToken(null);
     clearMockToken(); // MOCK-TẠM
     try {
       await http.post<void>("/auth/logout", undefined, true);
     } catch {
-      // Server không nhận được thì refresh token vẫn tự hết hạn sau 7 ngày; ở máy đã xoá rồi.
+      // Server lỗi thì bỏ qua, refresh token tự hết hạn
     }
   },
 
@@ -62,46 +56,36 @@ export const authApi = {
   verifyEmail: (token: string) =>
     http.get<{ message: string }>(`/auth/verify-email?token=${encodeURIComponent(token)}`, true),
 
-  /** Luôn trả cùng một thông báo dù email có tài khoản hay không (backend chống dò email). */
+  // Gửi email đặt lại mật khẩu
   forgotPassword: (email: string) =>
     http.post<{ message: string }>("/auth/forgot-password", { email }, true),
 
   resetPassword: (body: { token: string; newPassword: string; confirmPassword: string }) =>
     http.post<{ message: string }>("/auth/reset-password", body, true),
 
-  /**
-   * Đổi mật khẩu khi đang đăng nhập. Sai mật khẩu hiện tại trả 400 kèm fieldErrors.currentPassword
-   * (không phải 401, nên không bị coi là hết phiên). Các thiết bị khác bị đăng xuất.
-   */
+  // Đổi mật khẩu khi đang đăng nhập
   changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
     http.post<{ message: string }>("/auth/change-password", body),
 
   me: () => http.get<CurrentUser>("/auth/me"),
 
-  /** Chỉ ADMIN. Backend chỉ cho tạo tài khoản DOCTOR và STAFF. */
+  // Admin tạo tài khoản bác sĩ hoặc nhân viên
   createStaffAccount: (body: CreateStaffAccountRequest) =>
     http.post<{ message: string }>("/admin/users", body),
 
-  /**
-   * CN-19: lễ tân mở tài khoản cho khách đang đứng ở quầy. Tài khoản dùng được ngay, không chờ
-   * xác minh email. STAFF hoặc ADMIN.
-   */
+  // Lễ tân mở tài khoản cho khách tại quầy
   createCustomerAccount: (body: CreateCustomerAccountRequest) =>
     http.post<CurrentUser>("/auth/customers", body),
 
-  /** CN-19: tìm khách để đặt lịch hộ. Chỉ trả tài khoản khách, không có bác sĩ hay quản trị. */
+  // Tìm tài khoản khách hàng
   searchCustomers: (keyword?: string) =>
     http.get<PageResponse<CurrentUser>>(`/auth/customers${qs({ keyword, size: 20 })}`),
 
-  /** Chỉ ADMIN. Nguồn duy nhất có họ tên, email, vai trò và trạng thái của mọi tài khoản. */
+  // Admin lấy danh sách tài khoản
   listUsers: (filters: UserFilters = {}) =>
     http.get<PageResponse<CurrentUser>>(`/admin/users${qs({ ...filters })}`),
 
-  /**
-   * Chỉ ADMIN. Backend chưa có GET /admin/users/{id}, nên lật danh sách (100 dòng/trang) tới khi
-   * gặp đúng id. Chỉ dùng khi mở thẳng link trang chi tiết — bấm từ bảng thì dữ liệu đã có sẵn.
-   * Không thấy thì ném ApiError 404 như backend sẽ làm.
-   */
+  // Tìm một tài khoản theo id bằng cách duyệt danh sách
   async findUser(userId: string): Promise<CurrentUser> {
     for (let page = 0; ; page++) {
       const res = await http.get<PageResponse<CurrentUser>>(`/admin/users${qs({ page, size: 100 })}`);
@@ -111,29 +95,23 @@ export const authApi = {
     }
   },
 
-  /**
-   * CN-08: khoá thay cho xoá — lịch sử khám và đơn hàng giữ nguyên. Backend thu hồi mọi phiên và
-   * từ chối (409) khi tự khoá mình hoặc khoá admin cuối cùng. Xoá chỉ dành cho Bác sĩ / Nhân viên.
-   */
+  // Khoá tài khoản
   lockUser: (userId: string) => http.put<CurrentUser>(`/admin/users/${userId}/lock`),
 
   unlockUser: (userId: string) => http.put<CurrentUser>(`/admin/users/${userId}/unlock`),
 
-  /** Xoá hẳn — backend chỉ nhận Bác sĩ / Nhân viên (409 với Khách hàng, Admin). */
+  // Xoá hẳn tài khoản bác sĩ hoặc nhân viên
   deleteUser: (userId: string) => http.del<{ message: string }>(`/admin/users/${userId}`),
 };
 
-/**
- * Đọc payload JWT để hiển thị và ẩn/hiện menu. Không dùng cho phân quyền thật —
- * backend mới là nơi quyết định, frontend chỉ lo trải nghiệm.
- */
+// Đọc payload JWT để hiển thị, không dùng để phân quyền
 export function readToken(token: string | null): TokenClaims | null {
   if (!token) return null;
   const part = token.split(".")[1];
   if (!part) return null;
   try {
     const raw = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
-    // Payload là UTF-8; atob trả chuỗi byte nên phải giải lại kẻo hỏng tiếng Việt.
+    // Giải mã UTF-8 để giữ đúng tiếng Việt
     const decoded = decodeURIComponent(
       Array.from(raw, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
     );

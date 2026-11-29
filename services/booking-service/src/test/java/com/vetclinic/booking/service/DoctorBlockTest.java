@@ -29,10 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-/**
- * CN-08: khoá tài khoản bác sĩ thì không nhận thêm lịch. Transaction rollback — nhưng vẫn ghi vào
- * database thật, chỉ chạy với DB_NAME=booking_db_test (xem VD-12).
- */
+// Khoá tài khoản bác sĩ thì không nhận thêm lịch, chỉ chạy với database test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class DoctorBlockTest {
@@ -49,7 +46,7 @@ class DoctorBlockTest {
     private final UUID doctor = UUID.randomUUID();
     private final LocalDate today = LocalDate.now();
 
-    /** CN-39: bác sĩ phải có ca thì mở khoá mới sinh bù được khung giờ. */
+    // Xếp ca cả ngày để mở khoá sinh bù được slot
     private void givenFullDayShift(LocalDate date) {
         doctorShiftRepository.saveAndFlush(DoctorShift.builder().doctorUserId(doctor).date(date)
                 .startTime(LocalTime.of(0, 0)).endTime(LocalTime.of(23, 59)).build());
@@ -79,7 +76,7 @@ class DoctorBlockTest {
         givenFullDayShift(today.plusDays(3));
         assertThat(slotService.generateSlots(doctor, today.plusDays(3))).as("không sinh slot mới").isEmpty();
 
-        // Nhận trùng sự kiện không lỗi.
+        // Nhận trùng sự kiện không lỗi
         listener.onUserStatusChanged(new UserStatusChangedEvent(doctor, List.of("DOCTOR"), true));
 
         listener.onUserStatusChanged(new UserStatusChangedEvent(doctor, List.of("DOCTOR"), false));
@@ -94,7 +91,7 @@ class DoctorBlockTest {
     void cancellingAppointmentOfLockedDoctorDoesNotReopenTheSlot() {
         when(petServiceClient.getMyPet(any(), any())).thenReturn(new PetResponse(UUID.randomUUID(), UUID.randomUUID(), "Milo", "Chó", null, null,
                 null, null, null, null, Instant.now(), Instant.now()));
-        // Ngày rất xa, ngoài tầm sinh slot tự động — không bác sĩ nào khác trống cùng giờ.
+        // Ngày rất xa để không có bác sĩ khác trống cùng giờ
         LocalDate date = today.plusDays(400);
         AppointmentSlot s = slot(date, SlotStatus.AVAILABLE);
         UUID customer = UUID.randomUUID();

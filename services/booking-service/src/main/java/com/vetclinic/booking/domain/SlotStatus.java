@@ -4,6 +4,6 @@ public enum SlotStatus {
     AVAILABLE,
     BOOKED,
     CANCELLED,
-    /** CN-08: bác sĩ bị khoá tài khoản. Mở khoá thì slot tương lai trở lại AVAILABLE. */
+    // Slot bị chặn vì bác sĩ bị khoá tài khoản, mở khoá thì trở lại AVAILABLE
     BLOCKED
 }

@@ -41,11 +41,11 @@ const ACTION_LABEL = {
   cancel: "Huỷ đơn",
 } as const;
 
-/** Quản lý đơn cho nhân viên và quản trị — hai vai trò dùng chung endpoint `/orders/manage`. */
+// Quản lý đơn hàng cho nhân viên và quản trị
 export function OrderManageView() {
   const { userId } = useAuth();
   const [status, setStatus] = useState<OrderStatus | "ALL">("PENDING");
-  // "Đơn của tôi": chỉ đơn hệ thống đã chia (hoặc mình đã nhận) cho người đang đăng nhập.
+  // Chỉ xem đơn được chia cho mình
   const [mine, setMine] = useState(false);
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -221,8 +221,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
     },
     onSuccess: (_data, action) => {
       qc.invalidateQueries({ queryKey: ["orders"] });
-      // Xác nhận đơn phát order.completed để trừ kho; huỷ đơn đã xác nhận thì hoàn kho.
-      // Làm mới cả tồn kho để con số trên màn hình kho khớp ngay.
+      // Làm mới tồn kho sau khi xác nhận hoặc huỷ đơn
       qc.invalidateQueries({ queryKey: ["products"] });
       toast.success(
         action === "confirm"
@@ -241,7 +240,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
       toast.error(err instanceof ApiError ? err.message : "Không thực hiện được thao tác."),
   });
 
-  // Quản trị viên đã hoàn tiền ngoài hệ thống (trên cổng VNPAY hoặc chuyển khoản) thì ghi nhận lại.
+  // Admin ghi nhận đã hoàn tiền cho đơn
   const markRefunded = useMutation({
     mutationFn: () => {
       if (!orderId) throw new Error("Chưa chọn đơn");
@@ -269,7 +268,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
       toast.error(err instanceof ApiError ? err.message : "Không thử lại được."),
   });
 
-  // Nhận phụ trách khi người được chia đang bận hoặc đơn chưa chia cho ai; không đổi trạng thái đơn.
+  // Nhận phụ trách đơn
   const claim = useMutation({
     mutationFn: () => {
       if (!orderId) throw new Error("Chưa chọn đơn");
@@ -283,7 +282,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
       toast.error(err instanceof ApiError ? err.message : "Không nhận được đơn."),
   });
 
-  // Chỉ dùng khi hệ thống bật cổng chuyển khoản QR; cổng khác thì backend từ chối và toast báo lý do.
+  // Xác nhận đã nhận tiền chuyển khoản QR
   const confirmTransfer = useMutation({
     mutationFn: () => {
       if (!orderId) throw new Error("Chưa chọn đơn");
@@ -304,7 +303,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
   });
 
   const data = order.data;
-  // Đơn online chưa trả thì chưa xác nhận được (backend cũng chặn); ẩn nút để khỏi bấm rồi nhận lỗi.
+  // Đơn online chưa thanh toán thì ẩn nút xác nhận
   const awaitingPayment =
     data !== undefined &&
     data.status === "PENDING" &&
@@ -315,7 +314,7 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
   const actions = data
     ? nextActions(data.status).filter((a) => {
         if (awaitingPayment && a === "confirm") return false;
-        // Hoá đơn quầy chờ thu không đi bước xác nhận/giao của đơn online; nhân viên chỉ huỷ được.
+        // Hoá đơn quầy chờ thu chỉ được huỷ
         if (unpaidCounter && a !== "cancel") return false;
         return true;
       })

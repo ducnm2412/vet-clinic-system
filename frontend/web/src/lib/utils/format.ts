@@ -36,20 +36,20 @@ export function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? "—" : dateFmt.format(d);
 }
 
-/** Backend trả LocalTime dạng "09:00:00" — bỏ phần giây cho gọn. */
+// Bỏ phần giây của giờ
 export function formatTime(value: string | null | undefined): string {
   if (!value) return "—";
   return value.slice(0, 5);
 }
 
-/** Ngày hôm nay theo định dạng backend nhận (LocalDate). */
+// Ngày hôm nay dạng yyyy-MM-dd
 export function todayISO(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Tuổi thú cưng, nói theo cách chủ nuôi hay dùng chứ không phải số thập phân. */
+// Tuổi thú cưng dạng dễ đọc
 export function formatAge(dateOfBirth: string | null | undefined): string {
   if (!dateOfBirth) return "Chưa rõ tuổi";
   const born = new Date(`${dateOfBirth}T00:00:00`);
@@ -63,10 +63,7 @@ export function formatAge(dateOfBirth: string | null | undefined): string {
   return `${Math.floor(months / 12)} tuổi`;
 }
 
-/**
- * Ghép một địa chỉ thành một dòng, bỏ phần để trống — địa chỉ chỉ có số nhà vẫn đọc được.
- * Dùng ở sổ địa chỉ và ở bước thanh toán (CN-10).
- */
+// Ghép địa chỉ thành một dòng
 export function formatAddress(a: {
   line1: string;
   line2?: string | null;
@@ -76,7 +73,7 @@ export function formatAddress(a: {
   return [a.line1, a.line2, a.ward, a.city].filter((p) => p && p.trim()).join(", ");
 }
 
-/** Thông báo lỗi khi số điện thoại nhập sai (10 chữ số, bắt đầu bằng 0); để trống thì không báo. */
+// Kiểm tra số điện thoại
 export function phoneError(value: string): string | undefined {
   const v = value.trim();
   if (!v) return undefined;

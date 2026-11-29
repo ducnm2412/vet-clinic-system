@@ -38,7 +38,7 @@ export default function MyOrdersPage() {
 
   const data = orders.data;
   const all = data?.content ?? [];
-  // API "đơn của tôi" chưa lọc theo trạng thái, nên lọc và đếm trên trang đang xem.
+  // Lọc và đếm đơn theo trạng thái trên trang hiện tại
   const list = all
     .filter((o) => tab === "ALL" || o.status === tab)
     .filter((o) => o.orderCode.toLowerCase().includes(q.trim().toLowerCase()));

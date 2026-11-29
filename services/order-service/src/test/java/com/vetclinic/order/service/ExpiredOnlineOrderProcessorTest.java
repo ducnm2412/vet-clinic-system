@@ -113,7 +113,7 @@ class ExpiredOnlineOrderProcessorTest {
 
     @Test
     void gatewayReportsPaymentButItCannotBeRecorded_stillCancelsBecauseTheOrderIsNotPaid() {
-        // Ví dụ sai số tiền: đơn không được tính là đã trả nên không thể để treo mãi.
+        // Ghi nhận thất bại thì đơn vẫn phải bị huỷ
         when(gateway.queryTransaction(order)).thenReturn(Optional.of(remote(true)));
         when(onlinePaymentService.recordGatewayResult(any())).thenReturn(recorded(Outcome.AMOUNT_MISMATCH));
 

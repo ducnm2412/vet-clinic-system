@@ -19,7 +19,7 @@ function formOf(file: File): FormData {
   return form;
 }
 
-/** Hồ sơ của chính khách hàng. Backend giới hạn toàn bộ nhánh này cho role CUSTOMER. */
+// Hồ sơ của khách hàng đang đăng nhập
 export const customerApi = {
   me: () => devMock(http.get<CustomerProfile>("/profile/customer/me"), () => mockProfile), // MOCK-TẠM
   updateMe: (body: CustomerProfileRequest) =>
@@ -36,7 +36,7 @@ export const customerApi = {
     http.del<void>(`/profile/customer/me/addresses/${id}`),
 };
 
-/** Hồ sơ của chính bác sĩ. Backend giới hạn cho role DOCTOR. */
+// Hồ sơ của bác sĩ đang đăng nhập
 export const doctorApi = {
   me: () => http.get<DoctorProfile>("/profile/doctor/me"),
   updateMe: (body: Partial<DoctorProfile>) =>
@@ -52,32 +52,29 @@ export const doctorApi = {
   uploadMyPhoto: (file: File) =>
     http.postForm<DoctorProfile>("/profile/doctor/me/photo", formOf(file)),
 
-  /** Công khai — trang đặt lịch hiển thị được kể cả khi chưa đăng nhập. */
+  // Danh sách bác sĩ công khai
   listPublic: () => http.get<DoctorPublic[]>("/profile/doctors", true),
 };
 
-/** Tra cứu dùng cho nhân viên và bác sĩ. */
+// API hồ sơ nhân viên
 export const staffApi = {
   me: () => http.get<StaffProfile>("/profile/staff/me"),
   updateMe: (body: Partial<StaffProfile>) =>
     http.put<StaffProfile>("/profile/staff/me", body),
   uploadMyPhoto: (file: File) =>
     http.postForm<StaffProfile>("/profile/staff/me/photo", formOf(file)),
-  /** Chỉ ADMIN. Đây là danh sách nhân sự duy nhất backend cung cấp. */
+  // Danh sách nhân sự, chỉ admin
   list: () => http.get<StaffProfile[]>("/profile/staff"),
 };
 
 export const customerLookupApi = {
-  /**
-   * Chỉ ADMIN. Điện thoại và địa chỉ của các khách đang hiện trên một trang bảng (tối đa 100).
-   * Khách chưa từng mở trang hồ sơ thì không có trong kết quả. Thú cưng lấy riêng ở pet-service.
-   */
+  // Điện thoại và địa chỉ của nhiều khách trong một lượt
   summary: (userIds: string[]) =>
     http.get<CustomerSummary[]>(
       `/profile/customers/summary?userIds=${userIds.map(encodeURIComponent).join(",")}`,
     ),
 
-  /** STAFF/ADMIN tra cứu một khách cụ thể. */
+  // Xem hồ sơ một khách
   byId: (customerProfileId: string) =>
     http.get<CustomerProfile>(`/profile/customer/by-id/${customerProfileId}`),
 };

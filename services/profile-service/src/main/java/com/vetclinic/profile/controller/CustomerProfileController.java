@@ -73,14 +73,13 @@ public class CustomerProfileController {
         customerProfileService.deleteAddress(principal.userId(), addressId);
     }
 
-    // Staff/Admin tra cứu hồ sơ 1 khách hàng cụ thể theo id — path "by-id" tách biệt hẳn khỏi
-    // "me" để SecurityConfig áp rule khác nhau cho 2 nhóm route không bị lẫn.
+    // Staff hoặc Admin xem hồ sơ khách theo id, tách khỏi path "me" để phân quyền riêng
     @GetMapping("/profile/customer/by-id/{customerProfileId}")
     public CustomerProfileResponse getProfileById(@PathVariable UUID customerProfileId) {
         return customerProfileService.getProfileById(customerProfileId);
     }
 
-    // Staff/Admin tra hồ sơ theo mã tài khoản — path "by-user" tách khỏi "me" như "by-id".
+    // Staff hoặc Admin xem hồ sơ khách theo mã tài khoản
     @GetMapping("/profile/customer/by-user/{userId}")
     public CustomerProfileResponse getProfileByUserId(@PathVariable UUID userId) {
         return customerProfileService.getProfileByUserId(userId);

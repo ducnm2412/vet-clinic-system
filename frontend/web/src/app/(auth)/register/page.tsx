@@ -43,7 +43,7 @@ function RegisterForm() {
       setRegisteredEmail(values.email);
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors) {
-        // Lỗi theo trường của backend đưa thẳng về đúng ô, không dồn vào một dòng chung.
+        // Gắn lỗi của từng trường từ backend vào đúng ô nhập
         for (const [field, message] of Object.entries(err.fieldErrors)) {
           if (field in schema.shape) {
             setError(field as keyof FormValues, { message });
@@ -63,7 +63,7 @@ function RegisterForm() {
           Đã gửi liên kết xác minh tới <strong className="text-pine">{registeredEmail}</strong>. Mở
           liên kết đó rồi quay lại đăng nhập.
         </p>
-        {/* Chỉ nhắc hòm thư giả khi chạy dev — người dùng thật không cần biết MailHog là gì. */}
+        {/* Chỉ nhắc hộp thư thử nghiệm khi chạy dev */}
         {process.env.NODE_ENV !== "production" && (
           <p className="mt-4 text-[15px] text-stone">
             Đang chạy môi trường phát triển nên thư không ra Internet mà vào hòm thư giả{" "}
@@ -109,7 +109,7 @@ function RegisterForm() {
           error={errors.email?.message}
           {...register("email")}
         />
-        {/* Hai ô mật khẩu đứng cạnh nhau để cả form vừa một màn hình, không phải cuộn. */}
+        {/* Hai ô mật khẩu đặt cạnh nhau cho gọn */}
         <div className="grid grid-cols-2 gap-4">
           <SiteInput
             label="Mật khẩu"

@@ -10,18 +10,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Nguồn số liệu của báo cáo. reporting-service không có database: mỗi lần xem báo cáo, nó hỏi
- * từng service đang sở hữu dữ liệu rồi ghép lại.
- *
- * Token của admin được chuyển nguyên sang — service nguồn tự kiểm tra lại quyền ADMIN, nên
- * gọi thẳng service nguồn cũng không đọc được gì nhiều hơn đi qua đây.
- *
- * Ngày truyền dạng chuỗi ISO (yyyy-MM-dd): để Feign tự đổi LocalDate thì nó định dạng theo
- * locale ("9/14/25") và service nguồn trả 400.
- *
- * Record bên dưới là bản sao riêng của reporting-service; chỉ cần khớp tên field JSON.
- */
+// Các Feign client gọi service nguồn để lấy số liệu báo cáo, chuyển nguyên token của admin
+// Ngày truyền dạng chuỗi yyyy-MM-dd
 public final class SourceClients {
 
     private SourceClients() {
@@ -50,7 +40,7 @@ public final class SourceClients {
 
     @FeignClient(name = "profile-service")
     public interface ProfileClient {
-        /** Công khai — chỉ để lấy họ tên bác sĩ. */
+        // Lấy danh sách bác sĩ để có họ tên
         @GetMapping("/profile/doctors")
         List<Doctor> doctors();
     }

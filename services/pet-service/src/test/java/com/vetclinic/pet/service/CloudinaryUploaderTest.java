@@ -60,7 +60,7 @@ class CloudinaryUploaderTest {
         assertThat(field(sent, "public_id")).isEqualTo(publicId);
         assertThat(field(sent, "overwrite")).isEqualTo("true");
         assertThat(field(sent, "invalidate")).isEqualTo("true");
-        // Chữ ký = SHA-1(các tham số theo thứ tự tên + secret); secret không được gửi đi.
+        // Chữ ký là SHA-1 của các tham số theo tên cộng secret, secret không được gửi đi
         String timestamp = field(sent, "timestamp");
         assertThat(field(sent, "signature")).isEqualTo(sha1(
                 "invalidate=true&overwrite=true&public_id=" + publicId + "&timestamp=" + timestamp + SECRET));
@@ -101,7 +101,7 @@ class CloudinaryUploaderTest {
                 .doesNotContain(SECRET);
         server.verify();
 
-        // Cloudinary hỏng thì chỉ ghi log, không làm hỏng việc xoá hồ sơ.
+        // Cloudinary lỗi thì chỉ ghi log, không làm hỏng việc xóa hồ sơ
         server.reset();
         server.expect(requestTo("https://api.test/v1_1/demo/image/destroy")).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
         uploader.delete("vetclinic/pets/abc");

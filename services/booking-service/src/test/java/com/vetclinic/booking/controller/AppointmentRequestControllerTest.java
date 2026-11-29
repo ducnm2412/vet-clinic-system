@@ -52,12 +52,11 @@ class AppointmentRequestControllerTest {
     private PetServiceClient petServiceClient;
     @MockBean
     private ProfileServiceClient profileServiceClient;
-    // Các yêu cầu ở đây commit thật (test đồng thời), nên thư báo sẽ lên RabbitMQ thật và
-    // notification-service đang chạy sẽ gửi email. Chặn ở nguồn.
+    // Giả lập publisher để không gửi email thật qua RabbitMQ
     @MockBean
     private AppointmentEventPublisher eventPublisher;
 
-    // Lịch tạo qua HTTP được commit thật (cần cho test đồng thời), nên dọn tay sau mỗi test.
+    // Lịch được commit thật nên phải dọn sau mỗi test
     private final LocalDate day = LocalDate.now(ClinicSchedule.ZONE_ID).plusDays(12);
 
     @BeforeEach
@@ -127,8 +126,7 @@ class AppointmentRequestControllerTest {
                 .andExpect(jsonPath("$[0].remaining").value(1));
     }
 
-    // Hai khách cùng gửi yêu cầu vào chỗ cuối cùng của một khung giờ: đúng một người được nhận.
-    // Không có khoá thì cả hai cùng đếm "còn 1 chỗ" rồi cùng được nhận → admin xếp không nổi.
+    // Hai khách cùng gửi vào chỗ cuối cùng: chỉ một người được nhận
     @Test
     void concurrentRequests_forTheLastSpot_onlyOneSucceeds() throws Exception {
         String a = customerToken();

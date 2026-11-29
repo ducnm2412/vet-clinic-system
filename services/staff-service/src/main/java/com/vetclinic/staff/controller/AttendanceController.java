@@ -19,12 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-38, CN-40, CN-48: chấm công.
- *
- * Người đi làm chỉ chấm công cho CHÍNH MÌNH — userId lấy từ token, không nhận từ client, nếu
- * không thì ai cũng chấm công hộ người khác.
- */
+// API chấm công, userId luôn lấy từ token
 @RestController
 @RequestMapping("/staff/attendance")
 @RequiredArgsConstructor
@@ -46,7 +41,7 @@ public class AttendanceController {
         return attendanceService.checkOut(me.userId(), noteOf(request));
     }
 
-    /** Bản ghi hôm nay của chính mình, để giao diện biết hiện nút Vào ca hay Ra ca. */
+    // Bản ghi chấm công hôm nay của chính mình
     @GetMapping("/me/today")
     @PreAuthorize("hasAnyRole('STAFF','DOCTOR','ADMIN')")
     public Attendance.Record today(@AuthenticationPrincipal AuthenticatedUser me) {
@@ -62,7 +57,7 @@ public class AttendanceController {
         return attendanceService.search(from, to, me.userId());
     }
 
-    // ---------- CN-40, CN-48: quản lý xem của cả phòng khám ----------
+    // Các API admin xem chấm công của cả phòng khám
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")

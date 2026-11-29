@@ -85,7 +85,7 @@ class UnpaidOnlineOrderExpiryJobTest {
 
         ArgumentCaptor<Instant> cutoff = ArgumentCaptor.forClass(Instant.class);
         verify(orderRepository).findExpiredUnpaidOnlineOrderIds(cutoff.capture(), any(Pageable.class));
-        // Mốc lọc phải lùi lại đúng GRACE so với lúc chạy, để giao dịch sát giờ có thời gian được cổng chốt.
+        // Mốc lọc phải lùi đúng khoảng GRACE so với lúc chạy
         assertThat(cutoff.getValue()).isBefore(before.minus(UnpaidOnlineOrderExpiryJob.GRACE).plusSeconds(1));
     }
 }

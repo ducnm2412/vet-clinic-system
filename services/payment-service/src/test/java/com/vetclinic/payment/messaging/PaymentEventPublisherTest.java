@@ -20,8 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// KHÔNG @Transactional ở đây — @TransactionalEventListener(AFTER_COMMIT) chỉ bắn event khi
-// transaction confirmCash() THẬT SỰ commit (giống AppointmentEventPublisherTest bên booking-service).
+// Không dùng transaction trong test để sự kiện được gửi sau commit thật
 @SpringBootTest(properties = "eureka.client.enabled=false")
 class PaymentEventPublisherTest {
 
@@ -47,9 +46,7 @@ class PaymentEventPublisherTest {
 
     @Test
     void confirmCash_afterCommit_publishesPaymentCompletedEventToRabbitMQ() {
-        // autoDelete=false: test thứ 2 gọi receiveAndConvert 2 lần trên cùng 1 queue — nếu
-        // autoDelete=true, Rabbit sẽ tự xoá queue ngay sau lần receive đầu tiên (consumer tạm
-        // của receiveAndConvert ngắt kết nối = "consumer cuối cùng" rời khỏi queue).
+        // Queue không tự xoá để nhận được nhiều lần
         Queue queue = new Queue(TEST_QUEUE, false, false, false);
         TopicExchange exchange = new TopicExchange(RabbitMQConfig.PAYMENT_EVENTS_EXCHANGE, true, false);
         Binding binding = BindingBuilder.bind(queue).to(exchange).with("payment.completed");
@@ -99,15 +96,13 @@ class PaymentEventPublisherTest {
         assertThat(event.paymentId()).isEqualTo(payment.getId());
         assertThat(event.customerUserId()).isEqualTo(customerUserId);
         assertThat(event.amount()).isEqualByComparingTo("150000");
-        // Chỉ một sự kiện cho mỗi lần chốt số tiền.
+        // Mỗi lần chốt số tiền chỉ có một sự kiện
         assertThat(rabbitTemplate.receiveAndConvert(TEST_QUEUE, 1000)).isNull();
     }
 
     @Test
     void confirmCash_calledAgainWhenAlreadyCompleted_doesNotPublishDuplicateEvent() {
-        // autoDelete=false: test thứ 2 gọi receiveAndConvert 2 lần trên cùng 1 queue — nếu
-        // autoDelete=true, Rabbit sẽ tự xoá queue ngay sau lần receive đầu tiên (consumer tạm
-        // của receiveAndConvert ngắt kết nối = "consumer cuối cùng" rời khỏi queue).
+        // Queue không tự xoá để nhận được nhiều lần
         Queue queue = new Queue(TEST_QUEUE, false, false, false);
         TopicExchange exchange = new TopicExchange(RabbitMQConfig.PAYMENT_EVENTS_EXCHANGE, true, false);
         Binding binding = BindingBuilder.bind(queue).to(exchange).with("payment.completed");
@@ -125,8 +120,7 @@ class PaymentEventPublisherTest {
         paymentService.confirmCash(payment.getId());
         assertThat(rabbitTemplate.receiveAndConvert(TEST_QUEUE, 5000)).isNotNull();
 
-        // Gọi lại lần 2 khi đã COMPLETED — không được publish thêm event nữa, tránh spam
-        // pet-service mỗi lần client retry API.
+        // Xác nhận lần hai thì không gửi thêm sự kiện
         paymentService.confirmCash(payment.getId());
         assertThat(rabbitTemplate.receiveAndConvert(TEST_QUEUE, 2000)).isNull();
     }

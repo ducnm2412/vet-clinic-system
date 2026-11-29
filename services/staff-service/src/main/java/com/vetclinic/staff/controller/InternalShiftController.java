@@ -12,7 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Endpoint giữa các service — chỉ vào được bằng khoá nội bộ (xem InternalApiKeyFilter). */
+// API nội bộ về ca trực, chỉ gọi được bằng khóa nội bộ
 @RestController
 @RequestMapping("/internal/shifts")
 @RequiredArgsConstructor
@@ -20,10 +20,7 @@ public class InternalShiftController {
 
     private final ShiftRepository shiftRepository;
 
-    /**
-     * Id những người có ca trong ngày (cả bác sĩ lẫn nhân viên; bên gọi tự lọc theo vai trò). order-service dùng
-     * để chia đơn hàng mới cho nhân viên đang có ca.
-     */
+    // Lấy id những người có ca trong ngày
     @GetMapping("/user-ids")
     public List<UUID> userIdsOnShift(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return shiftRepository.findUserIdsWithShiftOn(date);

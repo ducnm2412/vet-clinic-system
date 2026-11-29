@@ -19,15 +19,14 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_ORDER_PLACED = "order.placed";
     public static final String ROUTING_KEY_ORDER_STATUS_CHANGED = "order.status-changed";
 
-    // payment-service là chủ gốc của exchange này; khai y hệt (true, false) để nhận payment.amount-set.
+    // Exchange của payment-service, khai giống hệt để nhận sự kiện
     public static final String PAYMENT_EVENTS_EXCHANGE = "payment.events";
     public static final String PAYMENT_AMOUNT_SET_QUEUE = "order.payment-amount-set";
     public static final String PAYMENT_COMPLETED_QUEUE = "order.payment-completed";
     private static final String ROUTING_KEY_PAYMENT_AMOUNT_SET = "payment.amount-set";
     private static final String ROUTING_KEY_PAYMENT_COMPLETED = "payment.completed";
 
-    // Khai báo idempotent: product-service cũng khai y hệt exchange này ở phía consumer,
-    // service nào khởi động trước cũng không sao.
+    // Khai báo exchange giống phía consumer nên service nào khởi động trước cũng được
     @Bean
     public TopicExchange orderEventsExchange() {
         return new TopicExchange(ORDER_EVENTS_EXCHANGE, true, false);

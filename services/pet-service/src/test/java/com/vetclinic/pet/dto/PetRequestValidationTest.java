@@ -10,7 +10,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Ràng buộc trên dữ liệu khách gửi lên, kiểm trước khi chạm database. */
+// Kiểm tra ràng buộc dữ liệu thú cưng khách gửi lên
 class PetRequestValidationTest {
 
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();

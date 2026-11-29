@@ -23,10 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Ai được làm gì: xếp ca là việc của ADMIN; chấm công là việc của chính người đi làm; bảng công
- * của cả phòng khám chỉ ADMIN xem.
- */
+// Test phân quyền xếp ca, chấm công và bảng công
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -127,7 +124,7 @@ class StaffSecurityTest {
 
         mockMvc.perform(post("/staff/attendance/check-in").header("Authorization", me))
                 .andExpect(status().isOk())
-                // userId lấy từ token, client không gửi lên được.
+                // userId phải lấy từ token
                 .andExpect(jsonPath("$.userId").value(myUserId.toString()))
                 .andExpect(jsonPath("$.date").value(LocalDate.now().toString()))
                 .andExpect(jsonPath("$.checkOutAt").doesNotExist());
@@ -167,7 +164,7 @@ class StaffSecurityTest {
 
     @Test
     void internalShiftListIsOnlyForServicesWithTheInternalKey() throws Exception {
-        // Người dùng, kể cả ADMIN, và người chưa đăng nhập đều không vào được: đây là đường giữa các service.
+        // Người dùng nào cũng không gọi được route nội bộ
         mockMvc.perform(get("/internal/shifts/user-ids").param("date", "2026-10-05"))
                 .andExpect(status().isUnauthorized());
         for (String role : List.of("ADMIN", "STAFF", "CUSTOMER")) {

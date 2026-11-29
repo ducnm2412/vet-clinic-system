@@ -94,7 +94,7 @@ class OnlinePaymentServiceTest {
         return gateway.buildCallback(order.getGatewayTxnRef(), "330000", Outcome.valueOf(outcome));
     }
 
-    // ---------- startPayment ----------
+    // Cấp link thanh toán
 
     @Test
     void startPayment_issuesSignedLinkAndRemembersTxnRef() {
@@ -104,7 +104,7 @@ class OnlinePaymentServiceTest {
         assertThat(response.orderId()).isEqualTo(order.getId());
         assertThat(response.paymentUrl()).contains("txnRef=" + order.getGatewayTxnRef()).contains("signature=");
         assertThat(response.expiresAt()).isEqualTo(order.getPaymentExpiresAt());
-        // Mốc cấp link được lưu (theo giây) để hỏi lại giao dịch sau này đúng mốc cổng ghi.
+        // Mốc cấp link được lưu theo giây
         assertThat(order.getGatewayTxnCreatedAt()).isNotNull().isEqualTo(
                 order.getGatewayTxnCreatedAt().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
     }
@@ -117,7 +117,7 @@ class OnlinePaymentServiceTest {
         service.startPayment(userId, order.getId(), "127.0.0.1");
 
         assertThat(order.getGatewayTxnRef()).isNotEqualTo(first);
-        // Mã cũ không còn khớp đơn nào nên kết quả muộn của link cũ bị coi là giao dịch lạ.
+        // Mã giao dịch cũ không còn khớp đơn nào
         assertThat(orderRepository.findByGatewayTxnRefForUpdate(first)).isEmpty();
     }
 
@@ -166,7 +166,7 @@ class OnlinePaymentServiceTest {
                 .isInstanceOf(GatewayUnavailableException.class);
     }
 
-    // ---------- handleCallback ----------
+    // Xử lý callback
 
     @Test
     void callback_success_marksOrderPaidAndKeepsStatus() {
@@ -177,7 +177,7 @@ class OnlinePaymentServiceTest {
         assertThat(result.outcome()).isEqualTo(PaymentResultResponse.Outcome.PAID);
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
         assertThat(order.getPaidAt()).isNotNull();
-        // Trả tiền xong đơn vẫn chờ nhân viên xác nhận, không tự nhảy trạng thái.
+        // Trả tiền xong đơn vẫn chờ nhân viên xác nhận
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
         ArgumentCaptor<OrderStatusHistory> history = ArgumentCaptor.forClass(OrderStatusHistory.class);
         verify(historyRepository).save(history.capture());
@@ -232,7 +232,7 @@ class OnlinePaymentServiceTest {
         assertThat(order.getPaidAt()).isNull();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
 
-        // Trả lại lần sau vẫn được.
+        // Khách vẫn trả lại được
         service.startPayment(userId, order.getId(), "127.0.0.1");
         assertThat(service.handleCallback(signed("SUCCESS")).outcome()).isEqualTo(PaymentResultResponse.Outcome.PAID);
     }
@@ -246,7 +246,7 @@ class OnlinePaymentServiceTest {
         assertThatThrownBy(() -> service.handleCallback(forged)).isInstanceOf(InvalidGatewaySignatureException.class);
 
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.UNPAID);
-        // Chỉ lần lưu mã giao dịch của startPayment; kết quả giả mạo không được ghi gì thêm.
+        // Kết quả giả mạo không được lưu thêm gì
         verify(orderRepository, org.mockito.Mockito.times(1)).save(any(Order.class));
         verify(historyRepository, never()).save(any(OrderStatusHistory.class));
     }
@@ -282,7 +282,7 @@ class OnlinePaymentServiceTest {
         assertThat(result.outcome()).isEqualTo(PaymentResultResponse.Outcome.PAID);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
-        // Đơn đã huỷ thì không có gì để nhân viên xác nhận.
+        // Đơn đã huỷ thì không báo nhân viên
         verify(eventPublisher, never()).publishEvent(any(OrderPlacedEvent.class));
         ArgumentCaptor<OrderStatusHistory> history = ArgumentCaptor.forClass(OrderStatusHistory.class);
         verify(historyRepository).save(history.capture());
@@ -297,7 +297,7 @@ class OnlinePaymentServiceTest {
                 .isInstanceOf(GatewayUnavailableException.class);
     }
 
-    // ---------- cổng giả lập ----------
+    // Cổng giả lập
 
     private MockPaymentSubmitRequest submitFor(String url, Outcome outcome) {
         Map<String, String> q = MockPaymentGatewayTest.query(url);

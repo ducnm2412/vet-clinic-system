@@ -18,11 +18,7 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * Bệnh án có đơn thuốc chưa xong. `GET /booking/medical-records/mine/outstanding` trả những
- * bản ghi do chính bác sĩ đang đăng nhập kê mà đơn thuốc chưa thu tiền hoặc chưa phát — đây là
- * việc còn treo của bác sĩ này, không phải toàn bộ bệnh án đã lập.
- */
+// Trang bệnh án có đơn thuốc chưa thu tiền hoặc chưa phát
 export default function DoctorRecordsPage() {
   const router = useRouter();
   const records = useQuery({

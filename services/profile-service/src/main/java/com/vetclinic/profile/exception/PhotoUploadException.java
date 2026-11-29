@@ -1,6 +1,6 @@
 package com.vetclinic.profile.exception;
 
-/** Không đẩy được ảnh lên Cloudinary (mạng, khoá sai, Cloudinary từ chối). Người dùng thử lại sau. */
+// Lỗi khi không đẩy được ảnh lên Cloudinary
 public class PhotoUploadException extends RuntimeException {
 
     public PhotoUploadException(String message, Throwable cause) {

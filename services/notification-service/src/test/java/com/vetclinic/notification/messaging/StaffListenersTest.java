@@ -88,7 +88,7 @@ class StaffListenersTest {
 
         verify(notifications).create(eq(assignee), eq("NEW_ORDER"), eq("Bạn được giao một đơn hàng mới"),
                 org.mockito.ArgumentMatchers.contains("ORD-2"), eq("/staff/orders"));
-        // Không báo chung nhân viên: chỉ người được giao (và admin, kiểm riêng ở test bên dưới).
+        // Chỉ báo người được giao, không báo chung mọi nhân viên
         org.mockito.Mockito.verify(directory, org.mockito.Mockito.never()).idsByRole("STAFF");
     }
 
@@ -110,7 +110,7 @@ class StaffListenersTest {
         UUID assignee = UUID.randomUUID();
         when(directory.idsByRole("ADMIN")).thenThrow(new IllegalStateException("auth-service down"));
 
-        // Không ném lỗi: ném thì RabbitMQ gửi lại sự kiện và nhân viên nhận thông báo lần hai.
+        // Không được ném lỗi để nhân viên không bị báo hai lần
         new OrderPlacedStaffListener(notifications, directory).onOrderPlaced(new OrderPlacedEvent(
                 UUID.randomUUID(), "ORD-4", new java.math.BigDecimal("330000"), 2, "COD", "Nguyen Van A", assignee,
                 "Lan"));
@@ -174,7 +174,7 @@ class StaffListenersTest {
         verify(notifications, never()).removeByType(eq(null), anyString());
     }
 
-    // ---------- báo khách khi đơn hàng đổi trạng thái ----------
+    // Báo khách khi đơn hàng đổi trạng thái
 
     private static OrderStatusChangedEvent orderEvent(String status, String email, UUID customer, boolean byCustomer) {
         return new OrderStatusChangedEvent(UUID.randomUUID(), "VC-1", customer, email, "Lan", status, "COD",

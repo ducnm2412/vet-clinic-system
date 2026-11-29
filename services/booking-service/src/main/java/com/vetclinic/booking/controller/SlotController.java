@@ -32,16 +32,14 @@ public class SlotController {
         return slotService.getAvailableTimes(date);
     }
 
-    // Các mốc giờ khách chọn được khi gửi yêu cầu đặt lịch, kèm số chỗ còn lại. Khác
-    // available-times ở trên: không phụ thuộc bác sĩ đã có ca hay chưa.
+    // Các mốc giờ khách chọn được khi gửi yêu cầu, kèm số chỗ còn lại
     @GetMapping("/booking/clinic-hours")
     public List<ClinicHourResponse> getClinicHours(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return appointmentRequestService.clinicHours(date);
     }
 
-    // STAFF/ADMIN sinh khung giờ cố định (bước 4) cho 1 bác sĩ trong 1 ngày — idempotent, gọi
-    // lại nhiều lần cho cùng doctorUserId/date không tạo trùng slot.
+    // Nhân viên hoặc admin sinh khung giờ cho một bác sĩ trong một ngày, gọi lại không tạo trùng
     @PostMapping("/booking/slots/generate")
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public List<AppointmentSlotResponse> generateSlots(@Valid @RequestBody GenerateSlotsRequest request) {

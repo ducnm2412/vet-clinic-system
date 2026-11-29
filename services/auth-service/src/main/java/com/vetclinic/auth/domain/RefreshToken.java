@@ -16,9 +16,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Một phiên đăng nhập có thể làm mới. Chỉ giữ bản băm của token, không giữ chuỗi gốc.
- */
+// Phiên đăng nhập có thể làm mới, chỉ lưu bản băm của token
 @Entity
 @Table(name = "refresh_tokens")
 @Getter

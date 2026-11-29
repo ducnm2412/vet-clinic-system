@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // 401 chứ không phải 400: frontend dựa vào mã này để biết phải mời người dùng đăng nhập lại.
+    // Trả 401 để frontend biết phải đăng nhập lại
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
@@ -57,7 +57,7 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
-    // 400 chu khong phai 401: token van hop le, chi la nguoi dung tu choi cap quyen email.
+    // Trả 400 vì token hợp lệ nhưng người dùng không cấp quyền email
     @ExceptionHandler(FacebookEmailRequiredException.class)
     public ResponseEntity<ErrorResponse> handleFacebookEmailRequired(FacebookEmailRequiredException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());

@@ -19,13 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
-/**
- * Cổng giả lập dùng để chạy thử luồng thanh toán online khi chưa có tài khoản merchant.
- *
- * Mô phỏng đúng cách cổng thật làm việc: kết quả báo về luôn kèm chữ ký HMAC-SHA256 và phía đơn hàng
- * chỉ tin kết quả qua kiểm tra chữ ký. Chỉ bật khi order.mock-gateway.enabled=true — môi trường thật
- * không được bật, vì cổng này cho phép "trả tiền" mà không có tiền thật.
- */
+// Cổng thanh toán giả lập có ký HMAC, chỉ bật khi chạy thử
 @Component
 @ConditionalOnProperty(name = "order.mock-gateway.enabled", havingValue = "true")
 public class MockPaymentGateway implements OnlinePaymentGateway {
@@ -65,7 +59,7 @@ public class MockPaymentGateway implements OnlinePaymentGateway {
         return url.toString();
     }
 
-    /** Trang giả lập gửi lại đúng các tham số của link thanh toán; sai chữ ký nghĩa là link bị sửa. */
+    // Kiểm chữ ký tham số link thanh toán mà trang giả lập gửi lại
     public void verifyPaymentRequest(String txnRef, String orderCode, String amount, String signature) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("txnRef", txnRef);
@@ -74,7 +68,7 @@ public class MockPaymentGateway implements OnlinePaymentGateway {
         requireValid(params, signature);
     }
 
-    /** Đóng vai cổng: dựng tham số kết quả đã ký, y hệt thứ cổng thật sẽ gọi về. */
+    // Dựng tham số kết quả đã ký như cổng thật gọi về
     public Map<String, String> buildCallback(String txnRef, String amount, Outcome outcome) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("txnRef", txnRef);
@@ -105,7 +99,7 @@ public class MockPaymentGateway implements OnlinePaymentGateway {
                 params.get("transactionNo"));
     }
 
-    /** Số tiền gửi cổng là đồng nguyên, không phần thập phân. */
+    // Định dạng số tiền thành đồng nguyên, không có phần thập phân
     public static String formatAmount(BigDecimal amount) {
         return amount.setScale(0, RoundingMode.HALF_UP).toPlainString();
     }
@@ -117,14 +111,14 @@ public class MockPaymentGateway implements OnlinePaymentGateway {
         Map<String, String> unsigned = new LinkedHashMap<>(params);
         unsigned.remove(SIGNATURE);
         byte[] expected = sign(unsigned).getBytes(StandardCharsets.UTF_8);
-        // So sánh thời gian không đổi để không lộ chữ ký đúng qua độ trễ phản hồi.
+        // So sánh thời gian không đổi để không lộ chữ ký qua độ trễ
         if (!MessageDigest.isEqual(expected, signature.getBytes(StandardCharsets.UTF_8))) {
             throw new InvalidGatewaySignatureException("Chữ ký không hợp lệ");
         }
     }
 
     private String sign(Map<String, String> params) {
-        // Sắp xếp theo tên tham số để hai phía luôn ra cùng một chuỗi, bất kể thứ tự gửi.
+        // Sắp xếp tham số theo tên để hai phía ký ra cùng một chuỗi
         StringBuilder canonical = new StringBuilder();
         for (Map.Entry<String, String> e : new TreeMap<>(params).entrySet()) {
             if (SIGNATURE.equals(e.getKey()) || e.getValue() == null) {

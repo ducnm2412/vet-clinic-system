@@ -6,13 +6,7 @@ import { ApiError, doctorApi } from "@/lib/api";
 import { PageHeader } from "@/components/layout/DashboardShell";
 import { EmptyState, ErrorState, Skeleton, Tag } from "@/components/ui";
 
-/**
- * Danh sách bác sĩ. Dùng `GET /profile/doctors` — endpoint công khai dành cho trang đặt
- * lịch, nên chỉ có thông tin chuyên môn, không có email hay chứng chỉ.
- *
- * Chứng chỉ hành nghề chỉ chính bác sĩ xem được (`/profile/doctor/me/licenses`), quản trị
- * không có đường nào lấy. Không dựng cột trống cho nó ở đây.
- */
+// Trang danh sách bác sĩ dùng API công khai của profile-service
 export default function AdminDoctorsPage() {
   const doctors = useQuery({ queryKey: ["doctors"], queryFn: doctorApi.listPublic });
 

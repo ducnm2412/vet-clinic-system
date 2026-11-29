@@ -2,7 +2,7 @@
 
 import { MedicationCatalog } from "@/components/medical/MedicationCatalog";
 
-/** Bác sĩ và ADMIN cùng quản lý một danh mục thuốc chung — xem MedicationCatalog. */
+// Trang quản lý danh mục thuốc dùng chung với bác sĩ
 export default function AdminMedicationsPage() {
   return <MedicationCatalog />;
 }

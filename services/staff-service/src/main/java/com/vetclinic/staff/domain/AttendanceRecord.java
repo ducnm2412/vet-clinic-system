@@ -19,12 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * CN-38: một ngày công thực tế. Vào ca tạo bản ghi, ra ca điền {@code checkOutAt}.
- *
- * Ngày lưu riêng (không suy từ checkInAt) vì máy chủ chạy giờ UTC còn phòng khám tính theo ngày
- * giờ Việt Nam — suy ngược lúc truy vấn sẽ lệch với ca đêm.
- */
+// Một ngày công thực tế; ngày lưu riêng theo giờ Việt Nam
 @Entity
 @Table(name = "attendance_records")
 @Getter
@@ -53,7 +48,7 @@ public class AttendanceRecord {
     @Column(length = 500)
     private String note;
 
-    /** Giờ ra do hệ thống tự điền vì người đó quên ra ca (không phải giờ ra thật). */
+    // Đánh dấu giờ ra do hệ thống tự điền
     @Column(name = "auto_closed", nullable = false)
     @Builder.Default
     private boolean autoClosed = false;
@@ -66,7 +61,7 @@ public class AttendanceRecord {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    /** Số phút đã làm; chưa ra ca thì chưa tính (0). */
+    // Số phút đã làm, chưa ra ca thì bằng 0
     public long workedMinutes() {
         return checkOutAt == null ? 0 : Duration.between(checkInAt, checkOutAt).toMinutes();
     }

@@ -4,11 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cartApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
-/**
- * Giỏ hàng dùng chung cho đầu trang và trang giỏ. Backend chỉ mở /cart cho CUSTOMER, nên
- * khách chưa đăng nhập hoặc người đăng nhập bằng tài khoản nội bộ sẽ không gọi — gọi vào
- * chỉ nhận 401/403 rồi bày lỗi vô cớ ra đầu trang.
- */
+// Giỏ hàng dùng chung, chỉ gọi khi là khách hàng
 export function useCart() {
   const { email, hasRole } = useAuth();
   const enabled = Boolean(email) && hasRole("CUSTOMER");
@@ -21,7 +17,7 @@ export function useCart() {
 
   return {
     ...query,
-    /** Người chưa đăng nhập vẫn xem được cửa hàng, chỉ không có giỏ. */
+    // Chỉ tải giỏ khi được phép
     enabled,
     itemCount: query.data?.totalItems ?? 0,
   };

@@ -14,17 +14,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * CN-08: bác sĩ bị khoá tài khoản thì không nhận thêm lịch mới.
- *
- * - Khoá: slot trống từ hôm nay trở đi chuyển BLOCKED (khách không thấy, hệ thống không xếp vào),
- *   và bác sĩ vào danh sách chặn để lượt sinh slot hằng đêm bỏ qua.
- * - Mở khoá: BLOCKED trở lại AVAILABLE, sinh bù slot cho những ngày bị bỏ qua lúc đang khoá.
- *
- * Lịch hẹn ĐÃ đặt với bác sĩ đó giữ nguyên — nhân viên tự liên hệ khách để đổi hoặc huỷ; tự huỷ
- * hàng loạt ở đây là quyết định thay khách.
- * Cả hai thao tác chạy lại nhiều lần vẫn cho cùng kết quả (RabbitMQ có thể giao trùng).
- */
+// Khoá bác sĩ thì chặn slot trống từ hôm nay, mở khoá thì mở lại và sinh bù slot
+// Lịch đã đặt giữ nguyên, chạy lại nhiều lần vẫn cùng kết quả
 @Slf4j
 @Service
 @RequiredArgsConstructor

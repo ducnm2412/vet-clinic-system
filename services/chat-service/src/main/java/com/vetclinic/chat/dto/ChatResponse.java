@@ -1,9 +1,6 @@
 package com.vetclinic.chat.dto;
 
-/**
- * @param source rule = câu soạn sẵn (không gọi Gemini), ai = Gemini trả lời,
- *               fallback = Gemini lỗi nên trả câu dự phòng
- */
+// Câu trả lời của chatbot, source cho biết từ câu soạn sẵn, Gemini hay câu dự phòng
 public record ChatResponse(String reply, String source) {
 
     public static final String RULE = "rule";

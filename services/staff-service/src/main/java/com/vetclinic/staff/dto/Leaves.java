@@ -7,13 +7,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Ghi ngày nghỉ: admin nhập tay khi có người báo nghỉ. */
+// DTO cho ghi ngày nghỉ
 public final class Leaves {
 
     private Leaves() {
     }
 
-    /** {@code dates}: nhiều ngày một lượt, như xếp ca. */
+    // Yêu cầu ghi nghỉ cho nhiều ngày một lượt
     public record CreateRequest(
             @NotNull UUID userId,
             @NotNull @Size(min = 1, max = 31) List<@NotNull LocalDate> dates,
@@ -24,10 +24,7 @@ public final class Leaves {
     public record Response(UUID id, UUID userId, LocalDate date, String reason) {
     }
 
-    /**
-     * {@code created}: ngày nghỉ vừa ghi; {@code skipped}: ngày đã ghi nghỉ từ trước;
-     * {@code removedShifts}: số ca đã xếp trong các ngày đó bị gỡ.
-     */
+    // Kết quả ghi nghỉ: ngày đã ghi, ngày bỏ qua và số ca bị gỡ
     public record CreateResult(List<Response> created, List<LocalDate> skipped, int removedShifts) {
     }
 }

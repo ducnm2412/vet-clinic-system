@@ -12,12 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Soạn thông báo trong app cho phía phòng khám (bác sĩ, admin, nhân viên quầy). Mỗi hàm trả rỗng khi
- * sự kiện không có gì để báo cho nhóm đó — người gọi bỏ qua chứ không lỗi.
- *
- * Văn bản thuần: tên bé do khách gõ không thể chèn mã vào giao diện.
- */
+// Soạn thông báo trong app cho bác sĩ, admin và nhân viên quầy
 public final class StaffNotificationFactory {
 
     public static final String DOCTOR_ASSIGNED = "DOCTOR_ASSIGNED";
@@ -33,11 +28,11 @@ public final class StaffNotificationFactory {
     private StaffNotificationFactory() {
     }
 
-    /** {@code type} là mã lưu vào cột type (frontend chọn biểu tượng theo đó). */
+    // Nội dung thông báo kèm mã loại
     public record Content(String type, String title, String message, String link) {
     }
 
-    /** Báo bác sĩ: được xếp lịch mới, hoặc lịch của mình bị huỷ. Chỉ khi sự kiện nêu rõ bác sĩ. */
+    // Báo bác sĩ khi được xếp lịch mới hoặc lịch bị huỷ
     public static Optional<Content> forDoctor(AppointmentNotificationEvent event) {
         if (event.doctorUserId() == null || event.type() == null) {
             return Optional.empty();
@@ -61,7 +56,7 @@ public final class StaffNotificationFactory {
         };
     }
 
-    /** Báo admin: khách vừa gửi yêu cầu đặt lịch, cần xếp bác sĩ. */
+    // Báo admin có yêu cầu đặt lịch mới cần xếp bác sĩ
     public static Optional<Content> forAdmin(AppointmentNotificationEvent event) {
         if (!"REQUEST_RECEIVED".equals(event.type())) {
             return Optional.empty();
@@ -73,7 +68,7 @@ public final class StaffNotificationFactory {
                 "/admin/appointment-requests"));
     }
 
-    /** Báo nhân viên quầy: khách vừa gửi yêu cầu đặt lịch (admin sẽ xếp bác sĩ, nhân viên theo dõi ở Lịch khám). */
+    // Báo nhân viên quầy có yêu cầu đặt lịch mới
     public static Optional<Content> forStaff(AppointmentNotificationEvent event) {
         if (!"REQUEST_RECEIVED".equals(event.type())) {
             return Optional.empty();
@@ -84,7 +79,7 @@ public final class StaffNotificationFactory {
                 "/staff/appointments"));
     }
 
-    /** Báo nhân viên quầy: có đơn hàng chờ xác nhận. Đơn online chỉ báo khi khách đã trả tiền. */
+    // Báo nhân viên quầy có đơn hàng chờ xác nhận
     public static Content newOrder(OrderPlacedEvent event) {
         boolean online = "ONLINE".equals(event.paymentMethod());
         String code = event.orderCode() == null || event.orderCode().isBlank() ? "mới" : event.orderCode().trim();
@@ -99,7 +94,7 @@ public final class StaffNotificationFactory {
                 "/staff/orders");
     }
 
-    /** Báo admin: có đơn hàng mới và ai đang phụ trách (hoặc chưa giao cho ai) để theo dõi, không phải xử lý. */
+    // Báo admin có đơn hàng mới và người phụ trách
     public static Content newOrderForAdmin(OrderPlacedEvent event) {
         boolean online = "ONLINE".equals(event.paymentMethod());
         String code = event.orderCode() == null || event.orderCode().isBlank() ? "mới" : event.orderCode().trim();
@@ -117,7 +112,7 @@ public final class StaffNotificationFactory {
                 "/admin/orders");
     }
 
-    /** Báo nhân viên quầy: bác sĩ vừa lưu bệnh án nên có phiếu thu chờ chốt số tiền. */
+    // Báo nhân viên quầy có phiếu thu chờ chốt số tiền
     public static Content paymentPending(int drugCount) {
         return new Content(PAYMENT_PENDING,
                 "Có phiếu thu mới chờ chốt số tiền",
@@ -127,10 +122,7 @@ public final class StaffNotificationFactory {
                 "/staff/payments");
     }
 
-    /**
-     * Nhắc người vừa được admin tạo tài khoản tự cập nhật hồ sơ. Rỗng với vai trò không có trang hồ sơ
-     * riêng (admin, khách).
-     */
+    // Nhắc bác sĩ hoặc nhân viên mới cập nhật hồ sơ
     public static Optional<Content> profileSetup(String role) {
         String link = role == null ? null : switch (role) {
             case "DOCTOR" -> "/doctor/profile";

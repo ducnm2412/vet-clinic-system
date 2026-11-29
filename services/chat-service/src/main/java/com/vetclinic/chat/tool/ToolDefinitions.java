@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.Set;
 
-/** Khai báo 4 công cụ chỉ đọc cho Gemini (function calling). Không có công cụ nào ghi dữ liệu. */
+// Khai báo 4 công cụ chỉ đọc cho Gemini
 public final class ToolDefinitions {
 
     public static final String LIST_CLINIC_SERVICES = "list_clinic_services";
@@ -21,7 +21,7 @@ public final class ToolDefinitions {
     private ToolDefinitions() {
     }
 
-    /** Phần "tools" của yêu cầu generateContent. */
+    // Phần tools của yêu cầu generateContent
     public static ArrayNode declarations(ObjectMapper mapper) {
         ArrayNode functions = mapper.createArrayNode();
 
@@ -59,7 +59,7 @@ public final class ToolDefinitions {
         ObjectNode function = mapper.createObjectNode();
         function.put("name", name);
         function.put("description", description);
-        // Hàm không tham số thì bỏ hẳn "parameters" (Gemini không nhận object rỗng không có properties).
+        // Hàm không tham số thì bỏ hẳn parameters
         if (parameters.has("properties")) {
             function.set("parameters", parameters);
         }

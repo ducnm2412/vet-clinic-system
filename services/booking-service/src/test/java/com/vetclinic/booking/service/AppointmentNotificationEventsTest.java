@@ -30,10 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-/**
- * Thư báo khách ở từng bước của lịch đặt theo yêu cầu. Test bọc transaction nên sự kiện chưa gửi
- * lên RabbitMQ (chỉ gửi sau commit) — ở đây chỉ kiểm sự kiện được phát đúng lúc, đúng nội dung.
- */
+// Kiểm tra sự kiện báo khách được phát đúng lúc và đúng nội dung
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -134,14 +131,14 @@ class AppointmentNotificationEventsTest {
 
         AppointmentResponse byCustomer = request("khach@example.com", TEN);
         appointments.cancelAppointment(byCustomer.id(), customer, false);
-        // Vẫn chỉ một thư huỷ — lần khách tự huỷ không thêm thư.
+        // Khách tự huỷ không phát thêm thư
         assertThat(sent(Type.CANCELLED_BY_CLINIC)).hasSize(1);
     }
 
     @Test
     void aCustomerCancellingTheirOwnRequestAsStaff_isNotMistakenForTheClinicCancelling() {
         AppointmentResponse r = request("khach@example.com", NINE);
-        // Nhân viên kiêm chủ lịch (cùng userId): vẫn là chính họ huỷ.
+        // Nhân viên huỷ lịch của chính mình thì không phát thư
         appointments.cancelAppointment(r.id(), customer, true);
         assertThat(sent(Type.CANCELLED_BY_CLINIC)).isEmpty();
     }
@@ -163,7 +160,7 @@ class AppointmentNotificationEventsTest {
         assertThat(only(Type.REQUEST_RECEIVED).doctorUserId()).isNull();
 
         assignment.propose(r.id(), doctor, day, TEN);
-        // Đang đề xuất: bác sĩ chưa nhận lịch nên chưa được báo.
+        // Đang đề xuất thì chưa báo bác sĩ
         assertThat(only(Type.PROPOSAL).doctorUserId()).isNull();
 
         assignment.acceptProposal(r.id(), customer);
@@ -206,7 +203,7 @@ class AppointmentNotificationEventsTest {
         assertThat(sent(Type.CANCELLED_BY_CUSTOMER)).isEmpty();
     }
 
-    // ---- helpers ----
+    // Hàm hỗ trợ
 
     private AppointmentResponse request(String email, LocalTime time) {
         return requests.createRequest(customer, email, "Bearer t",

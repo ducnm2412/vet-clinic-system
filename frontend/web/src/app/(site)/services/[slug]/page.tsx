@@ -1,13 +1,6 @@
 "use client";
 
-/*
-  Chi tiết một dịch vụ — dựng theo ảnh mẫu (skill image-to-ui): nền kem họa tiết dấu chân,
-  hero (breadcrumb dạng chip, tiêu đề 2 dòng, chip giá/thời lượng, chip điểm nổi bật, nút đặt
-  lịch, ảnh trên mảng cam), hộp giới thiệu 2 cột, "Khi nào cần…" + 4 bước quy trình xen kẽ
-  cam/xanh, mục Chi phí dạng accordion, cột phải: thẻ đặt lịch xanh + "Dịch vụ khác".
-  Thông tin dịch vụ (tên, giá, thời lượng) lấy từ booking-service; bài viết, quy trình, FAQ
-  hiện chỉ có ở nội dung mẫu (MOCK-TẠM) vì backend chưa lưu.
-*/
+// Trang chi tiết một dịch vụ
 
 import Link from "next/link";
 import { use } from "react";
@@ -25,9 +18,9 @@ import {
   ShieldCheck,
   Tag,
 } from "lucide-react";
-import { extraServiceArticles, serviceExtra } from "@/lib/content/service-content"; // MOCK-TẠM
+import { extraServiceArticles, serviceExtra } from "@/lib/content/service-content"; // MOCK-TẠM: dữ liệu mẫu tạm thời
 import { clinicServiceApi } from "@/lib/api";
-import { mockServiceDetails, type ArticleBlock } from "@/lib/api/mock-data"; // MOCK-TẠM
+import { mockServiceDetails, type ArticleBlock } from "@/lib/api/mock-data"; // MOCK-TẠM: dữ liệu mẫu tạm thời
 import { formatPrice } from "@/lib/utils/format";
 import { CLINIC } from "@/config/clinic";
 import { Paw } from "@/components/site/Decor";
@@ -36,7 +29,7 @@ const ORANGE = "#f57c1f";
 const GREEN = "#1f4a3c";
 const FALLBACK_IMG = "/img/cham-soc.jpg";
 
-/** Họa tiết dấu chân lặp lại làm nền trang (SVG nhúng, màu cam rất nhạt). */
+// Hoạ tiết dấu chân làm nền trang
 const PAW_PATTERN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23f9c79a' fill-opacity='0.35'%3E%3Cg transform='translate(18 20) rotate(-15)'%3E%3Cellipse cx='12' cy='16' rx='7' ry='6'/%3E%3Ccircle cx='3' cy='7' r='3'/%3E%3Ccircle cx='9' cy='2' r='3'/%3E%3Ccircle cx='16' cy='2' r='3'/%3E%3Ccircle cx='21' cy='7' r='3'/%3E%3C/g%3E%3Cg transform='translate(88 86) rotate(20)'%3E%3Cellipse cx='12' cy='16' rx='7' ry='6'/%3E%3Ccircle cx='3' cy='7' r='3'/%3E%3Ccircle cx='9' cy='2' r='3'/%3E%3Ccircle cx='16' cy='2' r='3'/%3E%3Ccircle cx='21' cy='7' r='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")";
 
@@ -47,7 +40,7 @@ interface Section {
   imgs: string[];
 }
 
-/** Tách bài viết thành: đoạn mở đầu + các mục theo tiêu đề h2/h3. */
+// Tách bài viết thành đoạn mở đầu và các mục
 function parseArticle(blocks: ArticleBlock[]) {
   const intro: string[] = [];
   const sections: Section[] = [];
@@ -92,16 +85,16 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
   const { intro, sections } = parseArticle(article?.blocks.slice(1) ?? []);
   const booking = `/appointments/create?service=${service.slug}`;
 
-  // Tiêu đề 2 dòng: phần trước "—" to, phần sau nhỏ hơn (như ảnh mẫu).
+  // Tách tiêu đề thành hai dòng
   const fullTitle = article?.title ?? service.name;
   const [titleMain, titleSub] = fullTitle.split(/\s+[—–-]\s+/, 2);
 
-  // Mục "Chi phí" đưa xuống cạnh FAQ; mục danh sách đầu tiên làm "Khi nào cần…".
+  // Chọn mục chi phí và mục danh sách đầu tiên
   const costSection = sections.find((s) => /chi phí|giá/i.test(s.title));
   const rest = sections.filter((s) => s !== costSection);
   const checklist = rest.find((s) => s.items.length > 0);
   const afterChecklist = rest.filter((s) => s !== checklist);
-  // Mục ngắn đầu tiên (không ảnh, ≤ 2 đoạn) đặt dưới checklist như ảnh mẫu; còn lại xuống dưới.
+  // Chọn mục ngắn đặt dưới danh sách kiểm tra
   const sideNote = afterChecklist.find((s) => s.imgs.length === 0 && s.items.length === 0 && s.paras.length <= 2);
   const longSections = afterChecklist.filter((s) => s !== sideNote);
 
@@ -111,7 +104,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
   return (
     <div className="relative pb-16" style={{ backgroundColor: "#fff8f1", backgroundImage: PAW_PATTERN }}>
       <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
-        {/* ---------- Hero ---------- */}
+        {/* Phần hero */}
         <section className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fff9f2_0%,#ffeedd_55%,#ffe0c2_100%)] px-6 py-10 shadow-[0_10px_40px_-24px_rgba(160,80,20,0.45)] sm:px-10 md:py-12">
           <Paw className="left-[50%] top-8 size-10 -rotate-12 text-[#f9a55c]/80" />
           <Paw className="bottom-6 right-6 size-14 rotate-12 text-[#f9a55c]" />
@@ -182,7 +175,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
           </div>
         </section>
 
-        {/* ---------- Hộp giới thiệu 2 cột ---------- */}
+        {/* Hộp giới thiệu hai cột */}
         {(introLeft || introRight) && (
           <section className="mt-8 grid gap-6 rounded-[28px] bg-[#fff1e3]/90 px-6 py-6 text-[15px] leading-relaxed text-[#2b1d14] md:grid-cols-2 md:divide-x md:divide-[#f3d5b5] md:px-10">
             <p>{introLeft}</p>
@@ -190,7 +183,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
           </section>
         )}
 
-        {/* ---------- Nội dung + cột phải ---------- */}
+        {/* Nội dung và cột phải */}
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_280px]">
           <div className="min-w-0">
             <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
@@ -237,7 +230,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
               </ol>
             </div>
 
-            {/* Các mục dài của bài viết (nếu có) */}
+            {/* Các mục dài của bài viết */}
             {longSections.map((s) => (
               <div key={s.title} className="mt-10">
                 <SectionTitle>{s.title}</SectionTitle>
@@ -264,7 +257,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
               </div>
             ))}
 
-            {/* ---------- Chi phí + FAQ ---------- */}
+            {/* Chi phí và câu hỏi thường gặp */}
             <div className="mt-10">
               <h2 className="flex items-center gap-2.5 text-2xl font-extrabold" style={{ color: GREEN }}>
                 <Tag className="size-6 -rotate-45 fill-current" style={{ color: ORANGE }} /> Chi phí
@@ -291,7 +284,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          {/* ---------- Cột phải ---------- */}
+          {/* Cột phải */}
           <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-3xl p-6 text-white shadow-xl" style={{ background: GREEN }}>
               <p className="text-xl font-extrabold leading-snug">Đặt lịch {service.name.toLowerCase()}</p>

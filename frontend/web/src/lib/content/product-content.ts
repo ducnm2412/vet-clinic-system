@@ -1,4 +1,4 @@
-// MOCK-TẠM: nội dung minh hoạ cho trang chi tiết sản phẩm (backend chỉ có một dòng mô tả).
+// MOCK-TẠM: nội dung minh hoạ cho trang chi tiết sản phẩm
 import type { Product } from "@/types";
 
 export interface ProductContent {

@@ -12,10 +12,7 @@ import { MedicalRecordList } from "@/components/pet/PetHistory";
 import { PetThumb } from "@/components/pet/PetThumb";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui";
 
-/**
- * Lịch sử khám của 1 thú cưng — mở từ thẻ thú cưng ở trang "Thú cưng". Gộp mọi bệnh án
- * qua các lần khám (GET /pets/{petId}/medical-records), mới nhất trước.
- */
+// Trang lịch sử khám của một thú cưng
 export default function DoctorPetRecordsPage() {
   const { id } = useParams<{ id: string }>();
 

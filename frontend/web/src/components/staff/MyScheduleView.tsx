@@ -13,13 +13,13 @@ import type { Shift } from "@/types";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-/** yyyy-MM-dd theo giờ máy (không qua toISOString để khỏi lệch ngày do múi giờ). */
+// Ngày dạng yyyy-MM-dd theo giờ máy
 function iso(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Các ô của lưới tháng, bắt đầu từ thứ Hai; null là ô đệm ngoài tháng. */
+// Các ô của lưới tháng, bắt đầu từ thứ Hai
 function monthCells(first: Date): (string | null)[] {
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -29,10 +29,7 @@ function monthCells(first: Date): (string | null)[] {
   return cells;
 }
 
-/**
- * Lịch làm của chính mình theo tháng: ngày nào có ca, ca mấy giờ. Dùng chung cho nhân viên và bác sĩ —
- * backend chỉ trả ca đúng người khi truyền userId của mình. Xếp ca là việc của admin nên ở đây chỉ xem.
- */
+// Lịch làm việc của chính mình theo tháng
 export function MyScheduleView() {
   const { userId } = useAuth();
   const [month, setMonth] = useState(() => {

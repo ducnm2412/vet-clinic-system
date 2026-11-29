@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 
-/** Đồng hồ chỉnh tay được cho test (múi giờ Việt Nam như bean Clock thật). */
+// Đồng hồ chỉnh tay được cho test, theo giờ Việt Nam
 public class MutableClock extends Clock {
 
     private volatile Instant now;

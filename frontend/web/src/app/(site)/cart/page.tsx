@@ -210,7 +210,7 @@ function CartItems({ items }: { items: CartItem[] }) {
   );
 }
 
-/** CartItem không có ảnh, nên hỏi product-service theo id (dùng chung cache với trang sản phẩm). */
+// Ảnh sản phẩm trong giỏ, tra theo id sản phẩm
 function ItemThumb({ productId, sku }: { productId: string; sku: string }) {
   const product = useQuery({ queryKey: ["products", productId], queryFn: () => productApi.byId(productId) });
   const url = product.data?.imageUrl;
@@ -262,8 +262,7 @@ function CheckoutPanel({ subtotal, checkoutable }: { subtotal: number; checkouta
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
-  // CN-10: sổ địa chỉ. Gọi hỏng hay chưa khai địa chỉ nào thì phần này biến mất, khách vẫn gõ
-  // tay như trước — không chặn việc đặt hàng chỉ vì một tiện ích.
+  // Tải sổ địa chỉ, lỗi thì để khách gõ tay
   const addresses = useQuery({ queryKey: ["addresses"], queryFn: customerApi.addresses });
   const saved = addresses.data ?? [];
 
@@ -277,8 +276,7 @@ function CheckoutPanel({ subtotal, checkoutable }: { subtotal: number; checkouta
         paymentMethod: method,
       });
       if (method !== "ONLINE") return { order, paymentUrl: null };
-      // Đơn đã tạo xong rồi mới xin link trả tiền. Xin hỏng thì khách vẫn có đơn và bấm "Thanh toán
-      // ngay" được ở trang đơn, nên không coi cả lần đặt là thất bại.
+      // Tạo đơn xong mới xin link thanh toán
       try {
         const init = await orderApi.startPayment(order.id);
         return { order, paymentUrl: init.paymentUrl };
@@ -409,10 +407,7 @@ function CheckoutPanel({ subtotal, checkoutable }: { subtotal: number; checkouta
             <dt className="font-semibold" style={{ color: GREEN }}>Tạm tính</dt>
             <dd className="tnum text-[20px] font-extrabold" style={{ color: ORANGE }}>{formatPrice(subtotal)}</dd>
           </div>
-          {/*
-            Không đoán phí giao. order-service chỉ tính `shippingFee` lúc tạo đơn, nên nói
-            đúng như vậy còn hơn hiện một con số rồi lệch với đơn thật.
-          */}
+          {/* Không hiện phí giao vì chỉ tính lúc tạo đơn */}
           <div className="flex justify-between gap-4 text-[14px] text-[#3b2a20]">
             <dt>Phí giao hàng</dt>
             <dd>Tính khi phòng khám nhận đơn</dd>

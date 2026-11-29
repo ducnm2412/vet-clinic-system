@@ -13,13 +13,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Giới hạn số lượt gọi Gemini: cửa sổ trượt theo từng người (vãng lai theo IP, đã đăng nhập theo
- * userId) cộng trần tổng số lượt mỗi ngày. Bộ đếm nằm trong bộ nhớ nên chỉ đúng với một instance;
- * cần chạy nhiều instance thì chuyển sang Redis (đã có trong docker-compose).
- *
- * Câu trả lời của tầng rule (khẩn cấp, chào hỏi...) không đi qua đây nên không tốn hạn mức.
- */
+// Giới hạn số lượt gọi Gemini theo từng người và trần tổng mỗi ngày, đếm trong bộ nhớ
 @Component
 public class RateLimiter {
 
@@ -36,7 +30,7 @@ public class RateLimiter {
         this.clock = clock;
     }
 
-    /** Ghi nhận một lượt, hoặc ném RateLimitExceededException nếu người này (hay cả hệ thống hôm nay) đã hết hạn mức. */
+    // Ghi nhận một lượt hoặc ném lỗi nếu đã hết hạn mức
     public synchronized void acquire(Caller caller) {
         long now = clock.millis();
         long windowMillis = Duration.ofMinutes(config.windowMinutes()).toMillis();

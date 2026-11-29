@@ -35,13 +35,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-09 → CN-12.
- *
- * Hai nhánh tách hẳn nhau: {@code /pets/me/**} là thú cưng của chính khách (chủ nuôi lấy từ
- * token, không nhận từ client), còn {@code /pets/**} là tra cứu của người trong phòng khám.
- * Khai literal "me" trước mẫu "{id}" nên Spring không bắt nhầm "me" thành một UUID.
- */
+// API thú cưng: nhánh /pets/me cho khách tự quản lý, nhánh /pets cho người trong phòng khám
+// Khai đường dẫn me trước {id} để Spring không hiểu nhầm thành UUID
 @RestController
 @RequestMapping("/pets")
 @RequiredArgsConstructor
@@ -50,7 +45,7 @@ public class PetController {
     private final PetService petService;
     private final MedicalRecordService medicalRecordService;
 
-    // ---------- khách tự quản lý thú cưng của mình ----------
+    // Nhóm API khách tự quản lý thú cưng của mình
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -86,7 +81,7 @@ public class PetController {
         petService.delete(me.userId(), petId);
     }
 
-    /** Tải ảnh đại diện (JPG/PNG/WebP, tối đa 5MB); ảnh mới ghi đè ảnh cũ. */
+    // Tải ảnh đại diện cho thú cưng, ảnh mới ghi đè ảnh cũ
     @PostMapping(value = "/me/{petId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('CUSTOMER')")
     public PetResponse uploadPhoto(@PathVariable UUID petId, @RequestParam("file") MultipartFile file,
@@ -94,24 +89,21 @@ public class PetController {
         return petService.uploadPhoto(me.userId(), petId, file);
     }
 
-    /**
-     * Đọc ảnh: khách chỉ xem được ảnh con của mình, người trong phòng khám xem được mọi con. Literal
-     * "photos" đứng riêng nên không đụng {@code /{petId}}.
-     */
+    // Trả ảnh thú cưng, khách chỉ xem được ảnh con của mình
     @GetMapping("/photos/{petId}")
     @PreAuthorize("hasAnyRole('CUSTOMER','DOCTOR','STAFF','ADMIN')")
     public ResponseEntity<Resource> getPhoto(@PathVariable UUID petId, Authentication authentication,
                                              @AuthenticationPrincipal AuthenticatedUser me) {
         boolean clinicSide = RoleUtils.hasAnyRole(authentication, "DOCTOR", "STAFF", "ADMIN");
         PetPhotoStorageService.StoredPhoto photo = petService.loadPhoto(petId, clinicSide ? null : me.userId());
-        // URL luôn kèm ?v=<photoVersion> nên đổi ảnh là đổi URL — cache lâu được.
+        // URL ảnh luôn kèm phiên bản nên có thể cho trình duyệt lưu cache lâu
         return ResponseEntity.ok()
                 .contentType(photo.mediaType())
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
                 .body(photo.resource());
     }
 
-    /** CN-24: lịch sử khám của con vật mình nuôi, mới nhất trước. */
+    // Lịch sử khám của thú cưng do khách nuôi, mới nhất trước
     @GetMapping("/me/{petId}/medical-records")
     @PreAuthorize("hasRole('CUSTOMER')")
     public List<MedicalRecordResponse> myPetHistory(@PathVariable UUID petId,
@@ -119,12 +111,9 @@ public class PetController {
         return medicalRecordService.historyOfMyPet(me.userId(), petId);
     }
 
-    // ---------- tra cứu trong phòng khám ----------
+    // Nhóm API tra cứu dành cho người trong phòng khám
 
-    /**
-     * CN-19: nhân viên lập hồ sơ thú cưng hộ khách tại quầy. Chủ nuôi nằm trong thân request —
-     * nhánh duy nhất không lấy chủ nuôi từ token, và chỉ nhân viên phòng khám gọi được.
-     */
+    // Nhân viên tạo hồ sơ thú cưng hộ khách tại quầy, chủ nuôi lấy từ request
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
@@ -132,7 +121,7 @@ public class PetController {
         return petService.createFor(request.ownerUserId(), request.pet());
     }
 
-    /** Thú cưng của nhiều chủ một lượt — trang Khách hàng của admin dùng. */
+    // Lấy thú cưng của nhiều chủ nuôi trong một lần gọi
     @GetMapping("/by-owners")
     @PreAuthorize("hasAnyRole('DOCTOR','STAFF','ADMIN')")
     public List<PetResponse> byOwners(@RequestParam List<UUID> ownerUserIds) {
@@ -151,7 +140,7 @@ public class PetController {
         return petService.getById(petId);
     }
 
-    /** CN-24: toàn bộ lượt khám trước đây của một con vật — bác sĩ cần trước khi khám tiếp. */
+    // Toàn bộ lịch sử khám của một thú cưng cho bác sĩ và nhân viên xem
     @GetMapping("/{petId}/medical-records")
     @PreAuthorize("hasAnyRole('DOCTOR','STAFF','ADMIN')")
     public List<MedicalRecordResponse> history(@PathVariable UUID petId) {

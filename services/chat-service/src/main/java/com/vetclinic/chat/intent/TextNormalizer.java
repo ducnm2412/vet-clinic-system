@@ -3,10 +3,7 @@ package com.vetclinic.chat.intent;
 import java.text.Normalizer;
 import java.util.Locale;
 
-/**
- * Chuẩn hoá tiếng Việt để so khớp rule: bỏ dấu, đ→d, chữ thường, ký tự lạ thành khoảng trắng.
- * Khách hay gõ không dấu ("meo bi co giat") nên rule luôn so trên dạng này.
- */
+// Chuẩn hoá tiếng Việt để so khớp luật: bỏ dấu, chữ thường, ký tự lạ thành khoảng trắng
 public final class TextNormalizer {
 
     private TextNormalizer() {

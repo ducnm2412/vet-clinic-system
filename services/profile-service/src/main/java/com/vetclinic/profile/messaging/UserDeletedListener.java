@@ -17,7 +17,7 @@ public class UserDeletedListener {
     private final DoctorProfileService doctorProfileService;
     private final StaffProfileService staffProfileService;
 
-    // Không biết user vừa xoá từng có role gì — thử xoá cả 3 loại profile, cái nào không có thì no-op.
+    // Xóa hồ sơ của user đã bị xóa ở cả ba loại hồ sơ
     @RabbitListener(queues = RabbitMQConfig.USER_DELETED_QUEUE)
     public void onUserDeleted(UserDeletedEvent event) {
         log.info("Received user.deleted event for userId={}", event.userId());

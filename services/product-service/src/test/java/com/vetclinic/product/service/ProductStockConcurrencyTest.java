@@ -25,15 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * VD-02 và VD-14: hai thao tác sửa kho chạy cùng lúc.
- *
- * Phải chạy trên database thật (`product_db_test`) và KHÔNG bọc `@Transactional`: hai luồng cần
- * nhìn thấy dữ liệu đã commit của nhau, đúng như hai request thật. TestDatabaseGuard chặn nếu ai
- * đó trỏ vào database đang dùng.
- *
- * Bỏ khoá dòng trong ProductRepository là hai test này hỏng ngay: đọc cùng số tồn cũ rồi ghi đè.
- */
+// Kiểm tra hai thao tác sửa kho chạy cùng lúc trên database thật
 @SpringBootTest(properties = "eureka.client.enabled=false")
 class ProductStockConcurrencyTest {
 
@@ -71,7 +63,7 @@ class ProductStockConcurrencyTest {
         return productRepository.findById(productId).orElseThrow().getStockQuantity();
     }
 
-    /** Chạy hai việc thật sự cùng lúc, trả về số việc thành công. */
+    // Chạy hai việc cùng lúc, trả về số việc thành công
     private int runTogether(Runnable first, Runnable second) throws InterruptedException {
         CountDownLatch startLine = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(2);
@@ -85,7 +77,7 @@ class ProductStockConcurrencyTest {
                     task.run();
                     succeeded.incrementAndGet();
                 } catch (InsufficientStockException expected) {
-                    // Đúng như mong đợi: người thứ hai không còn hàng để trừ.
+                    // Người thứ hai không còn hàng để trừ
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } finally {

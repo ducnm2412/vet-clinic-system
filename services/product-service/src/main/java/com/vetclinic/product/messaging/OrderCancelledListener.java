@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** Hoàn hàng về kho khi đơn đã xác nhận bị huỷ. */
+// Hoàn hàng về kho khi đơn bị huỷ
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class OrderCancelledListener {
                             line.quantity(), line.productId(), event.orderId());
                 }
             } catch (ResourceNotFoundException e) {
-                // Sản phẩm đã bị xoá — ném lại chỉ khiến broker giao lại vô hạn.
+                // Chỉ ghi log, không ném lại để tránh giao lại vô hạn
                 log.error("Không hoàn được kho cho sản phẩm {} (đơn {}): {}",
                         line.productId(), event.orderId(), e.getMessage());
             }

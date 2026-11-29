@@ -37,14 +37,14 @@ public record OrderResponse(
         String transferReference,
         Instant cancelledAt,
         String cancelReason,
-        // Đơn online đã trả tiền nhưng bị huỷ: nhân viên cần hoàn tiền thủ công cho khách.
+        // Đơn online đã trả nhưng bị huỷ, cần hoàn tiền
         boolean refundRequired,
-        // Tiến trình hoàn tiền (PENDING tự động / REFUNDED / FAILED / MANUAL_REQUIRED); null nếu không cần hoàn.
+        // Trạng thái hoàn tiền, null nếu không cần hoàn
         RefundStatus refundStatus,
-        // Đã hoàn tiền thủ công: lúc ghi nhận và ghi chú (mã giao dịch hoàn…); null nếu chưa.
+        // Thời điểm ghi nhận hoàn tiền thủ công
         Instant refundedAt,
         String refundNote,
-        // Nhân viên phụ trách đơn (được chia hoặc tự nhận); null nếu chưa ai.
+        // Nhân viên phụ trách đơn, null nếu chưa có
         UUID assignedStaffId,
         String assignedStaffName
 ) {

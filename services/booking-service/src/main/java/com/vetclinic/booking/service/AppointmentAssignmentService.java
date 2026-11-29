@@ -24,19 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Admin xếp các yêu cầu đặt lịch của khách vào bác sĩ.
- *
- * Xếp bác sĩ nghĩa là gắn lịch vào khung giờ (slot) của bác sĩ đó, tạo slot nếu chưa có. Từ đó
- * lịch là một lịch thường như đặt kiểu cũ: trang của bác sĩ, thống kê và việc huỷ (trả slot) đều
- * chạy bằng code sẵn có.
- *
- * Giờ đề xuất cũng giữ sẵn slot của bác sĩ ngay lúc đề xuất (trạng thái chờ khách đồng ý). Không
- * giữ thì trong lúc khách cân nhắc, bác sĩ đó có thể bị xếp việc khác và lời đề xuất thành vô nghĩa.
- * Khách từ chối thì huỷ lịch, slot tự được trả.
- *
- * Lịch trực không bắt buộc: bác sĩ ngoài ca vẫn xếp được, chỉ được đánh dấu để admin biết.
- */
+// Admin xếp yêu cầu đặt lịch vào slot của bác sĩ hoặc đề xuất giờ khác
 @Service
 @RequiredArgsConstructor
 public class AppointmentAssignmentService {
@@ -57,10 +45,7 @@ public class AppointmentAssignmentService {
         return appointmentRepository.findAwaiting(AWAITING).stream().map(appointmentService::toResponse).toList();
     }
 
-    /**
-     * Bác sĩ nào xếp được vào lịch này, vào giờ {@code date}/{@code time} (mặc định là giờ khách
-     * mong muốn). Trả cả bác sĩ đang bận kèm cờ {@code free=false} để admin thấy vì sao không chọn được.
-     */
+    // Danh sách bác sĩ cho một lịch ở giờ chỉ định, kèm cờ rảnh hay bận
     @Transactional(readOnly = true)
     public List<DoctorAvailabilityResponse> availableDoctors(UUID appointmentId, LocalDate date, LocalTime time) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
@@ -81,7 +66,7 @@ public class AppointmentAssignmentService {
                 .toList();
     }
 
-    /** Xếp bác sĩ đúng giờ khách mong muốn: lịch thành CONFIRMED. */
+    // Xếp bác sĩ đúng giờ khách mong muốn, lịch chuyển sang CONFIRMED
     @Transactional
     public AppointmentResponse assign(UUID appointmentId, UUID doctorUserId) {
         Appointment appointment = lockedAppointment(appointmentId);
@@ -93,7 +78,7 @@ public class AppointmentAssignmentService {
         LocalDate date = appointment.getPreferredDate();
         LocalTime time = appointment.getPreferredTime();
         requireOnShift(doctorUserId, date, time);
-        // Chỉ cần giờ chưa trôi qua: lúc khách gửi, giờ đã được kiểm tra hợp lệ rồi.
+        // Chỉ cần giờ chưa trôi qua
         LocalDate today = LocalDate.now(ClinicSchedule.ZONE_ID);
         if (date.isBefore(today)
                 || (date.isEqual(today) && !time.isAfter(LocalTime.now(ClinicSchedule.ZONE_ID)))) {
@@ -110,10 +95,7 @@ public class AppointmentAssignmentService {
         return appointmentService.toResponse(appointment);
     }
 
-    /**
-     * Đề xuất giờ khác (và bác sĩ rảnh giờ đó) khi không xếp được đúng giờ khách chọn. Lịch chuyển
-     * sang chờ khách đồng ý; đề xuất lại lần nữa thì đổi lời đề xuất cũ.
-     */
+    // Đề xuất giờ khác và bác sĩ rảnh, lịch chuyển sang chờ khách đồng ý
     @Transactional
     public AppointmentResponse propose(UUID appointmentId, UUID doctorUserId, LocalDate date, LocalTime time) {
         Appointment appointment = lockedAppointment(appointmentId);
@@ -130,8 +112,7 @@ public class AppointmentAssignmentService {
 
         appointmentRepository.advisoryLock(AppointmentRequestService.lockKey(date, time));
 
-        // Giờ đề xuất cũng chiếm chỗ như một yêu cầu: để quá số bác sĩ thì các yêu cầu khác đang chờ
-        // ở giờ đó sẽ không còn ai để xếp. Lịch này tự đang chiếm chỗ ở giờ cũ của nó, không tính hai lần.
+        // Giờ đề xuất cũng chiếm chỗ, không tính hai lần nếu lịch đang ở đúng giờ đó
         boolean occupiesTarget = date.equals(appointment.effectiveDate()) && time.equals(appointment.effectiveStartTime());
         long self = occupiesTarget ? 1 : 0;
         if (appointmentRepository.countOccupying(date, time) - self >= doctorDirectory.activeDoctorCount()) {
@@ -156,11 +137,11 @@ public class AppointmentAssignmentService {
         return appointmentService.toResponse(appointment);
     }
 
-    /** Khách đồng ý giờ phòng khám đề xuất: lịch thành CONFIRMED, slot đã giữ sẵn từ lúc đề xuất. */
+    // Khách đồng ý giờ đề xuất, lịch chuyển sang CONFIRMED
     @Transactional
     public AppointmentResponse acceptProposal(UUID appointmentId, UUID customerUserId) {
         Appointment appointment = lockedAppointment(appointmentId);
-        // Không phải chủ thì báo không tìm thấy, như huỷ lịch — không lộ lịch đó có tồn tại.
+        // Không phải chủ lịch thì báo không tìm thấy
         if (!appointment.getCustomerUserId().equals(customerUserId)) {
             throw new ResourceNotFoundException("Appointment not found: " + appointmentId);
         }
@@ -173,17 +154,14 @@ public class AppointmentAssignmentService {
         return appointmentService.toResponse(appointment);
     }
 
-    // ---- nội bộ ----
+    // Các hàm nội bộ
 
     private Appointment lockedAppointment(UUID appointmentId) {
         return appointmentRepository.findByIdForUpdate(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found: " + appointmentId));
     }
 
-    /**
-     * Chỉ xếp lịch cho bác sĩ có ca làm việc bao trùm giờ khám, dù bác sĩ chưa chấm công (chấm công là việc
-     * xảy ra trong ngày, còn lịch thì xếp trước). Ca nửa ngày xếp từ trước vẫn đúng: ca 08–12 không nhận lịch 14:00.
-     */
+    // Chỉ xếp lịch cho bác sĩ có ca làm việc bao trùm giờ khám
     private void requireOnShift(UUID doctorUserId, LocalDate date, LocalTime time) {
         boolean onShift = doctorShiftRepository.findByDoctorUserIdAndDate(doctorUserId, date).stream()
                 .anyMatch(shift -> shift.covers(time));
@@ -200,11 +178,7 @@ public class AppointmentAssignmentService {
         }
     }
 
-    /**
-     * Giữ slot của bác sĩ ở giờ này cho lịch {@code owner}: dùng slot sẵn có nếu đang trống, tạo mới
-     * nếu chưa có, từ chối nếu bác sĩ đã có lịch khác. Chính slot lịch này đang giữ không tính là bận.
-     * Gọi sau khi đã khoá theo khung giờ.
-     */
+    // Giữ slot của bác sĩ ở giờ này cho lịch, tạo mới nếu chưa có, báo lỗi nếu bác sĩ đã bận
     private AppointmentSlot claimSlot(UUID doctorUserId, LocalDate date, LocalTime time, Appointment owner) {
         AppointmentSlot slot = slotRepository.findByDoctorUserIdAndDate(doctorUserId, date).stream()
                 .filter(s -> s.getStartTime().equals(time)).findFirst().orElse(null);

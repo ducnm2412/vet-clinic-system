@@ -37,7 +37,7 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // 1 bệnh án (đơn thuốc) chỉ có tối đa 1 payment — khớp PrescriptionCreatedEvent.medicalRecordId.
+    // Mỗi bệnh án chỉ có tối đa một khoản thu
     @Column(name = "medical_record_id", nullable = false, unique = true)
     private UUID medicalRecordId;
 
@@ -47,19 +47,18 @@ public class Payment {
     @Column(name = "customer_user_id", nullable = false)
     private UUID customerUserId;
 
-    // NULL khi mới tạo từ prescription.created (status PENDING_AMOUNT) — chưa có price catalog
-    // ở pet-service nên staff phải nhập tay; chuyển sang PENDING sau khi nhập xong.
+    // Số tiền, null khi mới tạo và chờ nhân viên nhập
     @Column(precision = 12, scale = 2)
     private BigDecimal amount;
 
-    // Dịch vụ khách đã đặt và tiền dịch vụ (giá tham khảo lúc kê, quầy sửa được); amount = service_amount + thuốc.
+    // Tên dịch vụ và tiền dịch vụ; tổng tiền gồm dịch vụ cộng thuốc
     @Column(name = "service_name", length = 120)
     private String serviceName;
 
     @Column(name = "service_amount", precision = 12, scale = 2)
     private BigDecimal serviceAmount;
 
-    // NULL cho tới khi khách hàng/staff chọn phương thức lúc thanh toán.
+    // Phương thức thanh toán, null cho tới khi thanh toán
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private PaymentMethod method;

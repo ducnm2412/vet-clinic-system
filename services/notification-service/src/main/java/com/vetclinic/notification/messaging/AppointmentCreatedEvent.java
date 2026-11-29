@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** Mirror của booking-service AppointmentCreatedEvent (CN-43). */
+// Sự kiện lịch hẹn mới, khớp với bản bên booking-service
 public record AppointmentCreatedEvent(
         UUID appointmentId,
         UUID slotId,

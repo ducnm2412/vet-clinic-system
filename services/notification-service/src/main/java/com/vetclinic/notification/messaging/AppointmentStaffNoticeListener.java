@@ -8,13 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Báo phía phòng khám về lịch đặt, qua thông báo trong app (không email):
- * bác sĩ được xếp lịch hoặc lịch của mình bị huỷ, admin có yêu cầu đặt lịch mới cần xếp, và nhân viên quầy
- * có ca làm đúng ngày khách hẹn biết có yêu cầu đặt lịch mới (không ai có ca thì báo tất cả nhân viên).
- *
- * Nghe cùng routing key với thư báo khách nhưng hàng đợi riêng, nên hai việc không kéo nhau thử lại.
- */
+// Báo bác sĩ, admin và nhân viên quầy về lịch hẹn qua thông báo trong app
 @Slf4j
 @Component
 @RequiredArgsConstructor

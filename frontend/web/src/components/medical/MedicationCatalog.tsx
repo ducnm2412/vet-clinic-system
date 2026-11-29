@@ -23,13 +23,7 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * Danh mục thuốc dùng chung của phòng khám, do ADMIN quản lý (trang /admin/medications).
- * Bác sĩ không có trang riêng, chỉ được gợi ý tên thuốc từ đây khi kê đơn.
- *
- * Không có nút xoá: đơn mẫu trỏ vào thuốc, nên ngừng dùng thì ẩn khỏi gợi ý (giống dịch vụ
- * và sản phẩm). Đơn đã kê không bị ảnh hưởng vì lưu tên thuốc dạng chữ.
- */
+// Danh mục thuốc dùng chung do admin quản lý
 export function MedicationCatalog() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -39,18 +33,18 @@ export function MedicationCatalog() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Medication | null>(null);
 
-  // Gõ xong mới tìm: mỗi phím một request là lãng phí, và danh sách sẽ nháy liên tục.
+  // Chờ gõ xong mới tìm
   const q = useDebouncedValue(keyword.trim());
 
   const medications = useQuery({
     queryKey: ["medications", "catalog", q, includeInactive],
     queryFn: () => medicationApi.search(q, { includeInactive, limit: MEDICATION_MAX_LIMIT }),
-    // Giữ danh sách cũ trong lúc tải kết quả mới để bảng không chớp thành khung xương.
+    // Giữ danh sách cũ trong lúc tải để bảng không chớp
     placeholderData: keepPreviousData,
   });
 
   const toggle = useMutation({
-    // hide trả 204 còn unhide trả Medication — gộp về void để hai nhánh cùng một kiểu.
+    // Gộp kết quả ẩn và hiện về void
     mutationFn: async (m: Medication) => {
       if (m.active) await medicationApi.hide(m.id);
       else await medicationApi.unhide(m);
@@ -220,7 +214,7 @@ export function MedicationCatalog() {
           />
         )}
 
-        {/* Backend trả tối đa 50 dòng và chưa có phân trang: đủ 50 thì có thể còn thuốc chưa hiện. */}
+        {/* Báo có thể còn thuốc chưa hiện khi đủ 50 dòng */}
         {rows.length >= MEDICATION_MAX_LIMIT && (
           <p className="border-t border-line px-4 py-2.5 text-xs text-bark">
             Đang hiện {MEDICATION_MAX_LIMIT} thuốc đầu tiên. Gõ tên vào ô tìm kiếm để lọc thêm.

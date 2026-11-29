@@ -27,14 +27,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    // 503: product-service không trả lời, nhân viên bấm lại sau là được (VD-14).
+    // Dịch vụ phụ thuộc không trả lời thì trả 503 để thử lại sau
     @ExceptionHandler({StockServiceUnavailableException.class, PaymentServiceUnavailableException.class,
             GatewayUnavailableException.class})
     public ResponseEntity<ErrorResponse> handleStockServiceDown(RuntimeException ex) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
-    // Kết quả thanh toán sai chữ ký: không tiết lộ chi tiết cho phía gọi.
+    // Sai chữ ký thanh toán thì không tiết lộ chi tiết
     @ExceptionHandler(InvalidGatewaySignatureException.class)
     public ResponseEntity<ErrorResponse> handleBadSignature(InvalidGatewaySignatureException ex) {
         return build(HttpStatus.BAD_REQUEST, "Dữ liệu thanh toán không hợp lệ");

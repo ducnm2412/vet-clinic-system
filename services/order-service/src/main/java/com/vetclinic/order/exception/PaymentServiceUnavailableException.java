@@ -1,9 +1,6 @@
 package com.vetclinic.order.exception;
 
-/**
- * Không đọc được khoản khám từ payment-service lúc lập hoá đơn tại quầy (service tắt, quá hạn,
- * lỗi lạ). Trả 503: nhân viên bấm lại sau là được, và hoá đơn không được lập khi chưa chắc số tiền.
- */
+// Không đọc được khoản khám từ payment-service, trả 503
 public class PaymentServiceUnavailableException extends RuntimeException {
 
     public PaymentServiceUnavailableException(Throwable cause) {

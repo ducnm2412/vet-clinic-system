@@ -12,10 +12,7 @@ import type {
 } from "@/types";
 
 export const productApi = {
-  /**
-   * Công khai. Không truyền `activeOnly` từ giao diện: tham số này đang cho khách vãng lai
-   * xem cả hàng đã ẩn (VD-01) và việc sửa thuộc về backend, không phải che ở frontend.
-   */
+  // Tìm sản phẩm công khai
   search: (filter: ProductFilter = {}) =>
     withMock(http.get<PageResponse<Product>>(
       `/products${qs({
@@ -29,36 +26,29 @@ export const productApi = {
         activeOnly: filter.visibility && filter.visibility !== "active" ? false : undefined,
         hiddenOnly: filter.visibility === "hidden" ? true : undefined,
       })}`,
-      // Trang quản lý (có visibility) phải gửi token, nếu không backend coi là khách và giấu hàng đã ẩn.
+      // Trang quản lý thì gửi kèm token
       !filter.visibility,
     ), () => mockProductPage(filter)), // MOCK-TẠM
 
-  /**
-   * Tìm sản phẩm cho quầy: CHỈ dữ liệu thật, không rơi về dữ liệu mẫu. Quầy gửi id sản phẩm lên hoá đơn và
-   * trừ kho thật, nên hiện sản phẩm giả khi product-service tắt chỉ làm hoá đơn bị từ chối (id không phải
-   * UUID) — thà báo lỗi ngay lúc tìm.
-   */
+  // Tìm sản phẩm cho quầy, chỉ dùng dữ liệu thật
   searchLive: (filter: ProductFilter = {}) =>
     http.get<PageResponse<Product>>(
       `/products${qs({ keyword: filter.keyword, page: filter.page ?? 0, size: filter.size ?? 20 })}`,
       true,
     ),
 
-  /** Như `searchLive`: lấy lại một sản phẩm thật, lỗi thì ném (không trả sản phẩm mẫu đầu danh sách). */
+  // Lấy một sản phẩm thật theo id
   byIdLive: (id: string) => http.get<Product>(`/products/${id}`, true),
 
   byId: (id: string) => withMock(http.get<Product>(`/products/${id}`, true), () => mockProducts.find((x) => x.id === id) ?? mockProducts[0]), // MOCK-TẠM
 
   create: (body: ProductRequest) => http.post<Product>("/products", body),
   update: (id: string, body: ProductRequest) => http.put<Product>(`/products/${id}`, body),
-  /**
-   * VD-03: không có xoá sản phẩm. Xoá sẽ cuốn theo toàn bộ lịch sử nhập xuất kho của mặt hàng,
-   * trong khi đơn hàng cũ vẫn đang trỏ tới nó — nên chỉ ẩn khỏi cửa hàng, giống khoá tài khoản.
-   */
+  // Ẩn sản phẩm thay vì xoá
   hide: (id: string) => http.put<Product>(`/products/${id}/hide`),
   unhide: (id: string) => http.put<Product>(`/products/${id}/unhide`),
 
-  /** STAFF/ADMIN. Mọi thay đổi tồn phải đi qua đây để có vết trong lịch sử. */
+  // Điều chỉnh tồn kho
   adjustStock: (id: string, body: StockAdjustmentRequest) =>
     http.post<Product>(`/products/${id}/stock`, body),
 

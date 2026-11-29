@@ -1,13 +1,9 @@
-/**
- * Danh sách đơn vị hành chính Việt Nam sau sáp nhập: 34 tỉnh/thành, phường/xã nằm thẳng dưới tỉnh
- * (không còn cấp quận/huyện). Nguồn provinces.open-api.vn v2, đã nhúng sẵn vào public/data để
- * form địa chỉ không phụ thuộc mạng ngoài và không dính CORS.
- */
+// Danh sách đơn vị hành chính Việt Nam
 export type AdminData = Array<[province: string, wards: string[]]>;
 
 let cache: Promise<AdminData> | null = null;
 
-/** Tải một lần cho cả phiên; lỗi thì bỏ cache để lần mở form sau thử lại. */
+// Tải dữ liệu một lần cho cả phiên
 export function loadAdminData(): Promise<AdminData> {
   cache ??= fetch("/data/vn-admin.json")
     .then((res) => {
@@ -23,7 +19,7 @@ export function loadAdminData(): Promise<AdminData> {
 
 const PREFIXES = ["thanh pho ", "tinh ", "phuong ", "xa ", "dac khu ", "thi tran ", "quan ", "huyen ", "thi xa "];
 
-/** Bỏ dấu, hạ chữ thường, gộp khoảng trắng: "Bến Nghé" và "ben nghe" cho cùng một khoá tìm kiếm. */
+// Bỏ dấu, hạ chữ thường, gộp khoảng trắng
 export function fold(name: string): string {
   return name
     .normalize("NFD")
@@ -35,7 +31,7 @@ export function fold(name: string): string {
     .trim();
 }
 
-/** Thêm bước cắt tiền tố hành chính để "TP. Hồ Chí Minh" khớp "Thành phố Hồ Chí Minh". */
+// Chuẩn hoá tên, bỏ tiền tố hành chính
 function normalize(name: string): string {
   let s = fold(name).replace(/\btp\.?\s/g, "thanh pho ");
   for (const p of PREFIXES) {
@@ -47,7 +43,7 @@ function normalize(name: string): string {
   return s;
 }
 
-/** Tên tỉnh trong danh sách khớp với một trong các tên ứng viên; không có thì undefined. */
+// Tìm tên tỉnh khớp với tên ứng viên
 export function matchProvince(data: AdminData, candidates: Array<string | undefined>): string | undefined {
   const wanted = candidates.filter((c): c is string => !!c).map(normalize);
   for (const w of wanted) {

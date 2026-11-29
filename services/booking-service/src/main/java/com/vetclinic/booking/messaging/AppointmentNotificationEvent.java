@@ -4,52 +4,42 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/**
- * Thư báo khách về lịch đặt theo yêu cầu. Một loại sự kiện với trường {@code type} thay vì bốn
- * loại riêng: notification-service chỉ cần một hàng đợi và một listener, thêm một loại thư mới
- * không phải khai thêm routing key ở hai nơi.
- *
- * Mang sẵn mọi thứ để soạn thư (email, tên bé, tên bác sĩ) nên notification-service không phải
- * gọi ngược sang service khác — như {@link AppointmentCreatedEvent}.
- */
+// Sự kiện báo khách về lịch đặt theo yêu cầu, phân loại bằng trường type
 public record AppointmentNotificationEvent(
         Type type,
         UUID appointmentId,
-        // Chủ lịch, để notification-service lưu thông báo trong app cho đúng người. Không phụ thuộc
-        // customerEmail: lịch không có email vẫn có người nhận trong app.
+        // Chủ lịch, để lưu thông báo trong app cho đúng người
         UUID customerUserId,
-        // Có thể null (lịch cũ, tạo hộ tại quầy): khi đó chỉ bỏ qua thư email.
+        // Có thể null, khi đó chỉ bỏ qua phần gửi email
         String customerEmail,
         String petName,
         String serviceName,
         String reason,
-        // Tên bác sĩ phụ trách; null khi chưa xếp (REQUEST_RECEIVED) hoặc không tra được.
+        // Tên bác sĩ phụ trách, null khi chưa xếp hoặc không tra được
         String doctorName,
-        // Giờ hiện hành của lịch: giờ khách mong muốn (REQUEST_RECEIVED, CANCELLED_BY_CLINIC khi
-        // chưa xếp), giờ đã chốt (CONFIRMED) hoặc giờ đề xuất (PROPOSAL).
+        // Giờ hiện hành của lịch: giờ mong muốn, giờ đã chốt hoặc giờ đề xuất
         LocalDate date,
         LocalTime startTime,
         LocalTime endTime,
-        // Giờ khách chọn ban đầu, để thư đề xuất so sánh được "bạn chọn X, chúng tôi đề xuất Y".
+        // Giờ khách chọn ban đầu, để thư đề xuất so sánh được
         LocalDate preferredDate,
         LocalTime preferredTime,
-        // Bác sĩ đã nhận lịch này (CONFIRMED, hoặc lịch đã xếp bị huỷ), để notification-service báo
-        // cho bác sĩ. Null khi chưa có bác sĩ nhận — kể cả lúc đang đề xuất giờ khác.
+        // Bác sĩ đã nhận lịch, để báo cho bác sĩ, null khi chưa có
         UUID doctorUserId
 ) {
 
     public enum Type {
-        /** Phòng khám đã nhận yêu cầu, chưa có bác sĩ. */
+        // Phòng khám đã nhận yêu cầu, chưa có bác sĩ
         REQUEST_RECEIVED,
-        /** Đã xếp bác sĩ (admin xếp, hoặc khách đồng ý giờ đề xuất). */
+        // Đã xếp bác sĩ
         CONFIRMED,
-        /** Không xếp được đúng giờ khách chọn; đề xuất giờ khác chờ khách trả lời. */
+        // Đề xuất giờ khác, chờ khách trả lời
         PROPOSAL,
-        /** Phòng khám huỷ lịch (khách không tự huỷ). */
+        // Phòng khám huỷ lịch
         CANCELLED_BY_CLINIC,
-        /** Khách tự huỷ lịch đã xếp bác sĩ. Chỉ để báo bác sĩ — khách không nhận thư. */
+        // Khách tự huỷ lịch đã xếp, chỉ báo cho bác sĩ
         CANCELLED_BY_CUSTOMER,
-        /** Phòng khám huỷ yêu cầu chờ xếp bác sĩ vì đã quá giờ khách chọn. */
+        // Phòng khám huỷ yêu cầu vì đã quá giờ khách chọn
         CANCELLED_OVERDUE
     }
 }

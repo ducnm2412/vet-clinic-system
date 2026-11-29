@@ -6,13 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 
-/**
- * Tầng phụ A2: lấy embedding câu từ Gemini ({@link GeminiEmbeddingClient}) rồi phân loại bằng
- * {@link EmbeddingIntentModel}. Không phải bean riêng: CompositeIntentClassifier tạo nó và chỉ gọi khi A1 không chắc.
- *
- * {@link #predict} không bao giờ ném lỗi: bỏ qua / lỗi / hết hạn mức → {@link Optional#empty()} để tầng trên dùng
- * logic cũ.
- */
+// Tầng phụ A2: lấy embedding từ Gemini rồi phân loại, lỗi hoặc bỏ qua thì trả rỗng
 public class EmbeddingIntentClassifier {
 
     private static final Logger log = LoggerFactory.getLogger(EmbeddingIntentClassifier.class);
@@ -21,7 +15,7 @@ public class EmbeddingIntentClassifier {
     private final GeminiEmbeddingClient client;
     private final int minWords;
 
-    /** @param minWords câu đã chuẩn hoá ít hơn chừng này từ thì không gọi A2 */
+    // minWords là số từ tối thiểu để gọi A2
     public EmbeddingIntentClassifier(EmbeddingIntentModel model, GeminiEmbeddingClient client, int minWords) {
         this.model = model;
         this.client = client;
@@ -40,7 +34,7 @@ public class EmbeddingIntentClassifier {
         return model.isConfident(prediction);
     }
 
-    /** Câu có đủ điều kiện để gọi A2 không (không rỗng sau chuẩn hoá, đủ số từ). */
+    // Kiểm tra câu có đủ điều kiện gọi A2 không
     public boolean accepts(String message) {
         String normalized = TextNormalizer.normalize(message);
         return !normalized.isEmpty() && normalized.split(" ").length >= minWords;
@@ -51,7 +45,7 @@ public class EmbeddingIntentClassifier {
             if (!accepts(message)) {
                 return Optional.empty();
             }
-            // Gửi văn bản gốc (đã cắt khoảng trắng hai đầu) như lúc huấn luyện, không gửi bản bỏ dấu.
+            // Gửi văn bản gốc như lúc huấn luyện, không gửi bản bỏ dấu
             GeminiEmbeddingClient.Result result = client.embed(message.trim());
             if (!result.hasVector()) {
                 log.debug("A2 bỏ qua: {}", result.status());

@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** "orders" là từ khoá SQL nên phải đặt tên bảng tường minh. */
+// Đặt tên bảng tường minh vì orders là từ khoá SQL
 @Entity
 @Table(name = "orders")
 @Getter
@@ -41,7 +41,7 @@ public class Order {
     @Column(name = "order_code", nullable = false, unique = true, length = 20)
     private String orderCode;
 
-    // NULL với hoá đơn tại quầy của khách lẻ không có tài khoản.
+    // Để trống với hoá đơn quầy của khách lẻ không có tài khoản
     @Column(name = "user_id")
     private UUID userId;
 
@@ -54,20 +54,20 @@ public class Order {
     @Builder.Default
     private OrderChannel channel = OrderChannel.ONLINE;
 
-    // Đơn online có ngay lúc đặt. Hoá đơn quầy của khoản khám chưa thu thì để trống, ghi lúc collect.
+    // Phương thức thanh toán, hoá đơn khám chưa thu thì để trống
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", length = 20)
     private PaymentMethod paymentMethod;
 
-    // Email của khách lúc đặt (từ token). Trống với đơn cũ và hoá đơn quầy.
+    // Email của khách lúc đặt hàng
     @Column(name = "customer_email", length = 255)
     private String customerEmail;
 
-    // Nhân viên phụ trách đơn và lúc được giao. Trống nếu lúc đó không ai có ca, hoặc đơn cũ.
+    // Nhân viên phụ trách đơn và thời điểm được giao
     @Column(name = "assigned_staff_id")
     private UUID assignedStaffId;
 
-    // Họ tên người phụ trách lúc được giao, lưu sẵn vì nhân viên thường không tra được tên đồng nghiệp.
+    // Lưu sẵn họ tên người phụ trách lúc được giao
     @Column(name = "assigned_staff_name", length = 200)
     private String assignedStaffName;
 
@@ -92,8 +92,7 @@ public class Order {
     @Column(name = "shipping_fee", nullable = false, precision = 14, scale = 2)
     private BigDecimal shippingFee;
 
-    // Khoản khám/thuốc ở payment-service được gộp vào hoá đơn này. exam_amount nằm trong total
-    // nhưng không tính vào doanh thu đơn hàng (payment-service đã tính khoản khám).
+    // Khoản khám gộp vào hoá đơn, tiền khám không tính vào doanh thu đơn hàng
     @Column(name = "exam_payment_id")
     private UUID examPaymentId;
 
@@ -115,19 +114,19 @@ public class Order {
     @Column(name = "transfer_reference", length = 100)
     private String transferReference;
 
-    // Chỉ có với đơn ONLINE chưa trả: quá hạn này thì đơn bị tự huỷ.
+    // Hạn thanh toán của đơn online, quá hạn thì tự huỷ
     @Column(name = "payment_expires_at")
     private Instant paymentExpiresAt;
 
-    // Mã giao dịch phía cổng thanh toán, ghi khi cổng báo kết quả.
+    // Mã giao dịch phía cổng thanh toán
     @Column(name = "gateway_txn_ref", length = 64)
     private String gatewayTxnRef;
 
-    // Lúc cấp link thanh toán hiện tại; cổng thật cần đúng mốc này khi hỏi lại trạng thái giao dịch.
+    // Thời điểm cấp link thanh toán, cần khi hỏi lại trạng thái giao dịch
     @Column(name = "gateway_txn_created_at")
     private Instant gatewayTxnCreatedAt;
 
-    // Mã giao dịch phía cổng của lần trả thành công (vnp_TransactionNo); API hoàn tiền cần mã này.
+    // Mã giao dịch thành công phía cổng, dùng khi gọi hoàn tiền
     @Column(name = "gateway_transaction_no", length = 64)
     private String gatewayTransactionNo;
 
@@ -155,7 +154,7 @@ public class Order {
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
 
-    /** Lúc quản trị viên ghi nhận đã hoàn tiền (thủ công) cho đơn online bị huỷ; null nếu chưa. */
+    // Thời điểm ghi nhận đã hoàn tiền thủ công
     @Column(name = "refunded_at")
     private Instant refundedAt;
 
@@ -165,17 +164,17 @@ public class Order {
     @Column(name = "refund_note", length = 500)
     private String refundNote;
 
-    /** Tiến trình hoàn tiền của đơn online bị huỷ; null nếu đơn không cần hoàn. */
+    // Trạng thái hoàn tiền, để trống nếu đơn không cần hoàn
     @Enumerated(EnumType.STRING)
     @Column(name = "refund_status", length = 20)
     private RefundStatus refundStatus;
 
-    /** Số lần gọi cổng hoàn tiền bị lỗi tạm thời liên tiếp. */
+    // Số lần gọi hoàn tiền bị lỗi tạm thời liên tiếp
     @Column(name = "refund_attempts", nullable = false)
     @Builder.Default
     private int refundAttempts = 0;
 
-    /** Mã giao dịch hoàn phía cổng (hoàn tự động thành công). */
+    // Mã giao dịch hoàn tiền phía cổng
     @Column(name = "refund_reference", length = 100)
     private String refundReference;
 }

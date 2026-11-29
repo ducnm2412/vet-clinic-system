@@ -31,13 +31,7 @@ const FILTERS: Array<{ value: StockStatus | "ALL"; label: string }> = [
   { value: "IN_STOCK", label: "Còn đủ" },
 ];
 
-/**
- * Màn hình kho dùng chung cho quản trị và nhân viên — cả hai có cùng quyền thao tác kho ở
- * backend, nên tách ra đây thay vì viết hai bản gần giống nhau.
- *
- * Lọc theo tình trạng tồn làm ở phía giao diện: backend chỉ có `/products/low-stock` chứ
- * không nhận tham số lọc theo tình trạng, nên lọc trong trang hiện tại là đủ và trung thực.
- */
+// Màn hình kho sản phẩm dùng chung cho quản trị và nhân viên
 export function InventoryView() {
   const [page, setPage] = useState(0);
   const [keyword, setKeyword] = useState("");
@@ -282,7 +276,7 @@ function StockHistoryDialog({ product, onClose }: { product: Product | null; onC
   );
 }
 
-/** Ô cảnh báo hàng sắp hết, dùng ở đầu trang kho. */
+// Ô cảnh báo hàng sắp hết
 export function LowStockBanner() {
   const lowStock = useQuery({ queryKey: ["products", "low-stock"], queryFn: productApi.lowStock });
   const count = lowStock.data?.length ?? 0;

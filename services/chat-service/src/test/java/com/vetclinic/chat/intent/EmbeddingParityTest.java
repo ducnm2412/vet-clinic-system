@@ -8,10 +8,7 @@ import java.io.InputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * Đối chiếu phần phân loại A2 của Java với Python: train_a2.py xuất intent-model-a2.json + parity-a2.json
- * (embedding đã chuẩn hoá lấy từ cache + xác suất do sklearn tính). Không gọi mạng.
- */
+// Đối chiếu phần phân loại A2 của Java với kết quả Python, không gọi mạng
 class EmbeddingParityTest {
 
     private static final double TOLERANCE = 1e-4;

@@ -18,12 +18,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.UUID;
 
-/**
- * Lưu ảnh đại diện thú cưng. Có cấu hình Cloudinary thì đẩy ảnh lên đó và trả URL để lưu vào DB; chưa
- * cấu hình thì giữ trên đĩa dưới {@code <upload.dir>/pets/<petId>.<ext>} (store trả null). Mỗi con chỉ giữ một
- * ảnh: tải ảnh mới là ghi đè ảnh cũ. Cùng cấu trúc thư mục với profile-service trước đây, nên file cũ
- * chép sang volume của pet-service là dùng được ngay.
- */
+// Lưu ảnh đại diện thú cưng lên Cloudinary nếu đã cấu hình,
+// nếu chưa thì lưu trên đĩa, mỗi thú cưng chỉ giữ một ảnh
 @Service
 public class PetPhotoStorageService {
 
@@ -42,7 +38,7 @@ public class PetPhotoStorageService {
         this.cloudinary = cloudinary;
     }
 
-    /** @return URL ảnh trên Cloudinary để lưu vào DB, hoặc null khi ảnh được giữ trên đĩa. */
+    // Lưu ảnh, trả URL Cloudinary hoặc null khi ảnh được giữ trên đĩa
     public String store(UUID petId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new InvalidPhotoException("Chưa chọn ảnh để tải lên");
@@ -53,7 +49,7 @@ public class PetPhotoStorageService {
 
         try {
             byte[] bytes = file.getBytes();
-            // Kiểm tra theo nội dung thật của file, không tin Content-Type/tên file do client tự khai.
+            // Xác định định dạng theo nội dung thật của file, không tin thông tin client gửi
             String ext = detectExtension(bytes);
             if (ext == null) {
                 throw new InvalidPhotoException("Chỉ nhận ảnh JPG, PNG hoặc WebP");
@@ -68,7 +64,7 @@ public class PetPhotoStorageService {
             Path temp = Files.createTempFile(dir, petId + "-", ".tmp");
             try {
                 Files.write(temp, bytes);
-                // Xoá bản cũ khác đuôi (vd đổi từ png sang jpg) để không còn file mồ côi.
+                // Xóa bản cũ khác đuôi để không còn file thừa
                 for (String other : EXTENSIONS) {
                     Files.deleteIfExists(dir.resolve(petId + "." + other));
                 }
@@ -82,11 +78,7 @@ public class PetPhotoStorageService {
         }
     }
 
-    /**
-     * Chuyển ảnh cũ đang nằm trên đĩa lên Cloudinary (chạy một lần lúc khởi động, xem LegacyPhotoMigration).
-     *
-     * @return URL mới, hoặc null nếu Cloudinary chưa bật hoặc không còn file trên đĩa
-     */
+    // Chuyển một ảnh cũ trên đĩa lên Cloudinary, trả URL mới hoặc null
     public String uploadLegacyFile(UUID petId) {
         if (!cloudinary.enabled()) {
             return null;
@@ -118,14 +110,14 @@ public class PetPhotoStorageService {
         throw new ResourceNotFoundException("Không có ảnh cho thú cưng: " + petId);
     }
 
-    /** Thú cưng bị xoá thì ảnh đi theo. Lỗi đĩa hay Cloudinary không được làm hỏng việc xoá hồ sơ. */
+    // Xóa ảnh khi thú cưng bị xóa, lỗi không được làm hỏng việc xóa hồ sơ
     public void delete(UUID petId) {
         cloudinary.delete(publicId(petId));
         for (String ext : EXTENSIONS) {
             try {
                 Files.deleteIfExists(dir.resolve(petId + "." + ext));
             } catch (IOException ignored) {
-                // file mồ côi vô hại hơn là chặn xoá hồ sơ
+                // Bỏ qua lỗi xóa file vì file thừa không gây hại
             }
         }
     }

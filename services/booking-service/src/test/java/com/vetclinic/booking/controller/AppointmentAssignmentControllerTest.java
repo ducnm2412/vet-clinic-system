@@ -129,12 +129,12 @@ class AppointmentAssignmentControllerTest {
                         .content("{\"doctorUserId\":\"%s\"}".formatted(doctor)))
                 .andExpect(status().isOk());
 
-        // Nhân viên quầy không xác nhận thay bác sĩ rằng ca khám đã xong...
+        // Nhân viên quầy không được đánh dấu đã khám
         mockMvc.perform(put("/booking/appointments/{id}/status", request.id())
                         .header("Authorization", "Bearer " + token(UUID.randomUUID(), "STAFF"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"COMPLETED\"}"))
                 .andExpect(status().isForbidden());
-        // ...nhưng vẫn báo khách vắng mặt được.
+        // Nhân viên quầy vẫn báo vắng mặt được
         mockMvc.perform(put("/booking/appointments/{id}/status", request.id())
                         .header("Authorization", "Bearer " + token(UUID.randomUUID(), "STAFF"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"NO_SHOW\"}"))
@@ -174,7 +174,7 @@ class AppointmentAssignmentControllerTest {
                         .header("Authorization", "Bearer " + doctorToken))
                 .andExpect(jsonPath("$[?(@.id=='%s')]".formatted(request.id())).doesNotExist());
 
-        // Chỉ chủ lịch đồng ý được; người khác nhận 404, admin nhận 403.
+        // Chỉ chủ lịch đồng ý được, người khác nhận 404, admin nhận 403
         mockMvc.perform(put("/booking/appointments/{id}/accept-proposal", request.id())
                         .header("Authorization", "Bearer " + token(UUID.randomUUID(), "CUSTOMER")))
                 .andExpect(status().isNotFound());

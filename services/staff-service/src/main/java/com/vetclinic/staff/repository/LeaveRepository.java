@@ -15,7 +15,7 @@ public interface LeaveRepository extends JpaRepository<Leave, UUID> {
 
     List<Leave> findByUserIdAndDateIn(UUID userId, java.util.Collection<LocalDate> dates);
 
-    /** Ngày nghỉ trong khoảng; userId null = tất cả mọi người. */
+    // Tìm ngày nghỉ trong khoảng, userId null là tất cả
     @Query("SELECT l FROM Leave l WHERE l.date BETWEEN :from AND :to "
             + "AND (CAST(:userId AS string) IS NULL OR l.userId = :userId) "
             + "ORDER BY l.date, l.userId")

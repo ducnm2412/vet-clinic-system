@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 
-/** Ghép system prompt: quy tắc an toàn + ngày hôm nay + kiến thức phòng khám (clinic-knowledge.md). */
+// Ghép system prompt từ quy tắc an toàn, ngày hôm nay và kiến thức phòng khám
 @Component
 public class PromptBuilder {
 
@@ -31,29 +31,17 @@ public class PromptBuilder {
         return build(null);
     }
 
-    /**
-     * @param hint ý định đoán được của tin nhắn mới nhất (có thể sai); với PRICE, SERVICE_INFO, PRODUCT,
-     *             BOOKING, CARE_ADVICE thêm một dòng gợi ý công cụ / quy tắc. null hoặc nhãn khác: không thêm gì.
-     */
+    // Dựng prompt kèm gợi ý theo ý định đoán được
     public String build(Intent hint) {
         return build(hint, false);
     }
 
-    /**
-     * @param hint       xem {@link #build(Intent)}
-     * @param correction khách cho rằng câu trả lời trước chưa đúng ({@code CorrectionDetector}): thêm dòng
-     *                   yêu cầu xin lỗi ngắn rồi trả lời lại
-     */
+    // Dựng prompt, thêm yêu cầu xin lỗi khi khách chê câu trước
     public String build(Intent hint, boolean correction) {
         return build(hint, correction, false);
     }
 
-    /**
-     * @param hint       xem {@link #build(Intent)}
-     * @param correction xem {@link #build(Intent, boolean)}
-     * @param loggedIn   người hỏi có token hợp lệ (do backend xác thực, không phải lời khách tự nói); quyết định
-     *                   câu dặn đăng nhập trong prompt
-     */
+    // Dựng prompt đầy đủ, có xét khách đã đăng nhập hay chưa
     public String build(Intent hint, boolean correction, boolean loggedIn) {
         LocalDate today = LocalDate.now(clock);
         String prompt = """
@@ -91,19 +79,19 @@ public class PromptBuilder {
         return hints.isEmpty() ? prompt : prompt + "\nGỢI Ý CHO TIN NHẮN MỚI NHẤT\n" + hints;
     }
 
-    /** Khách đã đăng nhập (token hợp lệ): không được bảo họ đăng nhập nữa. */
+    // Dòng dặn cho khách đã đăng nhập
     static final String HOURS_LINE_LOGGED_IN = "Khách ĐÃ đăng nhập. Nếu công cụ trả được giờ trống thì liệt kê, "
             + "rồi mời khách vào [trang đặt lịch](/appointments/create) để đặt. TUYỆT ĐỐI không bảo khách đăng nhập.";
 
-    /** Khách vãng lai: công cụ giờ trống sẽ báo cần đăng nhập, lúc đó hướng dẫn đăng nhập. */
+    // Dòng dặn cho khách vãng lai
     static final String HOURS_LINE_GUEST = "Khách CHƯA đăng nhập. Nếu công cụ báo cần đăng nhập thì hướng dẫn "
             + "khách đăng nhập rồi vào [trang đặt lịch](/appointments/create).";
 
-    /** Dòng thêm vào prompt khi khách chê / sửa câu trả lời trước. */
+    // Dòng thêm vào khi khách chê câu trả lời trước
     static final String CORRECTION_LINE = "- Khách cho rằng câu trả lời trước chưa đúng: xin lỗi một câu ngắn "
             + "rồi trả lời lại đúng điều khách cần.";
 
-    /** Dòng gợi ý theo ý định; null nếu không có. Chỉ là gợi ý: bộ phân loại có thể đoán sai. */
+    // Dòng gợi ý theo ý định, null nếu không có
     static String hintLine(Intent hint) {
         if (hint == null) {
             return null;

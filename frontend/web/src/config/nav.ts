@@ -27,20 +27,17 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Màn hình dựa trên API chưa có — hiện nhãn nhắc để không ai tưởng là hỏng. */
+  // Đánh dấu màn hình chưa có API
   pending?: boolean;
 }
 
 export interface NavSection {
-  /** Không đặt tiêu đề cho nhóm đầu; nhóm sau mới cần phân tách. */
+  // Tiêu đề nhóm menu, không bắt buộc
   title?: string;
   items: NavItem[];
 }
 
-/**
- * Menu dựng theo vai trò. Đây chỉ là chuyện hiển thị — quyền thật do backend quyết,
- * và mọi route còn được chặn thêm một lần ở RouteGuard.
- */
+// Menu theo từng vai trò
 export const NAV: Record<Role, NavSection[]> = {
   ADMIN: [
     { items: [{ href: "/admin", label: "Tổng quan", icon: LayoutDashboard }] },
@@ -121,42 +118,27 @@ export const NAV: Record<Role, NavSection[]> = {
     },
   ],
 
-  /*
-    Khách hàng không dùng dashboard nữa: từ khi có website ở nhóm route (site), họ đi bằng
-    đầu trang thương mại chứ không phải thanh bên quản trị. Để mảng rỗng thay vì bỏ khoá,
-    vì kiểu Record<Role, …> vẫn đòi đủ bốn vai trò.
-  */
+  // Khách hàng không dùng menu dashboard
   CUSTOMER: [],
 };
 
-/** Nơi đưa người dùng tới ngay sau khi đăng nhập, theo vai trò cao nhất. */
+// Trang đầu tiên sau khi đăng nhập theo vai trò
 export function homeFor(roles: Role[]): string {
   if (roles.includes("ADMIN")) return "/admin";
   if (roles.includes("DOCTOR")) return "/doctor";
   if (roles.includes("STAFF")) return "/staff";
-  // Khách hàng về trang chủ của website, không phải một dashboard.
+  // Khách hàng về trang chủ
   return "/";
 }
 
-/**
- * Vai trò nào được vào nhánh đường dẫn nào.
- *
- * Các trang của khách (/cart, /orders, /pets, /appointments) tự bọc <CustomerOnly>, còn
- * "/" và "/products" mở cho tất cả kể cả người chưa đăng nhập — nên chúng không có mặt
- * ở đây. Bảng này chỉ còn ba nhánh dashboard.
- */
+// Các vai trò được vào từng nhánh đường dẫn dashboard
 export const ROLE_PREFIX: Record<string, Role[]> = {
   "/admin": ["ADMIN"],
   "/doctor": ["DOCTOR"],
   "/staff": ["STAFF", "ADMIN"],
 };
 
-/**
- * Đường dẫn `next` (nơi người dùng định vào trước khi bị đá ra trang đăng nhập) có hợp với
- * vai trò vừa đăng nhập không. Dùng để tránh đưa nhân viên/bác sĩ trở lại một trang dashboard
- * của vai trò khác rồi lại bị RouteGuard đá tiếp sang /unauthorized — chỉ ba nhánh dashboard ở
- * ROLE_PREFIX mới cần kiểm; các trang khác (site công khai, trang khách hàng) cho qua như cũ.
- */
+// Kiểm tra đường dẫn next có hợp với vai trò không
 export function isNextAllowedForRoles(next: string, roles: Role[]): boolean {
   const prefix = Object.keys(ROLE_PREFIX).find((p) => next === p || next.startsWith(`${p}/`));
   if (!prefix) return true;

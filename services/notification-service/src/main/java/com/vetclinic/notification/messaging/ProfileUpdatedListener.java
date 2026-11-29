@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** Người dùng đã lưu hồ sơ: gỡ thông báo nhắc cập nhật hồ sơ (nếu còn). Gọi lại nhiều lần vẫn an toàn. */
+// Gỡ thông báo nhắc cập nhật hồ sơ khi người dùng đã lưu hồ sơ
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -21,10 +21,7 @@ import {
   type Column,
 } from "@/components/ui";
 
-/**
- * Ca khám của chính bác sĩ đang đăng nhập. Backend lọc theo người dùng trong token nên
- * không cần và cũng không thể xem lịch của bác sĩ khác từ đây.
- */
+// Trang danh sách ca khám của bác sĩ đang đăng nhập
 export default function DoctorAppointmentsPage() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -36,8 +33,7 @@ export default function DoctorAppointmentsPage() {
     queryFn: () => bookingApi.forMeAsDoctor(date || undefined),
   });
 
-  // Tiếp nhận ca: PENDING -> CONFIRMED. Chỉ đổi trạng thái, chưa mở hồ sơ khám — bác sĩ bấm
-  // "Mở hồ sơ" riêng khi thật sự bắt đầu khám.
+  // Tiếp nhận ca khám, chỉ đổi trạng thái sang CONFIRMED
   const confirm = useMutation({
     mutationFn: (appointmentId: string) => bookingApi.updateStatus(appointmentId, "CONFIRMED"),
     onSuccess: () => {
@@ -48,7 +44,7 @@ export default function DoctorAppointmentsPage() {
       toast.error(err instanceof ApiError ? err.message : "Không tiếp nhận được ca khám."),
   });
 
-  // Ca còn phải khám lên trước, ca đã xong (hoàn thành, huỷ, vắng) xuống cuối; trong mỗi nhóm theo giờ.
+  // Sắp ca chưa khám lên trước, sau đó theo giờ
   const isOpen = (s: Appointment["status"]) => s === "PENDING" || s === "CONFIRMED";
   const rows = [...(appointments.data ?? [])].sort(
     (a, b) =>

@@ -20,7 +20,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Một thuốc trong đơn mẫu: thuốc lấy từ danh mục, liều/tần suất/số ngày riêng cho mẫu này. */
+// Một thuốc trong đơn mẫu kèm liều dùng
 @Entity
 @Table(name = "prescription_template_items")
 @Getter

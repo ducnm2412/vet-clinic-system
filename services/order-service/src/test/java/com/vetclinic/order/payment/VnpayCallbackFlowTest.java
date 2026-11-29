@@ -23,10 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * IPN và trang trả về của VNPAY đi qua HTTP thật (MockMvc, không token đăng nhập) vào PostgreSQL thật
- * (order_db_test): chữ ký, mã phản hồi cho VNPAY và trạng thái đơn trong DB. Mỗi test tự rollback.
- */
+// Kiểm tra IPN và trang trả về của VNPAY qua HTTP vào PostgreSQL thật
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false",
@@ -61,7 +58,7 @@ class VnpayCallbackFlowTest {
                 orderId, UUID.randomUUID(), Timestamp.from(Instant.now().plus(Duration.ofMinutes(20))), TXN);
     }
 
-    /** Tham số "VNPAY gửi về" đã ký đúng. */
+    // Tạo tham số VNPAY gửi về có chữ ký đúng
     private Map<String, String> signed(String amountX100, String responseCode, String status, String txnRef) {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("vnp_TmnCode", "TESTTMN1");
@@ -82,7 +79,7 @@ class VnpayCallbackFlowTest {
         return request;
     }
 
-    /** Đẩy thay đổi JPA xuống DB trước khi đọc bằng JDBC thuần (JDBC không tự kích hoạt flush của Hibernate). */
+    // Đẩy thay đổi JPA xuống DB trước khi đọc bằng JDBC
     private void flush() {
         em.flush();
     }
@@ -97,7 +94,7 @@ class VnpayCallbackFlowTest {
         return jdbc.queryForObject("select count(*) from order_status_history where order_id = ?", Integer.class, orderId);
     }
 
-    // ---------- IPN ----------
+    // Các test cho IPN
 
     @Test
     void ipn_successfulPayment_marksOrderPaidAndAnswers00() throws Exception {
@@ -109,7 +106,7 @@ class VnpayCallbackFlowTest {
         assertThat(paymentStatus()).isEqualTo("PAID");
         flush();
         assertThat(jdbc.queryForObject("select paid_at is not null from orders where id = ?", Boolean.class, orderId)).isTrue();
-        // Trả tiền xong đơn vẫn chờ nhân viên xác nhận.
+        // Trả tiền xong đơn vẫn chờ nhân viên xác nhận
         assertThat(jdbc.queryForObject("select status from orders where id = ?", String.class, orderId)).isEqualTo("PENDING");
         assertThat(historyRows()).isEqualTo(1);
     }
@@ -174,12 +171,12 @@ class VnpayCallbackFlowTest {
         mvc.perform(withParams(get("/orders/pay/vnpay/ipn"), signed("33000000", "00", "00", TXN)))
                 .andExpect(jsonPath("$.RspCode").value("00"));
 
-        // Huỷ nhưng đã trả = cần hoàn tiền thủ công.
+        // Đơn huỷ nhưng đã trả thì cần hoàn tiền
         assertThat(paymentStatus()).isEqualTo("PAID");
         assertThat(jdbc.queryForObject("select status from orders where id = ?", String.class, orderId)).isEqualTo("CANCELLED");
     }
 
-    // ---------- trang trả về ----------
+    // Các test cho trang trả về
 
     @Test
     void return_successfulPayment_marksPaidWithoutAnyLogin() throws Exception {

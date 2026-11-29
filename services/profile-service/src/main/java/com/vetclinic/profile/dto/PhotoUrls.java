@@ -2,8 +2,7 @@ package com.vetclinic.profile.dto;
 
 import java.util.UUID;
 
-// Ảnh đã lên Cloudinary thì DB giữ URL của nó (kèm phiên bản của Cloudinary). Chưa có thì dựng URL ảnh trên đĩa
-// từ (kind, id, version) — đổi route sau này chỉ phải sửa ở đây. `?v=` chỉ để trình duyệt bỏ cache khi ảnh được thay.
+// Dựng URL ảnh: ưu tiên URL Cloudinary, không có thì URL ảnh trên đĩa kèm phiên bản
 public final class PhotoUrls {
 
     public static final String PETS = "pets";
@@ -14,7 +13,7 @@ public final class PhotoUrls {
     private PhotoUrls() {
     }
 
-    /** URL ảnh trả cho client: URL Cloudinary đã lưu nếu có, không thì URL ảnh cũ trên đĩa (hoặc null nếu chưa có ảnh). */
+    // Trả URL Cloudinary nếu đã lưu, không thì URL ảnh trên đĩa hoặc null
     public static String resolve(String storedUrl, String kind, UUID id, int version) {
         return storedUrl != null && !storedUrl.isBlank() ? storedUrl : of(kind, id, version);
     }

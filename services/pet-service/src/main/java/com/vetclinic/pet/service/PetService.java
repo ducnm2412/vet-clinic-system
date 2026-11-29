@@ -17,15 +17,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-09 → CN-12: hồ sơ thú cưng.
- *
- * Khách chỉ đụng được thú cưng của chính mình: mọi thao tác đều tra theo (petId, ownerUserId),
- * không phải của mình thì trả "không tìm thấy" chứ không phải "không có quyền" — 403 là tự xác
- * nhận con vật đó có thật.
- *
- * Bác sĩ và nhân viên tra được mọi thú cưng, vì họ cần xem con vật đang khám là con nào.
- */
+// Nghiệp vụ hồ sơ thú cưng, khách chỉ thao tác được thú cưng của mình
+// còn bác sĩ và nhân viên tra cứu được mọi thú cưng
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -35,7 +28,7 @@ public class PetService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final PetPhotoStorageService photoStorageService;
 
-    // ---------- của chính khách ----------
+    // Nhóm thao tác trên thú cưng của chính khách
 
     @Transactional(readOnly = true)
     public List<PetResponse> listMine(UUID ownerUserId) {
@@ -79,7 +72,7 @@ public class PetService {
         return toResponse(petRepository.saveAndFlush(pet));
     }
 
-    /** Ghi đè ảnh cũ nếu có. Chỉ chủ nuôi mới đổi được ảnh con của mình. */
+    // Tải ảnh mới cho thú cưng, chỉ chủ nuôi được đổi ảnh
     @Transactional
     public PetResponse uploadPhoto(UUID ownerUserId, UUID petId, MultipartFile file) {
         Pet pet = ownedOrThrow(ownerUserId, petId);
@@ -88,10 +81,7 @@ public class PetService {
         return toResponse(petRepository.saveAndFlush(pet));
     }
 
-    /**
-     * Ảnh đọc được bởi chủ nuôi hoặc người trong phòng khám. {@code ownerUserId == null} nghĩa là
-     * người gọi thuộc phòng khám (bác sĩ, nhân viên, quản trị): không giới hạn theo chủ.
-     */
+    // Đọc ảnh thú cưng, ownerUserId null nghĩa là người trong phòng khám
     @Transactional(readOnly = true)
     public PetPhotoStorageService.StoredPhoto loadPhoto(UUID petId, UUID ownerUserId) {
         Pet pet = ownerUserId == null
@@ -103,11 +93,7 @@ public class PetService {
         return photoStorageService.load(petId);
     }
 
-    /**
-     * Đã có bệnh án thì không xoá được: bệnh án là hồ sơ lâm sàng của phòng khám, xoá con vật đi sẽ
-     * để lại bệnh án không ai tra ra được nữa. Khoá ngoại ON DELETE RESTRICT là lưới an toàn cuối,
-     * ở đây chặn trước để câu trả lời là 409 kèm lời giải thích thay vì lỗi database.
-     */
+    // Xóa thú cưng, chặn với lỗi 409 nếu đã có bệnh án
     @Transactional
     public void delete(UUID ownerUserId, UUID petId) {
         Pet pet = ownedOrThrow(ownerUserId, petId);
@@ -119,16 +105,13 @@ public class PetService {
         photoStorageService.delete(petId);
     }
 
-    /**
-     * CN-19: nhân viên lập hồ sơ hộ khách. Cùng một việc với {@link #create}, chỉ khác chỗ lấy
-     * chủ nuôi — nên gọi thẳng vào đó thay vì chép lại.
-     */
+    // Nhân viên tạo hồ sơ thú cưng hộ khách, dùng lại logic tạo mới
     @Transactional
     public PetResponse createFor(UUID ownerUserId, PetRequest request) {
         return create(ownerUserId, request);
     }
 
-    // ---------- tra cứu cho người trong phòng khám ----------
+    // Nhóm tra cứu dành cho người trong phòng khám
 
     @Transactional(readOnly = true)
     public PetResponse getById(UUID petId) {
@@ -142,7 +125,7 @@ public class PetService {
         return pets.stream().map(PetService::toResponse).toList();
     }
 
-    /** Cho trang Khách hàng của admin: thú cưng của nhiều chủ một lượt. */
+    // Lấy thú cưng của nhiều chủ nuôi trong một lần
     @Transactional(readOnly = true)
     public List<PetResponse> listByOwners(Collection<UUID> ownerUserIds) {
         if (ownerUserIds == null || ownerUserIds.isEmpty()) {
@@ -152,12 +135,7 @@ public class PetService {
                 .map(PetService::toResponse).toList();
     }
 
-    /**
-     * Tài khoản khách bị xoá thì hồ sơ thú cưng đi theo — trước đây do khoá ngoại của profile_db lo.
-     *
-     * Con vật đã có bệnh án thì giữ lại: xoá tài khoản là việc hành chính, không được kéo theo hồ sơ
-     * lâm sàng của phòng khám. Những con đó thành hồ sơ không có chủ, vẫn tra được theo bệnh án.
-     */
+    // Xóa thú cưng khi tài khoản bị xóa, giữ lại con đã có bệnh án
     @Transactional
     public void deleteAllOf(UUID ownerUserId) {
         List<Pet> pets = petRepository.findByOwnerUserIdOrderByCreatedAtAsc(ownerUserId);
@@ -176,7 +154,7 @@ public class PetService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thú cưng: " + petId));
     }
 
-    /** Ô để trống gửi lên là chuỗi rỗng, không phải null — lưu thẳng sẽ thành "đã khai, khai rỗng". */
+    // Đổi chuỗi rỗng thành null để phân biệt chưa khai và khai rỗng
     private static String trimToNull(String value) {
         if (value == null) {
             return null;
@@ -185,8 +163,8 @@ public class PetService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    // Ảnh đã lên Cloudinary thì trả URL đã lưu (kèm phiên bản của Cloudinary). Chưa có thì dựng URL ảnh cũ trên
-    // đĩa từ (id, version); `?v=` chỉ để trình duyệt bỏ cache khi ảnh được thay.
+    // Trả URL Cloudinary nếu có, nếu không thì dựng URL ảnh trên đĩa
+    // kèm phiên bản để trình duyệt bỏ cache khi đổi ảnh
     private static String photoUrl(Pet pet) {
         if (pet.getPhotoUrl() != null && !pet.getPhotoUrl().isBlank()) {
             return pet.getPhotoUrl();

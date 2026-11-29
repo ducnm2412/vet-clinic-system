@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/** Đơn mẫu theo bệnh thường gặp, dùng chung cả phòng khám. Bác sĩ và ADMIN cùng dùng và quản lý. */
+// API đơn mẫu theo bệnh cho bác sĩ và ADMIN
 @RestController
 @RequestMapping("/prescription-templates")
 @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
@@ -33,7 +33,7 @@ public class PrescriptionTemplateController {
 
     private final PrescriptionTemplateService templateService;
 
-    /** Danh sách gọn cho ô chọn mẫu; {@code q} lọc theo tên (không phân biệt dấu). */
+    // Danh sách gọn các mẫu, lọc theo tên
     @GetMapping
     public List<PrescriptionTemplateSummary> search(@RequestParam(required = false) String q) {
         return templateService.search(q);
@@ -44,7 +44,7 @@ public class PrescriptionTemplateController {
         return templateService.get(id);
     }
 
-    /** Người tạo lấy từ token, không nhận từ client. */
+    // Tạo mẫu mới, người tạo lấy từ token
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PrescriptionTemplateResponse create(@AuthenticationPrincipal AuthenticatedUser me,
@@ -52,7 +52,7 @@ public class PrescriptionTemplateController {
         return templateService.create(me.userId(), request);
     }
 
-    /** Thay toàn bộ nội dung mẫu, kể cả danh sách thuốc. */
+    // Thay toàn bộ nội dung mẫu
     @PutMapping("/{id}")
     public PrescriptionTemplateResponse update(@PathVariable UUID id,
                                                @Valid @RequestBody PrescriptionTemplateRequest request) {

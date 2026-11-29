@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils/cn";
 import { AuthedImage } from "@/components/AuthedImage";
 import type { Pet } from "@/types";
 
-/** Ảnh tròn nhỏ của thú cưng cho các trang nội bộ (bác sĩ, quản trị); chưa có ảnh thì hiện dấu chân. */
+// Ảnh tròn nhỏ của thú cưng, chưa có thì hiện dấu chân
 export function PetThumb({ pet, className }: { pet: Pick<Pet, "name" | "photoUrl">; className?: string }) {
   return (
     <span

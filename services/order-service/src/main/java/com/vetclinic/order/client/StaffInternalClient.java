@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import java.util.UUID;
 
-/** Ai có ca trong một ngày (yyyy-MM-dd), gọi bằng khoá nội bộ. */
+// Lấy danh sách nhân viên có ca trong một ngày bằng khoá nội bộ
 @FeignClient(name = "staff-service", contextId = "staffInternalClient")
 public interface StaffInternalClient {
 

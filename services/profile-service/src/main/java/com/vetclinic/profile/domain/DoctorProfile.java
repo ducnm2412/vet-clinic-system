@@ -34,11 +34,11 @@ public class DoctorProfile {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Liên kết tới User.id bên auth-service — khác DB nên không có FK thật, chỉ là UUID thường.
+    // Id tài khoản bên auth-service, khác DB nên không có khóa ngoại
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;
 
-    // VD-20: bản sao họ tên từ auth-service, nhận qua sự kiện user.staff-created.
+    // Họ tên bác sĩ, sao chép từ sự kiện tạo tài khoản bên auth-service
     @Column(name = "full_name", length = 200)
     private String fullName;
 
@@ -58,7 +58,7 @@ public class DoctorProfile {
     @Builder.Default
     private int photoVersion = 0;
 
-    // URL ảnh trên Cloudinary (đã kèm phiên bản). Null: chưa có ảnh trên Cloudinary, xem PhotoUrls.resolve.
+    // URL ảnh trên Cloudinary, null nếu chưa có ảnh trên Cloudinary
     @Column(name = "photo_url", length = 500)
     private String photoUrl;
 

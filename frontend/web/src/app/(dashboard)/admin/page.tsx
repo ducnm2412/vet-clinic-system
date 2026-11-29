@@ -153,7 +153,7 @@ export default function AdminDashboard() {
   );
 }
 
-/** CN-49: doanh thu 30 ngày gần nhất; chi tiết và khoảng khác nằm ở trang Báo cáo. */
+// Tóm tắt doanh thu 30 ngày gần nhất
 function RevenueSnapshot({ today }: { today: string }) {
   const range = { from: shiftDays(today, -29), to: today };
   const revenue = useQuery({

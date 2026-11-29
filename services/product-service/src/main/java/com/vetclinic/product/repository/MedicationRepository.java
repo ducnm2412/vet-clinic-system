@@ -20,11 +20,7 @@ public interface MedicationRepository extends JpaRepository<Medication, UUID> {
 
     boolean existsBySearchNameAndIdNot(String searchName, UUID id);
 
-    /**
-     * Tìm theo tên đã bỏ dấu. Tên bắt đầu bằng từ khoá xếp trước tên chỉ chứa từ khoá, để gõ
-     * "sm" thì "Smecta" lên trước "Nasmil". Từ khoá rỗng thì trả tất cả (theo tên).
-     * Từ khoá phải được escape {@code \}, {@code %}, {@code _} trước (xem MedicationService).
-     */
+    // Tìm thuốc theo tên bỏ dấu, khớp đầu tên xếp trước
     @Query("""
             select m from Medication m
             where (:includeInactive = true or m.active = true)
@@ -35,15 +31,12 @@ public interface MedicationRepository extends JpaRepository<Medication, UUID> {
                             @Param("includeInactive") boolean includeInactive,
                             Pageable pageable);
 
-    /** Khoá dòng khi đổi tồn kho: hai phiếu thu cùng lúc không được đọc cùng một số tồn rồi cùng trừ. */
+    // Đọc thuốc kèm khoá dòng để đổi tồn kho
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Medication m where m.id = :id")
     Optional<Medication> findByIdForUpdate(@Param("id") UUID id);
 
-    /**
-     * Danh sách cho màn kho: giống {@link #search} nhưng có thể chỉ lấy thuốc sắp hết (tồn <= ngưỡng,
-     * kể cả hết hẳn). Thuốc đã ẩn chỉ hiện khi xin; thuốc ẩn không bị tính là "sắp hết".
-     */
+    // Danh sách thuốc cho màn kho, có thể chỉ lấy thuốc sắp hết
     @Query("""
             select m from Medication m
             where (:includeInactive = true or m.active = true)

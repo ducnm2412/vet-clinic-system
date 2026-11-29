@@ -5,24 +5,14 @@ import { productApi } from "@/lib/api";
 import { ButtonLink, Section, SectionHead } from "./primitives";
 import { ProductCard } from "./ProductCard";
 
-/**
- * Sản phẩm nổi bật lấy thẳng từ product-service.
- *
- * Backend chưa có khái niệm "nổi bật": không có cờ featured, cũng không đếm lượt bán.
- * Nên phần dẫn chỉ nói đây là hàng bán tại phòng khám, không gọi là "bán chạy nhất"
- * trong khi chẳng ai đếm.
- */
+// Sản phẩm nổi bật lấy từ product-service
 export function FeaturedProducts() {
   const products = useQuery({
     queryKey: ["products", { size: 12 }],
     queryFn: () => productApi.search({ size: 12 }),
   });
 
-  /*
-    Lấy rộng rồi xếp món có ảnh lên trước. Phần lớn hàng trong kho chưa có ảnh, mà bốn mái
-    vòm trống cạnh nhau ở ngay trang chủ thì nhìn như trang chưa tải xong. Đây là chuyện
-    sắp xếp chỗ hiển thị, không đụng gì tới dữ liệu.
-  */
+  // Đưa sản phẩm có ảnh lên trước
   const list = [...(products.data?.content ?? [])]
     .sort((a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl)))
     .slice(0, 4);

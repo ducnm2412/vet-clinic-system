@@ -31,12 +31,12 @@ import { btnOutline, btnPrimary, card, field, fieldLabel } from "@/components/us
 
 const STEPS = ["Chọn bé", "Chọn ngày", "Chọn giờ", "Xác nhận"] as const;
 
-/** Phòng khám nhận yêu cầu trước tối đa bấy nhiêu ngày (khớp REQUEST_HORIZON_DAYS ở backend). */
+// Số ngày tối đa được đặt lịch trước
 const BOOKING_HORIZON_DAYS = 30;
 
 const WEEKDAY = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 
-/** Cộng thêm `n` ngày vào một chuỗi ngày dạng "yyyy-MM-dd". */
+// Cộng thêm n ngày vào chuỗi ngày yyyy-MM-dd
 function addDaysISO(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + n);
@@ -67,10 +67,10 @@ function BookingFlow() {
   const qc = useQueryClient();
   const pets = useQuery({ queryKey: ["pets", "mine"], queryFn: myPetApi.list });
 
-  // VD-21: danh mục dịch vụ lấy từ backend. Gọi hỏng thì ẩn ô chọn, khách vẫn đặt được.
+  // Tải danh mục dịch vụ, lỗi thì ẩn ô chọn
   const services = useQuery({ queryKey: ["clinic-services"], queryFn: clinicServiceApi.list });
 
-  // Đi từ trang dịch vụ (?service=<slug>) thì chọn sẵn dịch vụ đó — chỉ áp một lần.
+  // Chọn sẵn dịch vụ từ tham số service một lần
   const preset = useRef(false);
   useEffect(() => {
     if (preset.current || !services.data) return;
@@ -81,16 +81,14 @@ function BookingFlow() {
     if (hit) setServiceId(hit.id);
   }, [services.data]);
 
-  // Mốc giờ theo giờ làm việc của phòng khám, không phụ thuộc bác sĩ đã có ca hay chưa: khách chỉ
-  // gửi yêu cầu, phòng khám xếp bác sĩ sau.
+  // Lấy các mốc giờ khám theo giờ làm việc của phòng khám
   const times = useQuery({
     queryKey: ["clinic-hours", date],
     queryFn: () => bookingApi.clinicHours(date),
     enabled: date !== "",
   });
 
-  // Kiểm tra riêng cho "hôm nay": quá giờ khám cuối ngày (hoặc mọi mốc còn lại đã đầy) thì không
-  // cho chọn "Hôm nay" ở bước 2. Còn đang tải hoặc lỗi thì coi như vẫn chọn được.
+  // Kiểm tra hôm nay còn mốc giờ đặt được hay không
   const todayDate = todayISO();
   const todayTimes = useQuery({
     queryKey: ["clinic-hours", todayDate],
@@ -124,8 +122,7 @@ function BookingFlow() {
     },
     onError: async (err) => {
       toast.error(err instanceof ApiError ? err.message : "Không gửi được yêu cầu đặt lịch.");
-      // Có thể giờ vừa chọn bị người khác lấy mất chỗ cuối: tải lại, nếu mốc đó đã đầy thì đưa
-      // khách về bước chọn giờ. Lỗi khác thì ở yên bước này.
+      // Tải lại mốc giờ, nếu đã đầy thì quay về bước chọn giờ
       const fresh = await times.refetch();
       const chosen = fresh.data?.find((t) => t.startTime === startTime);
       if (!chosen?.available) {
@@ -267,7 +264,7 @@ function BookingFlow() {
   );
 }
 
-/** Khung trang: nền kem + breadcrumb + tiêu đề, giống khu tài khoản. */
+// Khung trang đặt lịch
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-[#fffcf8]">
@@ -296,7 +293,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Thanh bước. Bấm quay lại bước đã qua được, không nhảy tới bước chưa tới. */
+// Thanh bước, chỉ cho quay lại bước đã qua
 function Stepper({ current, onJump }: { current: number; onJump: (i: number) => void }) {
   return (
     <ol className="grid grid-cols-4 gap-1.5 sm:gap-3">
@@ -364,7 +361,7 @@ function StepTitle({ icon: Icon, title, hint }: { icon: typeof PawPrint; title: 
   );
 }
 
-// Nền KHÔNG đặt ở pickBase: cn() chỉ nối chuỗi, bg-white ở đây sẽ đè nền cam của ô đang chọn (chữ trắng trên nền trắng).
+// Lớp chung của ô chọn, không đặt màu nền ở đây
 const pickBase = "rounded-2xl border transition duration-200";
 const pickIdle = "border-[#eeeeee] bg-white hover:-translate-y-0.5 hover:border-[#f9cfa8] hover:shadow-[0_12px_24px_-18px_rgba(245,124,31,0.6)]";
 const pickOn = "border-[#f57c1f] bg-[#fff8f1] ring-2 ring-[#f57c1f]/15";
@@ -445,7 +442,7 @@ function StepDate({
   const today = todayISO();
   const minDate = todayBookable ? today : addDaysISO(today, 1);
   const maxDate = addDaysISO(today, BOOKING_HORIZON_DAYS - 1);
-  // Bảy ngày tới bấm được ngay; xa hơn thì dùng ô chọn ngày.
+  // Bảy ngày tới để chọn nhanh
   const quick = Array.from({ length: 7 }, (_, i) => addDaysISO(today, i));
 
   return (
@@ -500,7 +497,7 @@ function StepDate({
   );
 }
 
-/** Buổi sáng khám đến 11:30, buổi chiều từ 13:00 — chia hai nhóm cho dễ nhìn. */
+// Mốc chia buổi sáng và buổi chiều
 const AFTERNOON_FROM = "12:00";
 
 function StepTime({
@@ -679,7 +676,7 @@ function StepConfirm({
   );
 }
 
-/** Tóm tắt bám bên phải để người ta luôn thấy mình đã chọn gì, khỏi phải lùi lại xem. */
+// Khung tóm tắt lựa chọn đặt lịch
 function BookingSummary({
   pet,
   date,

@@ -1,11 +1,6 @@
 "use client";
 
-/*
-  Carousel thẻ dịch vụ (chuyển thể từ component "animated service card" theo style shadcn).
-  - Không dùng shadcn Button: dự án đã có components/ui/Button.tsx với API riêng, và trên Windows
-    file button.tsx sẽ trùng tên (không phân biệt hoa thường) → dùng <button> thường.
-  - Thẻ trồi lên lần lượt khi cuộn tới (framer-motion), kéo/vuốt bằng embla, phím ← → để chuyển.
-*/
+// Carousel thẻ dịch vụ
 
 import * as React from "react";
 import Link from "next/link";
@@ -20,7 +15,7 @@ export interface Service {
   title: string;
   description: string;
   image: string;
-  /** Lớp Tailwind gradient, vd "from-orange-100 to-orange-200" */
+  // Lớp gradient của Tailwind
   gradient: string;
   href?: string;
   price?: string;
@@ -45,7 +40,7 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
       </div>
       <div className="flex flex-1 flex-col px-3 pb-2 pt-4">
         <h3 className="mb-2 line-clamp-2 min-h-[3.5rem] text-lg font-bold uppercase leading-7 tracking-wide text-[#2b1d14]">
-          {/* after: phủ cả thẻ để bấm vào đâu cũng sang trang chi tiết */}
+          {/* Phủ cả thẻ để bấm đâu cũng sang trang chi tiết */}
           <Title href={service.href ?? ""} className="after:absolute after:inset-0">{service.title}</Title>
         </h3>
         <p className="line-clamp-2 min-h-10 text-sm text-[#3b2a20]/75">{service.description}</p>

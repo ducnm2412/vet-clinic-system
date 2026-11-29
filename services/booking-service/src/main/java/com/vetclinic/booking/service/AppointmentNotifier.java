@@ -10,14 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/**
- * Báo khách về những bước của lịch đặt theo yêu cầu (email và thông báo trong app).
- *
- * Sự kiện chỉ thật sự gửi đi sau khi transaction commit ({@code AppointmentEventPublisher}), nên
- * thao tác bị rollback không bao giờ gửi thông báo. Lịch không có email (đặt kiểu cũ, tạo hộ tại
- * quầy) vẫn phát sự kiện — thông báo trong app không cần email; notification-service tự bỏ qua
- * phần gửi thư.
- */
+// Phát sự kiện báo khách và bác sĩ về các bước của lịch đặt theo yêu cầu
 @Component
 @RequiredArgsConstructor
 public class AppointmentNotifier {
@@ -25,39 +18,32 @@ public class AppointmentNotifier {
     private final ApplicationEventPublisher events;
     private final DoctorDirectory doctorDirectory;
 
-    /** Khách vừa gửi yêu cầu. Giờ trong thư là giờ khách mong muốn. */
+    // Báo đã nhận yêu cầu của khách
     public void requestReceived(Appointment a) {
         publish(Type.REQUEST_RECEIVED, a, null, null);
     }
 
-    /** Đã có bác sĩ (admin xếp, hoặc khách đồng ý giờ đề xuất). Lịch phải đã gắn slot. */
+    // Báo lịch đã được xếp bác sĩ
     public void confirmed(Appointment a) {
         publish(Type.CONFIRMED, a, doctorOf(a), doctorIdOf(a));
     }
 
-    /** Admin đề xuất giờ khác. Lịch phải đã gắn slot của bác sĩ được đề xuất. */
+    // Báo admin đề xuất giờ khác
     public void proposal(Appointment a) {
         publish(Type.PROPOSAL, a, doctorOf(a), null);
     }
 
-    /**
-     * Phòng khám huỷ lịch của khách. Khách tự huỷ thì không gọi hàm này (họ vừa tự bấm).
-     *
-     * @param doctorHadIt lịch đã xếp bác sĩ trước khi huỷ — bác sĩ cần được báo lịch của mình biến mất
-     */
+    // Báo phòng khám huỷ lịch, báo cả bác sĩ nếu lịch đã được xếp
     public void cancelledByClinic(Appointment a, boolean doctorHadIt) {
         publish(Type.CANCELLED_BY_CLINIC, a, null, doctorHadIt ? doctorIdOf(a) : null);
     }
 
-    /**
-     * Phòng khám huỷ yêu cầu chờ xếp bác sĩ vì đã quá giờ khách chọn. Chỉ báo khách: lịch chưa có
-     * bác sĩ nên không ai khác cần biết.
-     */
+    // Báo khách yêu cầu bị huỷ vì quá giờ
     public void cancelledOverdue(Appointment a) {
         publish(Type.CANCELLED_OVERDUE, a, null, null);
     }
 
-    /** Khách tự huỷ lịch đã xếp bác sĩ: chỉ bác sĩ cần biết. */
+    // Báo bác sĩ khi khách tự huỷ lịch đã xếp
     public void cancelledByCustomer(Appointment a) {
         publish(Type.CANCELLED_BY_CUSTOMER, a, null, doctorIdOf(a));
     }
@@ -74,7 +60,7 @@ public class AppointmentNotifier {
         return a.getSlot() == null ? null : a.getSlot().getDoctorUserId();
     }
 
-    /** Không tra được tên thì để trống chứ không làm hỏng việc xếp lịch — thư tự bỏ phần đó. */
+    // Lấy tên bác sĩ, lỗi thì trả null
     private String doctorOf(Appointment a) {
         AppointmentSlot slot = a.getSlot();
         if (slot == null) {

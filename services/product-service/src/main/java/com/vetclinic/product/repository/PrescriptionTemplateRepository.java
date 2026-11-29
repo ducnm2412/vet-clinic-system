@@ -14,7 +14,7 @@ public interface PrescriptionTemplateRepository extends JpaRepository<Prescripti
 
     boolean existsBySearchNameAndIdNot(String searchName, UUID id);
 
-    /** Tìm theo tên đã bỏ dấu, xếp theo tên. Từ khoá rỗng thì trả tất cả; phải escape trước (xem TextNormalizer). */
+    // Tìm đơn mẫu theo tên bỏ dấu
     @Query("""
             select t from PrescriptionTemplate t
             where t.searchName like concat('%', :q, '%') escape '\\'

@@ -47,16 +47,15 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // Null cho tai khoan tao qua Google - ho khong dat mat khau.
+    // Để trống với tài khoản tạo qua Google hoặc Facebook vì chưa đặt mật khẩu
     @Column(name = "password_hash")
     private String passwordHash;
 
-    // Dinh danh on dinh Google cap - null cho tai khoan dang ky bang mat khau chua tung
-    // dang nhap Google lan nao.
+    // Mã định danh do Google cấp, để trống nếu chưa từng đăng nhập Google
     @Column(name = "google_sub", unique = true)
     private String googleSub;
 
-    // Cung vai tro voi googleSub, nhung cua Facebook.
+    // Mã định danh do Facebook cấp, để trống nếu chưa từng đăng nhập Facebook
     @Column(name = "facebook_id", unique = true)
     private String facebookId;
 

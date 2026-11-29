@@ -20,10 +20,7 @@ export default function StaffProfilePage() {
   return (
     <>
       <PageHeader title="Hồ sơ của tôi" description="Thông tin nhân sự của bạn tại phòng khám." />
-      {/*
-        Biểu mẫu chỉ dựng khi đã có dữ liệu, và `key` gắn theo id để nếu hồ sơ đổi thì
-        React dựng lại component với giá trị mới — không cần effect đồng bộ state.
-      */}
+      {/* Chỉ dựng biểu mẫu khi đã có dữ liệu hồ sơ */}
       <ProfileForm key={profile.data.id} profile={profile.data} />
     </>
   );

@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/** CN-31: nghe sự kiện đơn hàng thành công và trừ tồn kho tương ứng. */
+// Trừ tồn kho khi đơn hàng thành công
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -33,9 +33,7 @@ public class OrderCompletedListener {
                             line.quantity(), line.productId(), event.orderId());
                 }
             } catch (ResourceNotFoundException | InsufficientStockException e) {
-                // Ném lại sẽ khiến RabbitMQ giao lại vô hạn mà kết quả vẫn thế — sản phẩm đã bị
-                // xoá hoặc kho thực sự không đủ. Ghi log để xử lý tay, và vẫn trừ nốt các dòng
-                // còn lại của đơn thay vì bỏ dở giữa chừng.
+                // Chỉ ghi log và tiếp tục các dòng còn lại, không ném lại
                 log.error("Không trừ được kho cho sản phẩm {} (đơn {}): {}",
                         line.productId(), event.orderId(), e.getMessage());
             }

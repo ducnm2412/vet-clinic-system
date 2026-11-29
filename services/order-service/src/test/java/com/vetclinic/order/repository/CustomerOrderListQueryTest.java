@@ -12,7 +12,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Danh sách đơn của khách chạy trên PostgreSQL thật: hoá đơn quầy huỷ khi chưa thu không được hiện. */
+// Kiểm tra danh sách đơn của khách trên PostgreSQL thật
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false"
@@ -48,7 +48,7 @@ class CustomerOrderListQueryTest {
         assertThat(page.getTotalElements()).isEqualTo(4);
     }
 
-    // ---------- Đơn đã giao quá lâu ----------
+    // Đơn đã giao quá lâu
 
     private UUID insertShipping(String code, String channel, String shippedAgo) {
         UUID userId = UUID.randomUUID();

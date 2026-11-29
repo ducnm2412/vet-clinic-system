@@ -3,6 +3,6 @@ package com.vetclinic.order.dto;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Link để khách sang cổng trả tiền cho đơn, kèm hạn trả để giao diện đếm ngược. */
+// Link thanh toán kèm hạn trả của đơn
 public record PaymentInitResponse(UUID orderId, String paymentUrl, Instant expiresAt) {
 }

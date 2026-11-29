@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.UUID;
 
-/** Lấy số điện thoại khách ở profile-service để điền vào hoá đơn quầy (token nhân viên, STAFF/ADMIN). */
+// Lấy số điện thoại khách từ profile-service để in lên hoá đơn quầy
 @FeignClient(name = "profile-service")
 public interface ProfileClient {
 
@@ -15,7 +15,7 @@ public interface ProfileClient {
     CustomerProfileView getCustomerProfile(@PathVariable("userId") UUID userId,
                                            @RequestHeader("Authorization") String bearerToken);
 
-    /** Chỉ khai các trường order-service dùng. */
+    // Chỉ khai các trường order-service cần dùng
     record CustomerProfileView(UUID userId, String phone) {
     }
 }

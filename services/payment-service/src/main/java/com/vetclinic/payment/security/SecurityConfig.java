@@ -27,9 +27,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
-                        // Rule role cụ thể đặt bằng @PreAuthorize ngay trên controller (giống
-                        // MedicalRecordController bên pet-service) — ở đây chỉ cần yêu cầu
-                        // đã xác thực cho mọi route.
+                        // Mọi route đều cần đăng nhập, phân quyền chi tiết đặt ở controller
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->
                         response.sendError(HttpStatus.UNAUTHORIZED.value(), "Unauthorized")))

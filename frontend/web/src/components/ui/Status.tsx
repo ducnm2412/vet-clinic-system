@@ -1,10 +1,7 @@
 import { cn } from "@/lib/utils/cn";
 import type { StatusStyle } from "@/lib/utils/status";
 
-/**
- * Nhãn trạng thái: chấm màu cộng chữ. Chấm mang thông tin thừa có chủ đích — nếu người
- * xem không phân biệt được màu thì chữ vẫn nói đủ.
- */
+// Nhãn trạng thái gồm chấm màu và chữ
 export function StatusTag({ status, className }: { status: StatusStyle; className?: string }) {
   return (
     <span
@@ -20,7 +17,7 @@ export function StatusTag({ status, className }: { status: StatusStyle; classNam
   );
 }
 
-/** Nhãn trung tính cho những thứ không phải trạng thái: vai trò, danh mục, SKU. */
+// Nhãn trung tính cho vai trò, danh mục, SKU
 export function Tag({
   children,
   className,

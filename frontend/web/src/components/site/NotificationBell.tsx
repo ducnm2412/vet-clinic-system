@@ -25,13 +25,10 @@ import type { AppNotification } from "@/types";
 
 const QUERY_KEY = ["notifications"] as const;
 
-/** Hỏi lại máy chủ mỗi 30 giây: thông báo mới (admin vừa xếp lịch, bác sĩ vừa lưu bệnh án) hiện lên mà không cần tải lại trang. */
+// Hỏi lại máy chủ mỗi 30 giây
 const POLL_MS = 30_000;
 
-/**
- * Chuông thông báo (khách, bác sĩ, nhân viên, admin): chấm số chưa đọc, bấm mở danh sách, bấm một mục
- * để tới trang liên quan. Backend lưu theo userId của người đăng nhập nên mỗi người chỉ thấy của mình.
- */
+// Chuông thông báo: số chưa đọc và danh sách thông báo
 export function NotificationBell({ variant = "site" }: { variant?: "site" | "sidebar" } = {}) {
   const onDark = variant === "sidebar";
   const { email, hasRole } = useAuth();
@@ -53,7 +50,7 @@ export function NotificationBell({ variant = "site" }: { variant?: "site" | "sid
   const markRead = useMutation({ mutationFn: notificationApi.markRead, onSuccess: refresh });
   const markAllRead = useMutation({ mutationFn: notificationApi.markAllRead, onSuccess: refresh });
 
-  // Esc đóng danh sách.
+  // Nhấn Esc để đóng danh sách
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -99,17 +96,13 @@ export function NotificationBell({ variant = "site" }: { variant?: "site" | "sid
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          {/*
-            Điện thoại: bảng trải gần hết bề ngang màn hình, ngay dưới thanh đầu trang — chuông
-            nằm giữa thanh nên neo theo chuông sẽ tràn ra ngoài mép trái.
-          */}
+          {/* Trên điện thoại bảng trải ngang dưới thanh đầu trang */}
           <div
             role="dialog"
             aria-label="Thông báo"
             className={cn(
               "fixed inset-x-4 top-[4.5rem] z-50 flex max-h-[min(32rem,calc(100vh-6rem))] animate-[dropIn_.18s_ease-out] flex-col overflow-hidden rounded-2xl border border-mist bg-white text-left shadow-[var(--shadow-lift)]",
-              // Trên thanh bên (bị overflow-hidden), bảng dùng fixed: máy tính thì mở ngay cạnh
-              // phải thanh bên, màn hình hẹp thì trải ngang dưới thanh đầu trang như cũ.
+              // Trên thanh bên thì bảng dùng vị trí fixed
               onDark
                 ? "sm:inset-x-auto sm:right-4 sm:w-[24rem] lg:right-auto lg:left-[17rem] lg:top-6"
                 : "sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[24rem] sm:origin-top-right",
@@ -179,7 +172,7 @@ export function NotificationBell({ variant = "site" }: { variant?: "site" | "sid
   );
 }
 
-/** Loại cần ai đó xử lý (đề xuất giờ, yêu cầu mới, phiếu thu chờ chốt) màu cam; huỷ màu đỏ; còn lại màu dịu. */
+// Biểu tượng và màu theo loại thông báo
 function TypeIcon({ type }: { type: string }) {
   const ICONS: Record<string, typeof Bell> = {
     CONFIRMED: CalendarCheck,
@@ -216,7 +209,7 @@ function TypeIcon({ type }: { type: string }) {
   );
 }
 
-/** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá một tuần thì hiện ngày. */
+// Hiển thị thời gian tương đối
 function timeAgo(iso: string): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";

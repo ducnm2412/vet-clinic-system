@@ -1,5 +1,4 @@
-// MOCK-TẠM: dữ liệu mẫu cho khu vực tài khoản khách hàng (thú cưng, lịch hẹn, đơn hàng, hồ sơ)
-// để chỉnh giao diện khi KHÔNG chạy backend. Chỉ dùng khi chạy dev. XOÁ cùng các dòng "MOCK-TẠM".
+// MOCK-TẠM: dữ liệu mẫu cho khu vực tài khoản khách, chỉ dùng khi dev
 import type {
   Address,
   Appointment,
@@ -15,7 +14,7 @@ import { mockProducts } from "./mock-data";
 
 export const MOCK_ACCOUNT_ENABLED = process.env.NODE_ENV !== "production";
 
-/** Gọi API thật; chỉ khi chạy dev và API lỗi mới trả dữ liệu mẫu. */
+// Gọi API thật, khi dev mà lỗi thì trả dữ liệu mẫu
 export async function devMock<T>(call: Promise<T>, fallback: () => T): Promise<T> {
   if (!MOCK_ACCOUNT_ENABLED) return call;
   try {
@@ -25,7 +24,7 @@ export async function devMock<T>(call: Promise<T>, fallback: () => T): Promise<T
   }
 }
 
-/** Ảnh tĩnh trong /public (không phải ảnh tải lên cần token). */
+// Kiểm tra ảnh tĩnh trong thư mục public
 export const isStaticImage = (url: string | null | undefined) =>
   !!url && (url.startsWith("/img/") || url.startsWith("/mock-images/"));
 
@@ -100,9 +99,7 @@ export const mockAddresses: Address[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Chi tiết (thú cưng, đơn hàng) + các phần backend CHƯA có API (họ tên). Các phần chưa có API trả null ở production để UI hiện "Sắp ra mắt".
-// ---------------------------------------------------------------------------
+// Dữ liệu chi tiết mẫu và các phần chưa có API
 
 export function mockPet(id: string): Pet {
   const pet = mockPets.find((p) => p.id === id);
@@ -121,7 +118,7 @@ export function mockPetHistory(petId: string): MedicalRecord[] {
     }));
 }
 
-/** Mỗi đơn mẫu lấy vài sản phẩm mẫu cố định theo mã đơn. */
+// Sản phẩm mẫu cho từng đơn
 function itemsFor(o: OrderSummary) {
   const seed = Number(o.orderCode.replace(/\D/g, "")) % 50;
   return Array.from({ length: Math.min(o.totalItems, 3) }, (_, i) => {
@@ -161,17 +158,17 @@ export function mockOrderHistory(id: string): OrderStatusHistory[] {
   }));
 }
 
-/** Ảnh sản phẩm mẫu theo id (dùng cho thẻ đơn hàng). */
+// Ảnh sản phẩm mẫu theo id
 export function mockProductImage(productId: string): string | null {
   return mockProducts.find((p) => p.id === productId)?.imageUrl ?? null;
 }
 
-/* ---------- Chưa có API: chỉ dev mới có dữ liệu ---------- */
+// Phần chưa có API, chỉ có dữ liệu khi dev
 
-/** Họ tên: hồ sơ khách chưa có trường này. */
+// Họ tên mẫu của khách
 export const mockFullName: string | null = MOCK_ACCOUNT_ENABLED ? "Nguyễn Thị Lan" : null;
 
-/* ---------------- Giỏ hàng mẫu (MOCK-TẠM) — giữ trong bộ nhớ để bấm +/−/xoá vẫn chạy ---------------- */
+// MOCK-TẠM: giỏ hàng mẫu giữ trong bộ nhớ
 import type { Cart, CartItem } from "@/types";
 
 let mockCartLines: Array<{ productId: string; quantity: number }> = [

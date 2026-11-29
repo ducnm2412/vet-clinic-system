@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-// Toàn bộ /admin/** chỉ ADMIN — khai trong SecurityConfig.
+// API quản trị tài khoản, chỉ ADMIN được gọi (cấu hình trong SecurityConfig)
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class AdminController {
     private final UserQueryService userQueryService;
     private final AccountStatusService accountStatusService;
 
-    /** VD-18: danh sách tài khoản, mọi tham số tuỳ chọn. Mới tạo lên đầu; size tối đa 100. */
+    // Lấy danh sách tài khoản có lọc và phân trang, mới tạo lên đầu
     @GetMapping("/users")
     public PageResponse<UserResponse> listUsers(@RequestParam(required = false) RoleName role,
                                                 @RequestParam(required = false) UserStatus status,
@@ -53,7 +53,7 @@ public class AdminController {
         return authService.createStaffAccount(request);
     }
 
-    /** CN-08: khoá thay cho xoá. Không tự khoá mình, không khoá admin đang hoạt động cuối cùng (409). */
+    // Khoá tài khoản thay cho xoá, không cho khoá chính mình hoặc admin cuối cùng
     @PutMapping("/users/{userId}/lock")
     public UserResponse lockUser(@PathVariable UUID userId, @AuthenticationPrincipal AuthenticatedUser admin) {
         return accountStatusService.lock(userId, admin.userId());

@@ -19,6 +19,6 @@ public interface PetRepository extends JpaRepository<Pet, UUID> {
     List<Pet> findByOwnerUserIdInOrderByCreatedAtAsc(Collection<UUID> ownerUserIds);
 
 
-    /** Con có ảnh trên đĩa mà chưa có URL Cloudinary — đối tượng của LegacyPhotoMigration. */
+    // Thú cưng còn ảnh trên đĩa nhưng chưa có URL Cloudinary
     List<Pet> findByPhotoVersionGreaterThanAndPhotoUrlIsNull(int photoVersion);
 }

@@ -1,16 +1,4 @@
-/**
- * Xếp ca tự động theo tuần: tham lam theo công bằng. Hàm thuần (không gọi mạng, không đụng giao diện) để
- * kiểm tra riêng được; trang Lịch làm việc chỉ lấy kết quả làm bản xem trước cho admin sửa rồi mới áp dụng.
- *
- * Với từng ngày chưa qua, đếm số người đã có ca (kể cả ca admin đã xếp tay) và bù cho đủ `perDay`. Người được
- * chọn theo thứ tự ưu tiên:
- *   1. ít ca nhất trong tuần này (chia đều trong tuần),
- *   2. ít ca nhất trong các tuần trước (bù cho người trực ít),
- *   3. hôm trước không đi làm (tránh làm liền nhiều ngày),
- *   4. nếu là cuối tuần: ít ca cuối tuần nhất trong các tuần trước,
- *   5. tên (để kết quả luôn giống nhau với cùng dữ liệu).
- * Mỗi người tối đa `maxPerWeek` ngày một tuần, nên luôn còn ít nhất một ngày nghỉ. Ngày đã báo nghỉ thì không xếp.
- */
+// Xếp ca tự động theo tuần, chia công bằng
 
 export const AUTO_SCHEDULE_PER_DAY = 2;
 export const AUTO_SCHEDULE_MAX_PER_WEEK = 5;
@@ -21,25 +9,25 @@ export interface SchedulePerson {
 }
 
 export interface AutoScheduleInput {
-  /** Bảy ngày của tuần, dạng yyyy-MM-dd. */
+  // Bảy ngày trong tuần
   days: string[];
-  /** Hôm nay (yyyy-MM-dd); ngày đã qua không xếp. */
+  // Ngày hôm nay, ngày đã qua không xếp
   today: string;
   people: SchedulePerson[];
-  /** Ca đã có trong tuần này, dạng "userId|ngày". Tính vào số người của ngày và số ngày của người. */
+  // Ca đã có trong tuần
   existing: ReadonlySet<string>;
-  /** Ca của các tuần trước, dạng "userId|ngày", để chia công bằng về lâu dài. */
+  // Ca của các tuần trước
   history: ReadonlySet<string>;
-  /** Ngày nghỉ đã ghi, dạng "userId|ngày": người đó không được xếp vào ngày này. */
+  // Ngày nghỉ đã ghi
   unavailable?: ReadonlySet<string>;
   perDay?: number;
   maxPerWeek?: number;
 }
 
 export interface AutoScheduleResult {
-  /** Ca MỚI đề xuất, dạng "userId|ngày" (không gồm ca đã có). */
+  // Ca mới đề xuất
   assigned: string[];
-  /** Ngày không đủ người dù đã xếp hết mức cho phép. */
+  // Ngày thiếu người
   shortfalls: { date: string; missing: number }[];
 }
 
@@ -64,7 +52,7 @@ export function autoSchedule(input: AutoScheduleInput): AutoScheduleResult {
   const perDay = input.perDay ?? AUTO_SCHEDULE_PER_DAY;
   const maxPerWeek = input.maxPerWeek ?? AUTO_SCHEDULE_MAX_PER_WEEK;
 
-  // Tổng ca và ca cuối tuần của từng người ở các tuần trước.
+  // Tổng ca và ca cuối tuần ở các tuần trước
   const historyTotal = new Map<string, number>();
   const historyWeekend = new Map<string, number>();
   for (const key of input.history) {
@@ -73,7 +61,7 @@ export function autoSchedule(input: AutoScheduleInput): AutoScheduleResult {
     if (isWeekend(date)) historyWeekend.set(userId, (historyWeekend.get(userId) ?? 0) + 1);
   }
 
-  // Trạng thái đang xây: ai có ca ngày nào (gồm ca đã có và ca vừa đề xuất).
+  // Ai có ca ngày nào
   const working = new Set(input.existing);
   const weekCount = new Map<string, number>();
   for (const p of input.people) {

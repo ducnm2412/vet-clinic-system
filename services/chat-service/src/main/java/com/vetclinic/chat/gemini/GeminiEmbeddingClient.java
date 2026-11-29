@@ -21,28 +21,12 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Gọi {@code POST {base-url}/models/{model}:embedContent} của Gemini cho tầng phân loại ý định A2, với các lớp
- * bảo vệ để A2 không bao giờ làm chatbot chậm hay tốn hạn mức vô ích:
- * <ul>
- *   <li>Timeout ngắn (mặc định kết nối 500 ms, đọc 1200 ms).</li>
- *   <li>Cache LRU theo câu đã chuẩn hoá nhẹ (NFC, chữ thường, gộp khoảng trắng — GIỮ dấu tiếng Việt vì
- *       "bán"/"bận"/"ban" khác nghĩa và embedding phân biệt được): câu lặp lại không gọi API.</li>
- *   <li>Trần số lần gọi mỗi ngày theo giờ Việt Nam (gói miễn phí ~1000 embed/ngày/model). Hết trần → bỏ qua tới
- *       ngày sau.</li>
- *   <li>HTTP 429 (mọi loại hạn mức): chỉ tạm dừng {@code rate-limit-pause-minutes} rồi thử lại — không tắt A2 tới
- *       hết ngày, vì gói trả phí có hạn mức theo phút và đổi key/nâng gói phải có tác dụng ngay.</li>
- *   <li>Ngắt mạch: {@code failure-threshold} lỗi liên tiếp (5xx, timeout, lỗi mạng, phản hồi hỏng, 4xx khác 429)
- *       → bỏ qua {@code circuit-open-seconds}; một lần thành công đặt lại bộ đếm.</li>
- * </ul>
- * {@link #embed} không bao giờ ném lỗi: mọi trường hợp không có vector đều trả {@link Result} với trạng thái tương ứng.
- * API key đi trong header x-goog-api-key. Không ghi log nội dung tin nhắn, key hay thân phản hồi lỗi.
- */
+// Gọi embedContent của Gemini cho tầng A2, có cache, trần ngày, tạm dừng khi 429 và ngắt mạch
 public class GeminiEmbeddingClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiEmbeddingClient.class);
 
-    /** Lớp gửi HTTP; tách ra để test thay bằng bản giả. Lỗi HTTP ném {@link RestClientResponseException}. */
+    // Lớp gửi HTTP, tách riêng để test thay bằng bản giả
     @FunctionalInterface
     public interface Transport {
         JsonNode post(String model, JsonNode body);
@@ -52,7 +36,7 @@ public class GeminiEmbeddingClient {
         OK, CACHED, NO_API_KEY, EMPTY_TEXT, DAILY_CAP, RATE_LIMITED, CIRCUIT_OPEN, FAILED
     }
 
-    /** {@code values} chỉ khác null khi {@link #hasVector()}. */
+    // Kết quả gọi embedding, values chỉ có khi lấy được vector
     public record Result(Status status, double[] values) {
         public boolean hasVector() {
             return values != null;
@@ -73,7 +57,7 @@ public class GeminiEmbeddingClient {
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<String, double[]> cache;
 
-    // Trạng thái bảo vệ hạn mức; mọi truy cập trong synchronized(this).
+    // Trạng thái bảo vệ hạn mức, chỉ truy cập trong khối synchronized
     private LocalDate counterDate;
     private int callsToday;
     private boolean capWarned;
@@ -99,7 +83,7 @@ public class GeminiEmbeddingClient {
         };
     }
 
-    /** Client thật: RestClient với timeout ngắn, key trong header x-goog-api-key. */
+    // Client thật dùng RestClient với timeout ngắn
     public static GeminiEmbeddingClient create(ChatProperties.Gemini gemini, ChatProperties.A2 settings,
                                                String model, String taskType, int dimension, Clock clock) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -124,7 +108,7 @@ public class GeminiEmbeddingClient {
         return model;
     }
 
-    /** Thân yêu cầu đúng hợp đồng MODEL_FORMAT.md mục A2. */
+    // Dựng thân yêu cầu embedContent
     JsonNode requestBody(String text) {
         ObjectNode body = mapper.createObjectNode();
         body.putObject("content").putArray("parts").addObject().put("text", text);
@@ -133,7 +117,7 @@ public class GeminiEmbeddingClient {
         return body;
     }
 
-    /** Khoá cache: NFC, chữ thường, gộp khoảng trắng (giữ dấu). */
+    // Tạo khoá cache: chữ thường, gộp khoảng trắng, giữ dấu
     static String cacheKey(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFC)
                 .toLowerCase(Locale.ROOT)
@@ -141,14 +125,12 @@ public class GeminiEmbeddingClient {
                 .replaceAll("\\s+", " ");
     }
 
-    /**
-     * Có thể gọi API ngay lúc này không (có key, không bị tạm dừng / ngắt mạch, còn trần ngày). Không tính cache.
-     */
+    // Kiểm tra lúc này có được gọi API không
     public synchronized boolean isAvailable() {
         return hasKey && blockedStatus(clock.instant()) == null;
     }
 
-    /** Lấy embedding; không bao giờ ném lỗi. */
+    // Lấy embedding cho câu, không bao giờ ném lỗi
     public Result embed(String text) {
         if (text == null || text.isBlank()) {
             return Result.of(Status.EMPTY_TEXT);
@@ -166,7 +148,7 @@ public class GeminiEmbeddingClient {
             if (blocked != null) {
                 return Result.of(blocked);
             }
-            callsToday++; // giữ chỗ trước khi gọi để nhiều luồng không vượt trần
+            callsToday++; // giữ chỗ trước để nhiều luồng không vượt trần
         }
 
         JsonNode response;
@@ -218,7 +200,7 @@ public class GeminiEmbeddingClient {
         return vector;
     }
 
-    /** null = được gọi; gọi trong synchronized. Tự đặt lại bộ đếm khi sang ngày mới (giờ Việt Nam). */
+    // Trả lý do bị chặn, null nếu được gọi; tự đặt lại bộ đếm khi sang ngày mới
     private Status blockedStatus(Instant now) {
         if (now.isBefore(pausedUntil)) {
             return Status.RATE_LIMITED;
@@ -263,7 +245,7 @@ public class GeminiEmbeddingClient {
         }
     }
 
-    /** Số lần đã gọi API hôm nay (cho test / giám sát). */
+    // Số lần đã gọi API hôm nay
     public synchronized int callsToday() {
         return callsToday;
     }

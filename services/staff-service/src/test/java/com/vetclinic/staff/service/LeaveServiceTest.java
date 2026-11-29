@@ -18,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Admin ghi tay ngày nghỉ. Chạy trên staff_db_test, rollback sau mỗi test. */
+// Test ghi ngày nghỉ, rollback sau mỗi test
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -64,7 +64,7 @@ class LeaveServiceTest {
         Leaves.CreateResult result = leaveService.create(leave("Việc gia đình", monday), admin);
 
         assertThat(result.removedShifts()).isEqualTo(1);
-        // Chỉ ngày nghỉ bị gỡ, ngày còn lại vẫn có ca.
+        // Chỉ ngày nghỉ bị gỡ ca
         assertThat(shiftService.search(monday, monday.plusDays(1), doctor))
                 .extracting(Shifts.Response::date).containsExactly(monday.plusDays(1));
         assertThat(events.stream(ShiftChangedEvent.class)).last().satisfies(event -> {

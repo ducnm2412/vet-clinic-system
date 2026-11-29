@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/** CN-32: giỏ hàng. Toàn bộ endpoint đều thao tác trên giỏ của chính người đang đăng nhập. */
+// API giỏ hàng của người đang đăng nhập
 @RestController
 @RequestMapping("/cart")
 @RequiredArgsConstructor

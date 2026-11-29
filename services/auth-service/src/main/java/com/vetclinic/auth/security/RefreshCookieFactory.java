@@ -6,16 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-/**
- * Cookie mang refresh token: httpOnly (JS không đọc được, chống bị lấy cắp qua XSS),
- * SameSite=Lax (trình duyệt không gửi kèm trên request cross-site, chống CSRF cho /refresh và
- * /logout mà không cần cơ chế CSRF token riêng), Secure bật ở production (chỉ gửi qua HTTPS) —
- * đọc từ REFRESH_COOKIE_SECURE, mặc định false để chạy được ở dev (http://localhost:3000).
- *
- * Path cố định "/api/auth": đây là path trình duyệt NHÌN THẤY (qua rewrite proxy của Next.js ở
- * frontend), không phải path nội bộ "/auth" của service này — cookie phải khớp đúng path phía
- * trình duyệt mới được tự động gửi kèm khi gọi /api/auth/refresh, /api/auth/logout.
- */
+// Tạo cookie httpOnly chứa refresh token, SameSite Lax, path theo đường dẫn trình duyệt nhìn thấy
 @Component
 public class RefreshCookieFactory {
 

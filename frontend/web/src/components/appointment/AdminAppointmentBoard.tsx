@@ -29,14 +29,14 @@ type Tab = "waiting" | "day";
 
 const isAwaiting = (s: AppointmentStatus) => s === "AWAITING_ASSIGNMENT" || s === "AWAITING_CUSTOMER";
 
-/** Giờ khách chọn ban đầu. Lịch chờ khách đồng ý mang giờ đề xuất ở date/startTime. */
+// Lấy giờ khách chọn ban đầu của lịch
 function askedWhen(a: Appointment): { date: string; time: string } {
   return isAwaiting(a.status)
     ? { date: a.preferredDate ?? a.date, time: a.preferredStartTime ?? a.startTime }
     : { date: a.date, time: a.startTime };
 }
 
-/** Giờ đã trôi qua chưa: ngày trước hôm nay, hoặc hôm nay mà giờ đã tới (backend chặn đúng như vậy). */
+// Kiểm tra giờ đã trôi qua chưa
 function isPast(date: string, time: string): boolean {
   const today = todayISO();
   if (date !== today) return date < today;
@@ -49,11 +49,7 @@ function doctorName(fullName: string | null | undefined): string {
   return fullName?.trim() ? `BS. ${fullName.trim()}` : "Bác sĩ phòng khám";
 }
 
-/**
- * Màn điều phối lịch khám của admin: hàng trên là các bác sĩ có thể phân công, hàng dưới là lịch
- * khách đã đặt. Bấm một lịch đang chờ xếp thì các ô bác sĩ cho biết ai rảnh đúng giờ đó; bấm ô bác sĩ
- * rảnh để xếp. Không ai rảnh thì đề xuất giờ khác (mở hộp thoại đề xuất).
- */
+// Màn điều phối lịch khám của admin: chọn lịch rồi xếp bác sĩ rảnh
 export function AdminAppointmentBoard() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -66,21 +62,21 @@ export function AdminAppointmentBoard() {
   const [confirm, setConfirm] = useState<DoctorAvailability | null>(null);
   const [rejecting, setRejecting] = useState<Appointment | null>(null);
 
-  // Hàng đợi việc: mọi yêu cầu chờ xếp, bất kể ngày. Yêu cầu mới đến liên tục nên tự làm mới nhẹ.
+  // Danh sách yêu cầu chờ xếp, tự làm mới định kỳ
   const awaiting = useQuery({
     queryKey: ["appointments", "awaiting"],
     queryFn: bookingApi.awaiting,
     refetchInterval: 30_000,
   });
 
-  // Lịch trong ngày: vừa là tab thứ hai, vừa để đếm số lịch của từng bác sĩ ở các ô phía trên.
+  // Lịch trong ngày đang xem
   const day = useQuery({
     queryKey: ["appointments", { date, status: "", doctorUserId: "" }],
     queryFn: () => bookingApi.search({ date }),
     enabled: date !== "",
   });
 
-  // Ai có ca ở ngày đang xem: khi chưa chọn lịch nào, hàng bác sĩ chỉ hiện những người có ca ngày đó.
+  // Ca làm việc của các bác sĩ trong ngày đang xem
   const dayShifts = useQuery({
     queryKey: ["shifts", "day", date],
     queryFn: () => shiftApi.search({ from: date, to: date }),
@@ -94,7 +90,7 @@ export function AdminAppointmentBoard() {
   const rows = tab === "waiting" ? waitingRows : dayRows;
   const list = tab === "waiting" ? awaiting : day;
 
-  // Chỉ lịch chờ xếp mới chọn được để xếp bác sĩ.
+  // Chỉ lịch chờ xếp mới được chọn
   const selected =
     [...waitingRows, ...dayRows].find((a) => a.id === selectedId && a.status === "AWAITING_ASSIGNMENT") ?? null;
   const asked = selected ? askedWhen(selected) : null;
@@ -114,14 +110,14 @@ export function AdminAppointmentBoard() {
       qc.invalidateQueries({ queryKey: ["available-doctors"] });
       qc.invalidateQueries({ queryKey: ["clinic-hours"] });
       toast.success("Đã xếp bác sĩ, khách sẽ nhận email xác nhận");
-      // Số lịch ở các ô bác sĩ tính theo ngày đang xem: chuyển sang ngày vừa xếp để thấy ngay kết quả.
+      // Chuyển sang ngày vừa xếp để thấy ngay kết quả
       if (asked) setDate(asked.date);
       setConfirm(null);
       setSelectedId(null);
     },
     onError: (err) => {
       toast.error(err instanceof ApiError ? err.message : "Không xếp được lịch này.");
-      // Bác sĩ có thể vừa bị người khác xếp mất: tải lại để thấy tình trạng thật.
+      // Tải lại tình trạng bác sĩ khi có thể vừa bị xếp mất
       availability.refetch();
       setConfirm(null);
     },
@@ -148,7 +144,7 @@ export function AdminAppointmentBoard() {
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Không huỷ được lịch."),
   });
 
-  // Số lịch còn hiệu lực của từng bác sĩ trong ngày đang xem (khi chưa chọn lịch nào).
+  // Đếm số lịch còn hiệu lực của từng bác sĩ
   const loadByDoctor = new Map<string, number>();
   for (const a of dayRows) {
     if (a.doctorUserId && a.status !== "CANCELLED") {
@@ -227,7 +223,7 @@ export function AdminAppointmentBoard() {
       header: "Xử lý",
       cell: (a) => {
         const busy = updateStatus.isPending && updateStatus.variables?.id === a.id;
-        // Bấm nút trong hàng không được tính là chọn hàng.
+        // Bấm nút trong hàng không tính là chọn hàng
         return (
           <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
             {a.status === "AWAITING_ASSIGNMENT" && (
@@ -276,10 +272,9 @@ export function AdminAppointmentBoard() {
     },
   ];
 
-  // --- Hàng bác sĩ ---------------------------------------------------------------------------
+  // Hàng bác sĩ
   const assignable = selected !== null && !askedPast;
-  // Chỉ bác sĩ có ca làm việc đúng ngày (dù chưa chấm công) mới hiện ở đây; ai không có ca thì không xếp được
-  // nên không bày ra. Bác sĩ có ca nhưng đang bận đúng giờ đó vẫn hiện, ghi rõ "Bận".
+  // Chỉ hiện bác sĩ có ca đúng ngày, kể cả đang bận
   const shiftUserIds = new Set((dayShifts.data ?? []).map((sh) => sh.userId));
   const doctorBoxes: DoctorBox[] = assignable
     ? (availability.data ?? [])
@@ -523,7 +518,7 @@ interface DoctorBox {
   id: string;
   name: string;
   specialty: string | null;
-  /** idle: chưa chọn lịch nào; free/busy: rảnh hay bận đúng giờ của lịch đang chọn. */
+  // Trạng thái ô: chưa chọn lịch, rảnh hoặc bận
   state: "idle" | "free" | "busy";
   onShift: boolean;
   load: number;
@@ -538,7 +533,7 @@ function DoctorCard({
 }: {
   doctor: DoctorBox;
   asked: { date: string; time: string } | null;
-  /** Ngày (dd/MM) mà số lịch trên ô được tính. */
+  // Ngày dùng để đếm số lịch trên ô
   dayLabel: string;
   onPick: () => void;
 }) {

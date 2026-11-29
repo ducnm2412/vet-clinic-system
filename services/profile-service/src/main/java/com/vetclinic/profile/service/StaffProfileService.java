@@ -37,7 +37,7 @@ public class StaffProfileService {
         return toResponse(getOrCreateProfile(userId));
     }
 
-    // Gọi từ UserDeletedListener khi auth-service báo user đã bị xoá — dọn dữ liệu mồ côi.
+    // Xóa hồ sơ nhân viên khi tài khoản bị xóa
     @Transactional
     public void deleteByUserId(UUID userId) {
         staffProfileRepository.findByUserId(userId).ifPresent(staffProfileRepository::delete);

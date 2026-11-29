@@ -52,7 +52,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Hoá đơn gộp tại quầy: tiền khám (payment-service) + sản phẩm (product-service), thu một lần. */
+// Kiểm tra hoá đơn gộp tiền khám và sản phẩm tại quầy
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CounterInvoiceTest {
@@ -84,7 +84,7 @@ class CounterInvoiceTest {
         ReflectionTestUtils.setField(orderService, "shippingFee", new BigDecimal("30000"));
 
         when(orderRepository.existsByOrderCode(any())).thenReturn(false);
-        // Hibernate gán id lúc persist; mock thì phải tự gán để trừ kho có orderId mà kiểm tra.
+        // Tự gán id cho đơn khi lưu vì đang dùng mock
         when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> {
             Order o = inv.getArgument(0);
             if (o.getId() == null) {
@@ -98,7 +98,7 @@ class CounterInvoiceTest {
         when(paymentClient.getPayment(examPaymentId, TOKEN)).thenReturn(exam("PENDING_PAYMENT", "200000"));
     }
 
-    // ---------- trường hợp chính ----------
+    // Các trường hợp chính
 
     @Test
     void examPlusProducts_oneInvoice_bankTransfer() {
@@ -111,12 +111,12 @@ class CounterInvoiceTest {
         assertThat(invoice.paymentMethod()).isEqualTo(PaymentMethod.BANK_TRANSFER);
         assertThat(invoice.transferReference()).isEqualTo("FT123");
         assertThat(invoice.paidAt()).isNotNull().isEqualTo(invoice.completedAt());
-        // 150000 x 2 = 300000 tiền hàng, cộng 200000 tiền khám, không phí ship tại quầy.
+        // Tiền hàng 300000, cộng 200000 tiền khám, không có phí ship
         assertThat(invoice.subtotal()).isEqualByComparingTo("300000");
         assertThat(invoice.examAmount()).isEqualByComparingTo("200000");
         assertThat(invoice.shippingFee()).isEqualByComparingTo("0");
         assertThat(invoice.total()).isEqualByComparingTo("500000");
-        // Chủ hoá đơn là chủ khoản khám, không phải người nào request tự khai.
+        // Chủ hoá đơn là chủ khoản khám
         assertThat(invoice.userId()).isEqualTo(customerId);
         assertThat(invoice.examPaymentId()).isEqualTo(examPaymentId);
         assertThat(invoice.items()).singleElement().satisfies(i -> {
@@ -196,7 +196,7 @@ class CounterInvoiceTest {
         assertThat(invoice.subtotal()).isEqualByComparingTo("750000");
     }
 
-    // ---------- khoản khám không hợp lệ ----------
+    // Khoản khám không hợp lệ
 
     @Test
     void examNotAwaitingPayment_isRejected() {
@@ -246,7 +246,7 @@ class CounterInvoiceTest {
                 request(examPaymentId, List.of(line(productId, 1)), PaymentMethod.CASH, null), TOKEN))
                 .isInstanceOf(InvalidOrderStateException.class);
 
-        // Chưa trừ kho vì còn nằm trước bước trừ kho.
+        // Chưa tới bước trừ kho
         verify(productClient, never()).deductStock(any(), any());
     }
 
@@ -270,7 +270,7 @@ class CounterInvoiceTest {
         verifyNothingSold();
     }
 
-    // ---------- kho ----------
+    // Các trường hợp về kho
 
     @Test
     void notEnoughStock_isRefusedBeforeAnythingIsSaved() {
@@ -296,8 +296,7 @@ class CounterInvoiceTest {
         verifyNothingSold();
     }
 
-    // Kho còn lúc kiểm tra nhưng product-service từ chối lúc trừ (vừa có người khác mua): không được
-    // phát bất kỳ sự kiện nào, nên khoản khám không bị hoàn tất nhầm.
+    // Trừ kho bị từ chối thì không được phát sự kiện nào
     @Test
     void stockRunsOutAtDeduction_publishesNoEvents() {
         when(productClient.deductStock(any(), any())).thenThrow(conflict());
@@ -321,7 +320,7 @@ class CounterInvoiceTest {
         verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
-    // ---------- đồ dùng ----------
+    // Hàm hỗ trợ
 
     private void verifyNothingSold() {
         verify(orderRepository, never()).saveAndFlush(any(Order.class));

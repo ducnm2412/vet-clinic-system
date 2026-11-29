@@ -10,7 +10,7 @@ class CorrectionDetectorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            // có dấu
+            // Câu có dấu
             "sai rồi",
             "Sai rồi bạn ơi",
             "bạn trả lời sai rồi",
@@ -32,7 +32,7 @@ class CorrectionDetectorTest {
             "bạn hiểu nhầm rồi",
             "không phải vậy",
             "không phải ý mình hỏi",
-            // không dấu / viết tắt
+            // Câu không dấu hoặc viết tắt
             "sai roi",
             "khong phai, y minh la tiem cho meo",
             "ko phai cai do",

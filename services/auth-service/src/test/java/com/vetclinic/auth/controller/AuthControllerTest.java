@@ -51,7 +51,7 @@ class AuthControllerTest {
                 {"email":"it-user@example.com","password":"password123"}
                 """;
 
-        // Chưa verify email -> login phải bị chặn.
+        // Chưa xác minh email thì không được đăng nhập
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody))
@@ -124,12 +124,9 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    // ---------- VD-05: làm mới phiên ----------
+    // Các test làm mới phiên
 
-    /**
-     * Tạo tài khoản đã kích hoạt rồi đăng nhập, trả về nguyên response — access token nằm trong
-     * thân JSON, refresh token nằm trong Set-Cookie httpOnly (không còn trong thân JSON nữa).
-     */
+    // Tạo tài khoản đã kích hoạt rồi đăng nhập, trả về response có cookie refresh token
     private MockHttpServletResponse loginFresh(String email) throws Exception {
         mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
                 {"firstName":"RT","lastName":"User","email":"%s","password":"password123","confirmPassword":"password123"}
@@ -152,8 +149,7 @@ class AuthControllerTest {
 
     @Test
     void refresh_withoutAccessToken_issuesPairThatWorksOnMe() throws Exception {
-        // Toàn bộ lý do tồn tại của endpoint này: access token đã chết thì vẫn làm mới được,
-        // nên nó KHÔNG được đòi Authorization header.
+        // Làm mới phiên không được đòi header Authorization
         String refreshToken = refreshTokenCookie(loginFresh("it-refresh@example.com"));
 
         MockHttpServletResponse response = mockMvc.perform(post("/auth/refresh")
@@ -163,7 +159,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn().getResponse();
 
-        // Xoay vòng: refresh token mới phải khác token cũ, và được cấp lại qua cookie.
+        // Refresh token mới phải khác token cũ
         assertThat(refreshTokenCookie(response)).isNotEqualTo(refreshToken);
 
         String newAccess = objectMapper.readTree(response.getContentAsString()).get("accessToken").asText();
@@ -174,7 +170,7 @@ class AuthControllerTest {
 
     @Test
     void refresh_invalidToken_returns401() throws Exception {
-        // 401 chứ không phải 400: frontend nhìn mã này để biết phải mời người dùng đăng nhập lại.
+        // Trả 401 để frontend biết phải đăng nhập lại
         mockMvc.perform(post("/auth/refresh").cookie(new Cookie("refreshToken", "khong-ton-tai")))
                 .andExpect(status().isUnauthorized());
     }
@@ -196,7 +192,7 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    // ---------- Quên mật khẩu ----------
+    // Các test quên mật khẩu
 
     @Test
     void forgotPassword_unknownEmail_returns200WithSameMessageAsKnownEmail() throws Exception {

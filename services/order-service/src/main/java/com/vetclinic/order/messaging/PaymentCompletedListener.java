@@ -6,10 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Nếu khoản khám được thu bằng confirm-cash (không qua hoá đơn quầy) thì huỷ hoá đơn chờ,
- * tránh để lại hoá đơn mồ côi. Thu qua collect thì hoá đơn đã COMPLETED — listener bỏ qua.
- */
+// Khoản khám thu ngoài hoá đơn quầy thì huỷ hoá đơn chờ tương ứng
 @Slf4j
 @Component
 @RequiredArgsConstructor

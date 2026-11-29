@@ -1,9 +1,6 @@
 import type { CustomerGender } from "@/types";
 
-/**
- * Ảnh đại diện mặc định của khách chưa tải ảnh lên, vẽ theo giới tính: nam tóc ngắn, nữ tóc dài,
- * còn lại (khác, chưa khai) là hình người trung tính. Tự điền kín khung tròn của chỗ đặt nó.
- */
+// Ảnh đại diện mặc định theo giới tính
 export function DefaultAvatar({
   gender,
   className,

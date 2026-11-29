@@ -24,7 +24,7 @@ export function EmptyState({
   );
 }
 
-/** Thông báo cho tính năng chưa có backend (hiện trên production thay cho dữ liệu mẫu). */
+// Thông báo tính năng sắp ra mắt
 export function ComingSoon({ icon, title }: { icon: LucideIcon; title: string }) {
   return (
     <EmptyState

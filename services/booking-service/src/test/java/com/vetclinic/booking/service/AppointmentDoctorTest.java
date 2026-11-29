@@ -29,14 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-/**
- * VD-16 — mọi response lịch hẹn phải nói được bác sĩ nào khám.
- *
- * Trước đây chỉ có `slotId`, trong khi `GET /booking/appointments` lại lọc được theo
- * `doctorUserId`: lọc theo bác sĩ thì được, hiện bác sĩ lên màn hình thì không. Mỗi test dưới
- * đây khoá một đường trả response khác nhau, vì chỉ cần sót một đường là màn hình tương ứng lại
- * trống cột bác sĩ.
- */
+// Mọi response lịch hẹn phải có mã bác sĩ khám
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 @RecordApplicationEvents
@@ -75,7 +68,7 @@ class AppointmentDoctorTest {
         UUID doctor = UUID.randomUUID();
         slotFor(doctor, NINE);
 
-        // Khách không chọn bác sĩ — hệ thống tự xếp. Càng phải trả về cho khách biết đã xếp ai.
+        // Hệ thống tự xếp bác sĩ nên phải trả về cho khách biết
         assertThat(book(UUID.randomUUID(), NINE).doctorUserId()).isEqualTo(doctor);
     }
 
@@ -93,7 +86,7 @@ class AppointmentDoctorTest {
 
     @Test
     void search_includesDoctorOnEveryRow() {
-        // Chỗ VD-16 gây khó nhất: lễ tân xem danh sách chung của nhiều bác sĩ.
+        // Danh sách chung của nhiều bác sĩ
         UUID doctorA = UUID.randomUUID();
         UUID doctorB = UUID.randomUUID();
         slotFor(doctorA, NINE);
@@ -120,8 +113,7 @@ class AppointmentDoctorTest {
 
     @Test
     void cancelAndStatusUpdate_keepDoctorInResponse() {
-        // Huỷ lịch mở slot ra cho người khác, nhưng lịch đã huỷ vẫn là của bác sĩ đó —
-        // không được trả về null chỉ vì slot giờ AVAILABLE.
+        // Lịch đã huỷ vẫn giữ mã bác sĩ dù slot đã trống
         UUID doctor = UUID.randomUUID();
         slotFor(doctor, NINE);
         AppointmentResponse created = book(UUID.randomUUID(), NINE);
@@ -134,7 +126,7 @@ class AppointmentDoctorTest {
 
     @Test
     void createdEvent_carriesEverythingTheConfirmationEmailNeeds() {
-        // CN-43: notification-service chỉ soạn email, không gọi ngược sang auth/profile.
+        // Sự kiện phải có đủ thông tin để soạn email
         UUID doctor = UUID.randomUUID();
         slotFor(doctor, NINE);
         when(petServiceClient.getMyPet(any(), any())).thenReturn(pet());
@@ -153,7 +145,7 @@ class AppointmentDoctorTest {
 
     @Test
     void createdEvent_whenProfileServiceDown_stillBooks() {
-        // Tra tên bác sĩ hỏng thì email bớt một dòng, KHÔNG được làm hỏng việc đặt lịch.
+        // Lỗi tra tên bác sĩ không được làm hỏng việc đặt lịch
         UUID doctor = UUID.randomUUID();
         slotFor(doctor, NINE);
         when(petServiceClient.getMyPet(any(), any())).thenReturn(pet());

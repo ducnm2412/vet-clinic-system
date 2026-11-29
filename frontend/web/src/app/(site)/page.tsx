@@ -1,11 +1,6 @@
 "use client";
 
-/*
-  Trang chủ (giao diện chuyển từ trang dịch vụ cũ) dựng theo ảnh mẫu (skill image-to-ui): hero cam nhạt + hotline, dải "Đồ cho bé",
-  thanh đặt lịch nhanh xanh rêu, khối giới thiệu phòng khám, lưới 4 dịch vụ khám, banner giờ
-  mở cửa cam/xanh. Dịch vụ lấy từ booking-service, sản phẩm từ product-service. Ảnh từng dịch
-  vụ là ảnh có sẵn trong /public/img (backend không lưu ảnh dịch vụ).
-*/
+// Trang chủ của website khách hàng
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -65,7 +60,7 @@ export default function HomePage() {
   );
 }
 
-/* ---------- Hero ---------- */
+// Phần hero
 
 const SLIDES = [
   {
@@ -114,7 +109,7 @@ function Hero() {
   const [paused, setPaused] = useState(false);
   const go = (i: number) => setIndex((i + SLIDES.length) % SLIDES.length);
 
-  // Tự chuyển slide; dừng khi rê chuột / focus vào hero. Đổi slide tay thì đếm lại từ đầu.
+  // Tự chuyển slide, dừng khi rê chuột hoặc focus
   useEffect(() => {
     if (paused) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), SLIDE_MS);
@@ -131,10 +126,10 @@ function Hero() {
       onBlurCapture={() => setPaused(false)}
       className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#fffaf4_0%,#ffeedd_45%,#ffd9b3_100%)] md:min-h-[460px]"
     >
-      {/* Mảng cam CSS phía sau ảnh */}
+      {/* Mảng cam phía sau ảnh */}
       <div aria-hidden className="absolute -bottom-24 right-[4%] hidden aspect-square h-[115%] rounded-full bg-[radial-gradient(circle,#ffc48f_0%,#f7ad62_55%,transparent_72%)] md:block" />
 
-      {/* Ảnh các slide xếp chồng, chỉ slide hiện tại hiện ra (mờ dần + thu phóng nhẹ) */}
+      {/* Ảnh các slide xếp chồng, chỉ hiện slide hiện tại */}
       {SLIDES.map((sl, i) => (
         <div
           key={sl.image}
@@ -168,7 +163,7 @@ function Hero() {
       </a>
 
       <div className="relative z-10 px-6 py-10 sm:px-12 md:max-w-[50%] md:py-12">
-        {/* Chữ các slide xếp chồng trong cùng một ô lưới để chiều cao không nhảy */}
+        {/* Chữ các slide xếp chồng để chiều cao không đổi */}
         <div className="grid">
           {SLIDES.map((sl, i) => {
             const on = i === index;
@@ -180,7 +175,7 @@ function Hero() {
                 className={`hero-seq [grid-area:1/1] ${on ? "on" : "pointer-events-none"}`}
               >
                 <span className="inline-block rounded-full bg-[#ffe1c7] px-4 py-1.5 text-sm font-medium text-[#3b2a20]">{sl.badge}</span>
-                {/* h1 của trang nằm ở FullHero phía trên */}
+                {/* Tiêu đề chính của trang nằm ở FullHero */}
                 <p className="mt-5 text-[38px] font-extrabold leading-[1.1] sm:text-[48px]" style={{ color: GREEN }}>
                   {sl.title}
                   <br />
@@ -226,7 +221,7 @@ function Hero() {
           ))}
         </dl>
 
-        {/* Điều khiển slide */}
+        {/* Nút điều khiển slide */}
         <div className="mt-8 flex items-center gap-3">
           <button
             onClick={() => go(index - 1)}
@@ -261,7 +256,7 @@ function Hero() {
   );
 }
 
-/* ---------- Đồ cho bé ---------- */
+// Phần đồ cho bé
 
 function SectionTitle({ title, action }: { title: string; action: React.ReactNode }) {
   return (
@@ -302,7 +297,7 @@ function KidStuff() {
   );
 }
 
-/* ---------- Đặt lịch nhanh ---------- */
+// Phần đặt lịch nhanh
 
 function QuickBooking() {
   return (
@@ -337,7 +332,7 @@ function QuickBooking() {
   );
 }
 
-/* ---------- Giới thiệu ---------- */
+// Phần giới thiệu
 
 function About() {
   return (
@@ -371,7 +366,7 @@ function About() {
   );
 }
 
-/* ---------- Dịch vụ khám ---------- */
+// Phần dịch vụ khám
 
 const SERVICE_IMAGES = ["/img/meo.jpg", "/img/cho-con.jpg", "/img/hero.jpg", "/img/cham-soc.jpg"];
 const SERVICE_GRADIENTS = [
@@ -417,7 +412,7 @@ function ServiceGrid() {
   );
 }
 
-/* ---------- Giới thiệu công ty ---------- */
+// Phần giới thiệu công ty
 
 const MILESTONES = [
   { value: "8+", label: "Năm kinh nghiệm" },
@@ -520,7 +515,7 @@ function AboutCompany() {
   );
 }
 
-/* ---------- Banner cuối (giống trang sản phẩm) ---------- */
+// Banner giờ mở cửa cuối trang
 
 function OpenHours() {
   return (

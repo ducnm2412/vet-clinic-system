@@ -17,12 +17,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** CN-46: số liệu đơn hàng theo ngày, chỉ ADMIN đọc được (qua reporting-service). */
+// Số liệu đơn hàng theo ngày cho reporting-service
 @Service
 @RequiredArgsConstructor
 public class OrderStatsService {
 
-    /** Phải trùng múi giờ viết cứng trong câu SQL của OrderRepository. */
+    // Múi giờ phải trùng với câu SQL trong OrderRepository
     static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final long MAX_DAYS = 731;
 
@@ -64,7 +64,7 @@ public class OrderStatsService {
         }
     }
 
-    // Driver trả ngày là java.sql.Date hoặc LocalDate, số là Long hoặc BigInteger tuỳ phiên bản.
+    // Chuyển kiểu ngày và số từ driver về kiểu chuẩn
     private static LocalDate toDate(Object value) {
         return value instanceof java.sql.Date date ? date.toLocalDate() : (LocalDate) value;
     }

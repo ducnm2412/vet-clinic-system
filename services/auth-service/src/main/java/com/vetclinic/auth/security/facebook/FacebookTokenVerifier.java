@@ -9,18 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * Xac minh accessToken cua Facebook. Khac voi Google (JWT tu ky, kiem cuc bo), Facebook chi
- * cap access token thuong nen phai goi nguoc len Graph API:
- *
- *  1. /debug_token - dung app access token (appId|appSecret) de hoi token nay co hop le va co
- *     dung la cap cho app cua minh khong (chan truong hop ai do gui token hop le cua MOT app
- *     Facebook khac).
- *  2. /me - lay ho so (id, email, ho ten) bang chinh access token cua nguoi dung.
- *
- * appSecret la bi mat that (khong nhu Google client-id), chi dung o day, khong bao gio dua
- * sang frontend.
- */
+// Xác minh access token Facebook qua Graph API rồi lấy hồ sơ người dùng
+// Kiểm tra token có đúng được cấp cho ứng dụng này không
 @Component
 @RequiredArgsConstructor
 public class FacebookTokenVerifier {

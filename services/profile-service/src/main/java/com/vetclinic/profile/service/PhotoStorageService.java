@@ -20,11 +20,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Lưu ảnh đại diện của bác sĩ, nhân viên, khách hàng. Có cấu hình Cloudinary thì đẩy ảnh lên đó và trả URL để
- * lưu vào DB; chưa cấu hình thì giữ trên đĩa dưới {@code <upload.dir>/<kind>/<id>.<ext>} như trước (store trả
- * null). Mỗi đối tượng chỉ giữ một ảnh: tải ảnh mới là ghi đè ảnh cũ.
- */
+// Lưu ảnh đại diện lên Cloudinary nếu có cấu hình, không thì lưu trên đĩa
 @Service
 public class PhotoStorageService {
 
@@ -46,7 +42,7 @@ public class PhotoStorageService {
         this.cloudinary = cloudinary;
     }
 
-    /** @return URL ảnh trên Cloudinary để lưu vào DB, hoặc null khi ảnh được giữ trên đĩa. */
+    // Lưu ảnh, trả URL Cloudinary hoặc null nếu ảnh được giữ trên đĩa
     public String store(String kind, UUID id, MultipartFile file) {
         requireKind(kind);
         if (file == null || file.isEmpty()) {
@@ -58,7 +54,7 @@ public class PhotoStorageService {
 
         try {
             byte[] bytes = file.getBytes();
-            // Kiểm tra theo nội dung thật của file, không tin Content-Type/tên file do client tự khai.
+            // Xác định định dạng theo nội dung file, không tin thông tin client gửi
             String ext = detectExtension(bytes);
             if (ext == null) {
                 throw new InvalidPhotoException("Chỉ nhận ảnh JPG, PNG hoặc WebP");
@@ -74,7 +70,7 @@ public class PhotoStorageService {
             Path temp = Files.createTempFile(dir, id + "-", ".tmp");
             try {
                 Files.write(temp, bytes);
-                // Xoá bản cũ khác đuôi (vd đổi từ png sang jpg) để không còn file mồ côi.
+                // Xóa ảnh cũ khác đuôi để không còn file thừa
                 for (String other : EXTENSIONS) {
                     Files.deleteIfExists(dir.resolve(id + "." + other));
                 }
@@ -88,11 +84,7 @@ public class PhotoStorageService {
         }
     }
 
-    /**
-     * Chuyển ảnh cũ đang nằm trên đĩa lên Cloudinary (chạy một lần lúc khởi động, xem LegacyPhotoMigration).
-     *
-     * @return URL mới, hoặc null nếu Cloudinary chưa bật hoặc không còn file trên đĩa
-     */
+    // Chuyển một ảnh cũ trên đĩa lên Cloudinary, trả URL mới hoặc null
     public String uploadLegacyFile(String kind, UUID id) {
         if (!cloudinary.enabled()) {
             return null;

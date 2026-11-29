@@ -9,7 +9,7 @@ import { formatDate, formatTime, todayISO } from "@/lib/utils/format";
 import type { Appointment, DoctorAvailability } from "@/types";
 import { Button, Dialog, ErrorState, SelectField, Tag, controlClass, useToast } from "@/components/ui";
 
-/** Phòng khám nhận yêu cầu trước tối đa bấy nhiêu ngày (khớp REQUEST_HORIZON_DAYS ở backend). */
+// Số ngày tối đa được đặt trước, khớp backend
 const HORIZON_DAYS = 30;
 
 function addDaysISO(iso: string, n: number): string {
@@ -21,33 +21,25 @@ function addDaysISO(iso: string, n: number): string {
 
 export type Mode = "assign" | "propose";
 
-/**
- * Admin xếp bác sĩ cho một yêu cầu đặt lịch.
- *
- * Hai cách: xếp đúng giờ khách chọn (lịch thành "Đã xác nhận" ngay), hoặc — khi giờ đó không bác sĩ
- * nào rảnh — đề xuất giờ khác kèm một bác sĩ rảnh giờ đó; khách đồng ý hoặc huỷ. Bác sĩ đang bận
- * vẫn hiện trong danh sách nhưng không chọn được, để admin thấy rõ vì sao.
- *
- * Gắn `key={appointment.id}` ở chỗ gọi để mỗi lần mở là một trạng thái mới.
- */
+// Hộp thoại admin xếp bác sĩ hoặc đề xuất giờ khác
 export function AssignDoctorDialog({
   appointment,
   initialMode = "assign",
   onClose,
 }: {
   appointment: Appointment;
-  /** Mở sẵn tab nào; lịch đã có đề xuất luôn mở ở "propose". */
+  // Tab mở sẵn khi vào hộp thoại
   initialMode?: Mode;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
 
-  // Lịch đã có đề xuất chỉ còn việc đổi đề xuất; lịch mới có hai lựa chọn.
+  // Lịch đã có đề xuất chỉ được đổi đề xuất
   const canAssign = appointment.status === "AWAITING_ASSIGNMENT";
   const [mode, setMode] = useState<Mode>(canAssign ? initialMode : "propose");
 
-  // Giờ khách chọn ban đầu. Lịch chờ khách đồng ý đã mang giờ đề xuất ở `date`/`startTime`.
+  // Giờ khách chọn ban đầu
   const askedDate = appointment.preferredDate ?? appointment.date;
   const askedTime = appointment.preferredStartTime ?? appointment.startTime;
 
@@ -70,7 +62,7 @@ export function AssignDoctorDialog({
   const doctors = useQuery({
     queryKey: ["available-doctors", appointment.id, mode, when?.date ?? "", when?.time ?? ""],
     queryFn: () => bookingApi.availableDoctors(appointment.id, when ?? undefined),
-    // Đề xuất thì phải chọn giờ trước mới biết bác sĩ nào rảnh.
+    // Đề xuất phải chọn giờ trước mới biết ai rảnh
     enabled: mode === "assign" || when !== null,
   });
 
@@ -89,21 +81,20 @@ export function AssignDoctorDialog({
     },
     onError: (err) => {
       toast.error(err instanceof ApiError ? err.message : "Không xếp được lịch này.");
-      // Bác sĩ có thể vừa bị người khác xếp mất: tải lại danh sách để thấy tình trạng thật.
+      // Tải lại danh sách bác sĩ khi có thể vừa bị xếp mất
       doctors.refetch();
       setDoctorId("");
     },
   });
 
-  // Chỉ bác sĩ có ca làm việc vào giờ đó (dù chưa chấm công) mới hiện; ai không có ca thì không xếp được nên
-  // không bày ra. Bác sĩ có ca nhưng đang bận vẫn hiện, ghi rõ "Bận".
+  // Chỉ hiện bác sĩ có ca vào giờ đó
   const list = (doctors.data ?? []).filter((d) => d.onShift);
   const pickable = (d: DoctorAvailability) => d.free && d.onShift;
   const pickableCount = list.filter(pickable).length;
   const chosen = list.find((d) => d.doctorUserId === doctorId);
   const pet = detail.data?.pet ?? null;
   const askedPast =
-    askedDate < todayISO(); // giờ khách chọn đã qua: không xếp được nữa, chỉ đề xuất hoặc huỷ.
+    askedDate < todayISO(); // Giờ khách chọn đã qua thì chỉ đề xuất hoặc huỷ
 
   const ready = doctorId !== "" && (chosen ? pickable(chosen) : false) && (mode === "assign" || time !== "");
 
@@ -191,7 +182,7 @@ export function AssignDoctorDialog({
           >
             <option value="">Chọn giờ…</option>
             {(hours.data ?? []).map((h) => {
-              // Trùng giờ khách đã chọn thì không phải đề xuất mà là xếp thẳng.
+              // Trùng giờ khách chọn thì là xếp thẳng, không phải đề xuất
               const sameAsAsked = date === askedDate && h.startTime === askedTime;
               return (
                 <option key={h.startTime} value={h.startTime} disabled={!h.available || sameAsAsked}>

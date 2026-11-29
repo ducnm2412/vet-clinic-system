@@ -7,7 +7,7 @@ public record CartResponse(
         List<CartItemResponse> items,
         Integer totalItems,
         BigDecimal subtotal,
-        /** false khi có ít nhất một dòng không mua được — checkout sẽ bị từ chối. */
+        // Bằng false khi có dòng không mua được
         Boolean checkoutable
 ) {
 }

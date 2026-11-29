@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * Giá trị chỉ đổi sau khi người dùng ngừng gõ {@code delayMs} — để ô tìm kiếm không bắn một
- * request cho mỗi phím bấm.
- */
+// Trả giá trị sau khi ngừng thay đổi một khoảng thời gian
 export function useDebouncedValue<T>(value: T, delayMs = 250): T {
   const [debounced, setDebounced] = useState(value);
 

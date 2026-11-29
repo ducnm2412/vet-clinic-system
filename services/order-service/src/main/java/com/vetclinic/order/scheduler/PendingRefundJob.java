@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** Quét định kỳ các đơn đang chờ hoàn tiền và gọi cổng hoàn tự động. Lỗi tạm thời thì lượt sau thử lại. */
+// Quét định kỳ các đơn chờ hoàn tiền và gọi cổng hoàn tự động
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -30,7 +30,7 @@ public class PendingRefundJob {
             try {
                 processor.process(id);
             } catch (RuntimeException e) {
-                // Một đơn lỗi không được chặn các đơn còn lại; lượt sau sẽ thử lại.
+                // Lỗi một đơn không chặn các đơn còn lại
                 log.error("Lỗi khi hoàn tiền đơn {}", id, e);
             }
         }

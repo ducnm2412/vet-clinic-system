@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Bác sĩ đang làm việc: có trong danh sách của profile-service và không bị khoá (CN-08). */
+// Danh sách bác sĩ đang làm việc và không bị khoá
 @Component
 @RequiredArgsConstructor
 public class DoctorDirectory {
@@ -23,10 +23,7 @@ public class DoctorDirectory {
     private final ProfileServiceClient profileServiceClient;
     private final BlockedDoctorRepository blockedDoctorRepository;
 
-    /**
-     * Không hỏi được profile-service thì báo 503 chứ không trả danh sách rỗng: rỗng nghĩa là
-     * "không có bác sĩ", và các chỗ gọi sẽ từ chối đặt lịch hoặc xếp nhầm theo kết luận sai đó.
-     */
+    // Không gọi được profile-service thì báo 503 thay vì trả danh sách rỗng
     public List<DoctorSummaryResponse> activeDoctors() {
         Set<UUID> blocked = blockedDoctorRepository.findAll().stream()
                 .map(BlockedDoctor::getDoctorUserId).collect(Collectors.toSet());

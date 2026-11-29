@@ -13,8 +13,7 @@ public record AppointmentCreatedEvent(
         LocalDate date,
         LocalTime startTime,
         LocalTime endTime,
-        // CN-43: đủ để notification-service soạn email xác nhận mà không phải gọi ngược sang
-        // auth/profile. Có thể null nếu không tra được — email vẫn gửi, chỉ bớt chi tiết.
+        // Thông tin để soạn email xác nhận, có thể null nếu không tra được
         String customerEmail,
         String petName,
         String doctorName,

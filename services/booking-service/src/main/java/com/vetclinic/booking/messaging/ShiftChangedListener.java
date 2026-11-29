@@ -6,13 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * CN-39, CN-41: staff-service xếp hoặc bỏ ca trực thì giờ khám mở ra / đóng lại ngay, không phải
- * đợi tới lượt sinh slot hằng đêm.
- *
- * Sự kiện gửi cho MỌI nhân sự; ca của nhân viên quầy không liên quan tới giờ khám, nhưng ở đây
- * không biết ai là bác sĩ — lưu hết cũng vô hại, vì chỉ bác sĩ mới có khung giờ khám được sinh.
- */
+// Mở hoặc đóng giờ khám ngay khi ca trực thay đổi
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -1,12 +1,6 @@
 package com.vetclinic.auth.exception;
 
-/**
- * Không đổi được mật khẩu vì dữ liệu người dùng nhập (mật khẩu hiện tại sai, mật khẩu mới trùng
- * mật khẩu cũ, tài khoản chưa có mật khẩu). Trả 400 chứ không phải 401: frontend coi 401 là hết
- * phiên và sẽ tự làm mới hoặc đăng xuất, trong khi phiên vẫn còn tốt.
- *
- * {@code field} là ô nhập bị lỗi (để frontend hiện ngay dưới ô đó); null nếu lỗi không thuộc ô nào.
- */
+// Lỗi dữ liệu khi đổi mật khẩu, trả 400 kèm tên ô nhập bị lỗi (có thể null)
 public class PasswordChangeException extends RuntimeException {
 
     private final String field;

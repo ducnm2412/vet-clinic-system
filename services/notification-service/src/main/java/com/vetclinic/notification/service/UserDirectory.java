@@ -13,14 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Danh sách người nhận theo vai trò ("mọi nhân viên", "admin"). Hỏi auth-service rồi nhớ ít phút:
- * một đợt bác sĩ lưu bệnh án liên tiếp không nên gọi auth-service mỗi lần. Nhân viên mới tạo trễ
- * vài phút mới nhận được thông báo là chấp nhận được.
- *
- * Auth-service lỗi thì dùng danh sách cũ nếu có (thông báo vẫn đi); chưa từng có danh sách thì ném
- * lỗi để RabbitMQ thử lại — không âm thầm làm rơi thông báo.
- */
+// Lấy danh sách người nhận theo vai trò từ auth-service và nhớ tạm vài phút
 @Slf4j
 @Component
 public class UserDirectory {
@@ -60,10 +53,7 @@ public class UserDirectory {
         }
     }
 
-    /**
-     * Nhân viên có ca làm vào ngày {@code date}. Không ai có ca (chưa xếp lịch làm), không có ngày, hoặc
-     * staff-service lỗi thì báo tất cả nhân viên — thà báo dư còn hơn để yêu cầu không ai thấy.
-     */
+    // Lấy nhân viên có ca trong ngày, không xác định được thì trả tất cả nhân viên
     public List<UUID> staffOnShiftOrAll(LocalDate date) {
         List<UUID> all = idsByRole("STAFF");
         if (date == null) {

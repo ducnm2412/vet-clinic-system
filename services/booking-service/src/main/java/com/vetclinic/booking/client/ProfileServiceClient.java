@@ -6,14 +6,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
 
-// name = "profile-service" khớp spring.application.name bên profile-service — Feign tự resolve
-// qua Eureka + LoadBalancer, không cần URL cứng hay @LoadBalancerClient thủ công.
+// Gọi profile-service qua Eureka theo tên service, không cần URL cứng
 @FeignClient(name = "profile-service")
 public interface ProfileServiceClient {
 
 
-    // Public — không cần Authorization header. Dùng để auto-generate slot cho toàn bộ bác sĩ
-    // (SlotGenerationScheduler), không phải để hiển thị trang public listing của booking-service.
+    // Lấy danh sách bác sĩ công khai, dùng để tự sinh slot cho mọi bác sĩ
     @GetMapping("/profile/doctors")
     List<DoctorSummaryResponse> listDoctors();
 }

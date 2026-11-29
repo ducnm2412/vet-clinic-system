@@ -19,13 +19,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 
-/**
- * Đẩy ảnh lên Cloudinary bằng upload có ký (REST), không cần thêm thư viện. Chỉ bật khi có đủ ba biến
- * CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET; thiếu thì {@link #enabled()} là false và
- * {@link PetPhotoStorageService} giữ ảnh trên đĩa như trước.
- *
- * Chữ ký: SHA-1 của các tham số (trừ file, api_key) sắp theo tên, nối bằng "&", rồi nối thêm api secret.
- */
+// Tải ảnh lên Cloudinary bằng REST có ký, chỉ bật khi đủ ba biến cấu hình
+// Chữ ký là SHA-1 của các tham số sắp theo tên nối với api secret
 @Slf4j
 @Component
 public class CloudinaryUploader {
@@ -54,12 +49,7 @@ public class CloudinaryUploader {
         return !cloudName.isEmpty() && !apiKey.isEmpty() && !apiSecret.isEmpty();
     }
 
-    /**
-     * Tải ảnh lên với {@code publicId} cố định: tải lại là ghi đè ảnh cũ và URL trả về mang số phiên bản mới
-     * nên trình duyệt không giữ ảnh cũ.
-     *
-     * @return URL https của ảnh
-     */
+    // Tải ảnh lên với publicId cố định, ghi đè ảnh cũ và trả về URL https
     public String upload(String publicId, byte[] bytes) {
         long timestamp = System.currentTimeMillis() / 1000;
         String signature = sign("invalidate=true&overwrite=true&public_id=" + publicId + "&timestamp=" + timestamp);
@@ -92,13 +82,13 @@ public class CloudinaryUploader {
             }
             return url.toString();
         } catch (RestClientException e) {
-            // Không ghi thân request: có chữ ký và khoá.
+            // Không ghi thân request vào log vì có chữ ký và khóa
             log.warn("Tải ảnh {} lên Cloudinary thất bại: {}", publicId, e.getMessage());
             throw new PhotoUploadException("Không tải được ảnh lên Cloudinary", e);
         }
     }
 
-    /** Xoá ảnh khi hồ sơ bị xoá. Lỗi chỉ ghi log: ảnh mồ côi vô hại hơn là chặn việc xoá hồ sơ. */
+    // Xóa ảnh khi hồ sơ bị xóa, lỗi chỉ ghi log để không chặn việc xóa
     public void delete(String publicId) {
         if (!enabled()) {
             return;

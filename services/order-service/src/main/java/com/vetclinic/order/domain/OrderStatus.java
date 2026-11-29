@@ -2,39 +2,31 @@ package com.vetclinic.order.domain;
 
 import java.util.Set;
 
-/**
- * CN-35: luồng trạng thái đơn hàng.
- *
- * Đề tài dùng COD nên không có bước "chờ thanh toán" của cổng trực tuyến: đơn tạo ra là
- * PENDING (chờ nhân viên xác nhận), tiền chỉ thu khi giao xong.
- */
+// Các trạng thái của đơn hàng
 public enum OrderStatus {
 
-    /** Khách vừa đặt, chờ nhân viên xác nhận. Chưa trừ kho. */
+    // Vừa đặt, chờ nhân viên xác nhận, chưa trừ kho
     PENDING,
 
-    /** Nhân viên đã xác nhận — đây là lúc chốt bán và trừ tồn kho. */
+    // Nhân viên đã xác nhận và đã trừ kho
     CONFIRMED,
 
-    /** Đang giao tới khách. */
+    // Đang giao hàng
     SHIPPING,
 
-    /** Đã giao và thu tiền xong. */
+    // Đã giao và thu tiền xong
     COMPLETED,
 
-    /** Đã huỷ. Nếu huỷ sau CONFIRMED thì phải hoàn kho. */
+    // Đã huỷ, nếu đã trừ kho thì phải hoàn kho
     CANCELLED;
 
-    /**
-     * Các trạng thái được phép chuyển tới từ trạng thái hiện tại. Khai ngay trong enum để
-     * luật luồng nằm một chỗ, không rải rác trong service.
-     */
+    // Các trạng thái được phép chuyển tới từ trạng thái hiện tại
     public Set<OrderStatus> allowedNext() {
         return switch (this) {
             case PENDING -> Set.of(CONFIRMED, CANCELLED);
             case CONFIRMED -> Set.of(SHIPPING, CANCELLED);
             case SHIPPING -> Set.of(COMPLETED);
-            // Trạng thái kết thúc, không đi tiếp được nữa.
+            // Trạng thái kết thúc, không chuyển tiếp được
             case COMPLETED, CANCELLED -> Set.of();
         };
     }
@@ -43,7 +35,7 @@ public enum OrderStatus {
         return allowedNext().contains(target);
     }
 
-    /** Từ CONFIRMED trở đi là kho đã bị trừ, huỷ thì phải trả hàng về. */
+    // Từ CONFIRMED trở đi kho đã bị trừ
     public boolean stockAlreadyDeducted() {
         return this == CONFIRMED || this == SHIPPING || this == COMPLETED;
     }

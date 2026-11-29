@@ -21,12 +21,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * VD-05 — làm mới phiên đăng nhập.
- *
- * Refresh token là chuỗi ngẫu nhiên lưu dạng băm, xoay vòng mỗi lần dùng. Mỗi test dưới đây
- * chốt một thuộc tính an toàn cụ thể, không chỉ "gọi được là xong".
- */
+// Test làm mới phiên đăng nhập, mỗi test kiểm tra một tính chất an toàn
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @Transactional
 class RefreshTokenTest {
@@ -58,7 +53,7 @@ class RefreshTokenTest {
 
         assertThat(second.accessToken()).isNotBlank();
         assertThat(second.refreshToken()).isNotBlank().isNotEqualTo(first.refreshToken());
-        // Access token mới phải mang đủ danh tính và vai trò như lúc đăng nhập.
+        // Access token mới phải có đủ danh tính và vai trò
         var claims = jwtUtil.parseClaims(second.accessToken());
         assertThat(claims.getSubject()).isEqualTo("rt-basic@example.com");
         assertThat(jwtUtil.extractRoles(claims)).containsExactly("STAFF");
@@ -77,8 +72,7 @@ class RefreshTokenTest {
     void refreshToken_isNotAJwt_soItCannotBeUsedAsAccessToken() {
         AuthResponse res = loginAs("rt-opaque@example.com");
 
-        // Bản cũ là JWT ký cùng khoá với access token — chỉ tình cờ không dùng thay được vì
-        // thiếu claim userId. Chuỗi ngẫu nhiên thì không có đường nào để lọt qua bộ lọc JWT.
+        // Refresh token là chuỗi ngẫu nhiên, không phải JWT
         assertThat(res.refreshToken()).doesNotContain(".");
         assertThat(jwtUtil.isTokenValid(res.refreshToken())).isFalse();
     }
@@ -87,7 +81,7 @@ class RefreshTokenTest {
     void refreshToken_isStoredHashed_neverInPlainText() {
         AuthResponse res = loginAs("rt-hash@example.com");
 
-        // Lộ bảng refresh_tokens thì kẻ đọc được cũng không có token dùng được.
+        // Database chỉ lưu bản băm, không lưu token gốc
         assertThat(refreshTokenRepository.findAll())
                 .extracting(t -> t.getTokenHash())
                 .doesNotContain(res.refreshToken())
@@ -117,7 +111,7 @@ class RefreshTokenTest {
         user.setStatus(UserStatus.INACTIVE);
         userRepository.saveAndFlush(user);
 
-        // Refresh token còn hạn không có nghĩa là tài khoản còn được phép dùng.
+        // Tài khoản không còn hoạt động thì không làm mới được dù token còn hạn
         assertThatThrownBy(() -> authService.refresh(res.refreshToken()))
                 .isInstanceOf(InvalidRefreshTokenException.class);
     }
@@ -134,22 +128,12 @@ class RefreshTokenTest {
 
     @Test
     void logout_unknownToken_isSilent() {
-        // Đăng xuất lần hai, hay đăng xuất bằng token đã hết hạn, không được báo lỗi —
-        // người dùng chỉ muốn thoát ra, không cần biết token còn hay không.
+        // Đăng xuất bằng token không tồn tại hoặc đã hết hạn không báo lỗi
         authService.logout("khong-ton-tai");
     }
 
-    /**
-     * Phát hiện token bị đánh cắp.
-     *
-     * Token đã xoay vòng mà vẫn có người đem ra dùng nghĩa là có hai bên cùng giữ nó — một
-     * trong hai là kẻ gian, và không biết bên nào. Nên thu hồi SẠCH mọi phiên của tài khoản.
-     *
-     * Test này cố tình chạy NGOÀI transaction. Lệnh thu hồi xảy ra ngay trước khi ném lỗi, và
-     * @Transactional mặc định rollback khi có exception — tức là thu hồi xong lại bị huỷ ngầm.
-     * Nếu để test trong transaction bao ngoài như các test khác, nó sẽ đọc được thay đổi chưa
-     * commit và xanh trong khi thực tế lệnh thu hồi chưa bao giờ được ghi xuống.
-     */
+    // Token đã xoay vòng bị dùng lại thì thu hồi mọi phiên
+    // Chạy ngoài transaction để kiểm tra lệnh thu hồi đã thật sự commit
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void refresh_reusingRotatedToken_revokesEverySessionOfThatUser() {
@@ -161,7 +145,7 @@ class RefreshTokenTest {
             assertThatThrownBy(() -> authService.refresh(stolen.refreshToken()))
                     .isInstanceOf(InvalidRefreshTokenException.class);
 
-            // Token mới nhất của người dùng thật cũng phải chết theo — và việc đó phải đã commit.
+            // Token mới nhất của người dùng thật cũng bị thu hồi
             assertThatThrownBy(() -> authService.refresh(legit.refreshToken()))
                     .isInstanceOf(InvalidRefreshTokenException.class);
         } finally {

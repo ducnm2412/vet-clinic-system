@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** CN-39: một ca trực đã xếp cho bác sĩ hoặc nhân viên. */
+// Một ca trực đã xếp cho bác sĩ hoặc nhân viên
 @Entity
 @Table(name = "shifts")
 @Getter
@@ -33,7 +33,7 @@ public class Shift {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    /** Tài khoản bên auth-service. Không có khoá ngoại vì khác database. */
+    // Id tài khoản bên auth-service, không có khóa ngoại
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 

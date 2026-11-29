@@ -55,7 +55,7 @@ class ReportingServiceTest {
                 pending, confirmed, completed, cancelled, noShow);
     }
 
-    // ---------- CN-46: doanh thu ----------
+    // Các test báo cáo doanh thu
 
     @Test
     void dailyRevenueFillsEmptyDaysWithZeroAndAddsBothSources() {
@@ -94,7 +94,7 @@ class ReportingServiceTest {
                 .containsExactly(d("2026-01-01"), d("2026-04-01"), d("2026-07-01"));
         assertThat(report.points()).extracting(Reports.RevenuePoint::sales)
                 .containsExactly(vnd("300"), vnd("400"), BigDecimal.ZERO);
-        // Kỳ cuối bị cắt ở ngày "to" chứ không kéo tới hết quý.
+        // Kỳ cuối bị cắt ở ngày kết thúc chứ không kéo tới hết quý
         assertThat(report.points().get(2).periodEnd()).isEqualTo(to);
         assertThat(report.points().get(1).periodEnd()).isEqualTo(d("2026-06-30"));
     }
@@ -126,7 +126,7 @@ class ReportingServiceTest {
         verifyNoInteractions(orderStats, paymentStats, bookingStats, profile);
     }
 
-    // ---------- CN-47: lịch khám ----------
+    // Các test báo cáo lịch khám
 
     @Test
     void appointmentReportComputesRatesAndNamesDoctors() {
@@ -191,7 +191,7 @@ class ReportingServiceTest {
                 .isInstanceOf(SourceUnavailableException.class);
     }
 
-    // ---------- CN-49: tổng quan ----------
+    // Các test báo cáo tổng quan
 
     @Test
     void summaryKeepsWorkingPartsWhenOneSourceIsDown() {

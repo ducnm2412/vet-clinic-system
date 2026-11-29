@@ -13,16 +13,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Quét định kỳ và tự huỷ các đơn thanh toán online quá hạn mà khách chưa trả. */
+// Quét định kỳ và tự huỷ đơn online quá hạn chưa trả
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class UnpaidOnlineOrderExpiryJob {
 
-    // Mỗi lượt xử lý tối đa chừng này đơn; phần còn lại để lượt sau, tránh một lượt chạy quá lâu.
+    // Số đơn tối đa xử lý mỗi lượt
     static final int BATCH_SIZE = 200;
 
-    // Chờ thêm chừng này sau hạn rồi mới xét: giao dịch khách bấm trả sát giờ cần thời gian để cổng chốt.
+    // Thời gian chờ thêm sau hạn để cổng kịp chốt giao dịch sát giờ
     static final Duration GRACE = Duration.ofMinutes(2);
 
     private final OrderRepository orderRepository;
@@ -39,7 +39,7 @@ public class UnpaidOnlineOrderExpiryJob {
                     cancelled++;
                 }
             } catch (RuntimeException e) {
-                // Một đơn lỗi không được chặn các đơn còn lại; lượt sau sẽ thử lại.
+                // Lỗi một đơn không chặn các đơn còn lại
                 log.error("Không huỷ được đơn quá hạn {}", id, e);
             }
         }

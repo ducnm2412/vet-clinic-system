@@ -24,12 +24,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     Optional<Order> findByGatewayTxnRef(String gatewayTxnRef);
 
-    /** Khoá dòng khi huỷ đơn để không ghi đè kết quả thanh toán cổng vừa báo về. */
+    // Khoá dòng khi huỷ đơn để không ghi đè kết quả thanh toán
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") UUID id);
 
-    /** Id các đơn online chưa trả mà đã quá hạn, cũ nhất trước. */
+    // Lấy id các đơn online chưa trả đã quá hạn
     @Query("""
             select o.id from Order o
             where o.paymentMethod = com.vetclinic.order.domain.PaymentMethod.ONLINE
@@ -39,17 +39,14 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             order by o.paymentExpiresAt""")
     List<UUID> findExpiredUnpaidOnlineOrderIds(@Param("now") Instant now, Pageable pageable);
 
-    /** Id các đơn đang chờ hoàn tiền tự động, cũ nhất trước. */
+    // Lấy id các đơn đang chờ hoàn tiền tự động
     @Query("""
             select o.id from Order o
             where o.refundStatus = com.vetclinic.order.domain.RefundStatus.PENDING
             order by o.updatedAt""")
     List<UUID> findPendingRefundOrderIds(Pageable pageable);
 
-    /**
-     * Id các đơn online đang giao mà đã chuyển sang "đang giao" từ trước {@code shippedBefore}, cũ nhất trước.
-     * Mốc là lần cuối đơn được chuyển sang SHIPPING trong lịch sử trạng thái.
-     */
+    // Lấy id các đơn online đã chuyển sang đang giao trước một mốc thời gian
     @Query("""
             select o.id from Order o
             where o.status = com.vetclinic.order.domain.OrderStatus.SHIPPING
@@ -60,20 +57,17 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             order by o.createdAt""")
     List<UUID> findShippingOrderIdsShippedBefore(@Param("shippedBefore") Instant shippedBefore, Pageable pageable);
 
-    /** Khoá dòng khi xử lý kết quả cổng để hai thông báo cùng lúc không ghi đè nhau. */
+    // Khoá dòng khi xử lý kết quả cổng để tránh ghi đè
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.gatewayTxnRef = :txnRef")
     Optional<Order> findByGatewayTxnRefForUpdate(@Param("txnRef") String txnRef);
 
-    /** Một khoản khám chỉ được nằm trong một hoá đơn. */
+    // Kiểm tra khoản khám đã nằm trong hoá đơn nào chưa
     boolean existsByExamPaymentId(UUID examPaymentId);
 
     Optional<Order> findByExamPaymentId(UUID examPaymentId);
 
-    /**
-     * Đơn của khách. Hoá đơn quầy bị huỷ khi chưa thu (nhân viên huỷ, hoặc thay bằng hoá đơn thu ngay)
-     * không phải một đơn thật của khách nên không hiện trong danh sách; mở thẳng theo id vẫn được.
-     */
+    // Danh sách đơn của khách, ẩn hoá đơn quầy bị huỷ khi chưa thu
     @Query("""
             select o from Order o
             where o.userId = :userId
@@ -83,31 +77,25 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             order by o.createdAt desc""")
     Page<Order> findByUserIdOrderByCreatedAtDesc(@Param("userId") UUID userId, Pageable pageable);
 
-    /** Mỗi nhân viên: số đơn được giao và lần giao gần nhất kể từ {@code since}. Người chưa được giao không có dòng. */
+    // Đếm số đơn mỗi nhân viên được giao và lần giao gần nhất
     @Query("""
             select o.assignedStaffId, count(o), max(o.assignedAt) from Order o
             where o.assignedStaffId in :ids and o.assignedAt >= :since
             group by o.assignedStaffId""")
     List<Object[]> assignmentLoad(@Param("ids") java.util.Collection<UUID> ids, @Param("since") Instant since);
 
-    /** Đơn của một nhân viên phụ trách, lọc theo trạng thái (null = tất cả). */
+    // Đơn của một nhân viên phụ trách, lọc theo trạng thái
     @Query("select o from Order o where o.assignedStaffId = :staffId and (:status is null or o.status = :status) "
             + "order by o.createdAt desc")
     Page<Order> findAssignedTo(@Param("staffId") UUID staffId, @Param("status") OrderStatus status, Pageable pageable);
 
-    /** CN-36: nhân viên xem toàn bộ đơn, lọc theo trạng thái (null = tất cả). */
+    // Nhân viên xem toàn bộ đơn, lọc theo trạng thái
     @Query("select o from Order o where (:status is null or o.status = :status) order by o.createdAt desc")
     Page<Order> findAllByStatus(@Param("status") OrderStatus status, Pageable pageable);
 
-    // ---------- CN-46: số liệu cho reporting-service ----------
-    // Gộp theo NGÀY GIỜ VIỆT NAM, không theo UTC: đơn giao lúc 6 giờ sáng phải rơi vào hôm đó.
-    // Mỗi dòng: [ngày, số đơn] hoặc [ngày, số đơn, tổng tiền]. Ngày không có đơn thì không có dòng.
+    // Số liệu thống kê theo ngày giờ Việt Nam cho reporting-service
 
-    /**
-     * Đơn online tính từ lúc đặt. Hoá đơn tại quầy tính từ lúc thu tiền: hoá đơn chờ thanh toán
-     * chưa phải một lần bán (paid_at còn trống nên không lọt vào), và hoá đơn chờ bị huỷ cũng không
-     * được tính là đơn đã tạo.
-     */
+    // Đếm đơn tạo mỗi ngày, hoá đơn quầy tính từ lúc thu tiền
     @Query(value = """
             SELECT CAST((CASE WHEN channel = 'COUNTER' THEN paid_at ELSE created_at END) AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) AS day,
                    COUNT(*)
@@ -117,11 +105,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             GROUP BY day""", nativeQuery = true)
     List<Object[]> countCreatedPerDay(@Param("start") Instant start, @Param("end") Instant end);
 
-    /**
-     * Doanh thu tính lúc đơn hoàn tất: đơn COD là lúc giao xong, hoá đơn tại quầy là lúc thu tiền.
-     * Trừ exam_amount vì khoản khám đã nằm trong số liệu của payment-service; cộng cả total thì
-     * tiền khám bị tính hai lần.
-     */
+    // Doanh thu mỗi ngày tính lúc đơn hoàn tất, trừ tiền khám để không tính trùng
     @Query(value = """
             SELECT CAST(completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) AS day, COUNT(*), COALESCE(SUM(total - exam_amount), 0)
             FROM orders WHERE status = 'COMPLETED' AND completed_at >= :start AND completed_at < :end

@@ -6,7 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Cấu hình order.vnpay.* trong application.yml thật sự bật đúng một cổng VNPAY (không kéo theo cổng giả lập). */
+// Kiểm tra cấu hình VNPAY bật đúng một cổng
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false",

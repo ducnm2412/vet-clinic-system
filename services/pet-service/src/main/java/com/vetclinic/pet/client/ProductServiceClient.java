@@ -9,14 +9,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Danh mục thuốc và đơn mẫu nằm ở product-service (cùng chỗ với kho). pet-service chỉ còn hỏi một
- * việc: giá niêm yết của các thuốc vừa kê, để ghi vào phiếu thu.
- */
+// Gọi product-service để lấy giá niêm yết của các thuốc vừa kê
 @FeignClient(name = "product-service")
 public interface ProductServiceClient {
 
-    /** Khoá kết quả là đúng chuỗi tên đã gửi; thuốc ngoài danh mục hoặc chưa có giá thì vắng mặt. */
+    // Trả về giá theo đúng tên thuốc đã gửi, thuốc không có giá thì bị bỏ qua
     @PostMapping("/medications/prices")
     Map<String, BigDecimal> pricesByName(@RequestBody List<String> names,
                                          @RequestHeader("Authorization") String bearerToken);

@@ -16,8 +16,7 @@ public class PrescriptionEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    // AFTER_COMMIT: chỉ phát khi transaction lưu đơn thuốc đã commit — tránh đòi tiền một đơn
-    // thuốc mà database thực ra đã rollback.
+    // Chỉ phát sự kiện sau khi giao dịch lưu đơn thuốc đã commit
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPrescriptionCreated(PrescriptionCreatedEvent event) {
         rabbitTemplate.convertAndSend(RabbitMQConfig.PET_EVENTS_EXCHANGE, ROUTING_KEY_PRESCRIPTION_CREATED, event);

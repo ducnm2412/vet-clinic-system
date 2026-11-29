@@ -3,11 +3,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-/**
- * Hộp thoại của website khách hàng. Dựng trên <dialog> gốc như bên dashboard — trình
- * duyệt tự giữ focus bên trong, tự đóng bằng Esc — nhưng mặc nền tròn hơn và thoáng hơn
- * cho hợp với mặt tiền.
- */
+// Hộp thoại của website khách hàng dựng trên dialog gốc
 export function SiteDialog({
   open,
   onClose,

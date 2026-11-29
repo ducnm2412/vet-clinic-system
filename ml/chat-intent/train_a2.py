@@ -64,7 +64,7 @@ def score(gold, pred) -> dict:
 
 
 def select(rows: list[dict], tie_key) -> dict:
-    """recall EMERGENCY cao nhất → macro-F1 (4 chữ số) cao nhất → tie_key nhỏ nhất."""
+    """recall EMERGENCY cao nhất, rồi macro-F1 (4 chữ số) cao nhất, rồi tie_key nhỏ nhất."""
     best_rec = max(r["em_recall"] for r in rows)
     cands = [r for r in rows if r["em_recall"] >= best_rec - 1e-9]
     return sorted(cands, key=lambda r: (-round(r["macro_f1"], 4), tie_key(r)))[0]
@@ -252,7 +252,7 @@ def main():
             s = score(yva, argmax_labels(P, labels))
             s["w_a2"] = w
             blend.append(s)
-        best_b = select(blend, lambda r: abs(r["w_a2"] - 0.5))  # hoà → trộn cân bằng
+        best_b = select(blend, lambda r: abs(r["w_a2"] - 0.5))  # hoà thì trộn cân bằng
         mlog["blend_grid"], mlog["selected_blend"] = blend, {**best_b, "a2_kind": a2_best["kind"]}
         print("w_a2: " + "  ".join(f"{b['w_a2']}:{b['macro_f1']:.4f}/{b['em_recall']:.2f}" for b in blend))
         P_bl = (1 - best_b["w_a2"]) * P_a1 + best_b["w_a2"] * a2_best["P"]
@@ -288,7 +288,7 @@ def main():
         ]
         log["models"][emb_model] = mlog
 
-    # --- mô hình A2 tốt nhất (thuần A2) → JSON
+    # --- mô hình A2 tốt nhất (thuần A2) xuất ra JSON
     best = None
     for c in candidates:
         if best is None or select([best["score"], c["score"]], lambda r: 0) is c["score"]:

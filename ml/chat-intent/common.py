@@ -12,7 +12,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 
 from textnorm import normalize
 
-# Console Windows mặc định cp125x → in tiếng Việt sẽ lỗi; ép UTF-8 cho mọi script.
+# Console Windows mặc định cp125x nên in tiếng Việt sẽ lỗi; ép UTF-8 cho mọi script.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8")
@@ -134,7 +134,7 @@ def features_from_json(model: dict, text: str | None) -> dict[int, float]:
 def predict_from_json(model: dict, text: str | None) -> tuple[str, float, list[float]]:
     """Trả (nhãn, confidence, xác suất theo thứ tự model['labels']). Chỉ dùng JSON + thư viện chuẩn.
 
-    Câu chuẩn hoá rỗng → nhãn OTHER (xác suất vẫn là softmax(intercept), tức vector đặc trưng 0).
+    Câu chuẩn hoá rỗng thì ra nhãn OTHER (xác suất vẫn là softmax(intercept), tức vector đặc trưng 0).
     """
     x = features_from_json(model, text)
     logits = []

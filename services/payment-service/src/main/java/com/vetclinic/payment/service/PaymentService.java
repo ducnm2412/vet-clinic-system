@@ -38,7 +38,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    // Hàng đợi cho staff: chờ nhập tiền (PENDING_AMOUNT) hoặc chờ thu tiền (PENDING_PAYMENT).
+    // Danh sách khoản chờ nhập tiền hoặc chờ thu tiền
     @Transactional(readOnly = true)
     public List<PaymentResponse> listPending() {
         return paymentRepository
@@ -48,17 +48,14 @@ public class PaymentService {
                 .toList();
     }
 
-    // Staff nhập thẳng một con số tổng (đường cũ; đường chính giờ là setItems) — chỉ hợp lệ khi
-    // đang chờ nhập tiền, tránh sửa amount ngầm sau khi khách đã được yêu cầu thanh toán số cũ.
+    // Nhập thẳng tổng tiền, chỉ khi khoản đang chờ nhập tiền
     @Transactional
     public PaymentResponse setAmount(UUID id, BigDecimal amount) {
         Payment payment = getAwaitingAmountOrThrow(id);
         return confirmAmount(payment, amount);
     }
 
-    // Quầy chốt theo từng dòng: thành tiền = đơn giá x số lượng, tổng = tiền dịch vụ + cộng các dòng. Đơn giá và số
-    // lượng lưu lại trên dòng để phiếu thu truy được số tiền từ đâu ra. Phải gửi đủ MỌI dòng của phiếu
-    // (mỗi dòng đúng một lần): thiếu một dòng là quên tính tiền thuốc đó.
+    // Chốt tiền theo từng dòng thuốc, phải gửi đủ mọi dòng của phiếu
     @Transactional
     public PaymentResponse setItems(UUID id, SetItemsRequest request) {
         Payment payment = getAwaitingAmountOrThrow(id);
@@ -88,7 +85,7 @@ public class PaymentService {
             payment.setServiceName(request.serviceName().strip());
         }
 
-        // Tổng = tiền dịch vụ + tiền thuốc. Sản phẩm mua thêm không nằm ở đây: nó được cộng lúc lập hoá đơn quầy.
+        // Tổng bằng tiền dịch vụ cộng tiền các dòng thuốc
         BigDecimal total = payment.getServiceAmount() == null ? BigDecimal.ZERO : payment.getServiceAmount();
         for (SetItemsRequest.Line line : lines) {
             PaymentItem item = byId.get(line.itemId());
@@ -119,15 +116,13 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.PENDING_PAYMENT);
         paymentRepository.saveAndFlush(payment);
 
-        // Số tiền chốt rồi thì order-service dựng hoá đơn chờ để khách thấy và nhân viên thêm sản phẩm.
-        // Publish RabbitMQ thật sự xảy ra sau khi transaction commit (PaymentEventPublisher).
+        // Báo order-service dựng hoá đơn chờ thanh toán
         applicationEventPublisher.publishEvent(
                 new PaymentAmountSetEvent(payment.getId(), payment.getCustomerUserId(), amount));
         return toResponse(payment);
     }
 
-    // Staff xác nhận đã thu tiền mặt tại quầy — idempotent nếu gọi lại khi đã COMPLETED (giống
-    // receive bên pet-service), nhưng chặn nếu chưa có amount (PENDING_AMOUNT).
+    // Xác nhận đã thu tiền mặt, gọi lại khi đã hoàn tất thì không lỗi
     @Transactional
     public PaymentResponse confirmCash(UUID id) {
         Payment payment = getOrThrow(id);
@@ -145,10 +140,7 @@ public class PaymentService {
         return toResponse(payment);
     }
 
-    // Hoá đơn tại quầy (order-service) đã thu tiền và có gộp khoản khám này: hoàn tất khoản khám với
-    // đúng phương thức nhân viên đã thu. Gọi từ consumer RabbitMQ nên KHÔNG ném lỗi với dữ liệu lạ:
-    // Spring AMQP mặc định requeue message bị lỗi, một message sai sẽ bị giao lại vô hạn. Chỉ ghi log
-    // rồi bỏ; các trường hợp bình thường (đã COMPLETED do redeliver) lặng lẽ bỏ qua.
+    // Hoàn tất khoản khám khi hoá đơn tại quầy đã thu, dữ liệu lạ chỉ ghi log không ném lỗi
     @Transactional
     public void completeFromInvoice(UUID paymentId, String method, UUID orderId) {
         PaymentMethod paymentMethod;
@@ -180,22 +172,18 @@ public class PaymentService {
         log.info("Payment {} completed as {} via invoice {}", paymentId, paymentMethod, orderId);
     }
 
-    // Chuyển PENDING_PAYMENT -> COMPLETED: đường duy nhất để một khoản được coi là đã thu, dùng chung
-    // cho thu tiền mặt trực tiếp và cho hoá đơn tại quầy.
+    // Chuyển khoản thu sang trạng thái đã thanh toán
     private void complete(Payment payment, PaymentMethod method) {
         payment.setMethod(method);
         payment.setStatus(PaymentStatus.COMPLETED);
         payment.setPaidAt(Instant.now());
         paymentRepository.saveAndFlush(payment);
 
-        // publishEvent ở đây, publish RabbitMQ thật sự xảy ra ở PaymentEventPublisher sau khi
-        // transaction này commit (AFTER_COMMIT). Các nhánh idempotent của hàm gọi không vào đây vì
-        // event payment.completed đã được gửi ở lần hoàn tất đầu tiên rồi.
+        // Phát sự kiện thanh toán xong, gửi đi sau khi commit
         applicationEventPublisher.publishEvent(
                 new PaymentCompletedEvent(payment.getId(), payment.getMedicalRecordId(), payment.getAppointmentId()));
 
-        // Thuốc quầy đã phát cho khách (số lượng nhân viên chốt trên phiếu thu) → product-service trừ kho thuốc.
-        // Dòng chưa có số lượng thì bỏ qua: không biết trừ bao nhiêu.
+        // Gửi các dòng thuốc đã phát để trừ kho, bỏ dòng chưa có số lượng
         List<PrescriptionDispensedEvent.Line> dispensed = payment.getItems().stream()
                 .filter(item -> item.getQuantity() != null && item.getQuantity() > 0)
                 .map(item -> new PrescriptionDispensedEvent.Line(item.getMedicationName(), item.getQuantity()))
@@ -207,7 +195,7 @@ public class PaymentService {
         log.info("Payment {} confirmed as {}", payment.getId(), method);
     }
 
-    // Order-service gọi để biết số tiền và chủ khoản khám khi lập hoá đơn gộp.
+    // Lấy một khoản thu theo id
     @Transactional(readOnly = true)
     public PaymentResponse get(UUID id) {
         return toResponse(getOrThrow(id));

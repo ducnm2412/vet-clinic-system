@@ -19,15 +19,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * CN-08 / VD-06: khoá và mở khoá tài khoản. Quản trị viên dùng thay cho xoá — xoá hẳn làm lịch
- * khám, bệnh án và đơn hàng cũ mất người liên quan.
- *
- * Khoá có hiệu lực:
- * - ngay lập tức với đăng nhập mới và làm mới phiên (mọi refresh token bị thu hồi);
- * - access token đang cầm vẫn dùng được tới khi hết hạn (mặc định 15 phút), vì các service tự
- *   kiểm chữ ký JWT chứ không hỏi lại auth-service mỗi request.
- */
+// Khoá và mở khoá tài khoản, khoá sẽ thu hồi mọi refresh token ngay
+// Access token đang dùng vẫn còn hiệu lực tới khi hết hạn
 @Service
 @RequiredArgsConstructor
 public class AccountStatusService {
@@ -63,8 +56,7 @@ public class AccountStatusService {
             return toResponse(user);
         }
 
-        // Khoá lúc chưa xác minh email thì mở khoá xong vẫn phải xác minh — không được dùng
-        // khoá/mở khoá để lách bước đó. Token xác minh chỉ bị xoá khi đã bấm link.
+        // Tài khoản chưa xác minh email thì sau khi mở khoá vẫn phải xác minh
         user.setStatus(user.getVerificationToken() != null ? UserStatus.INACTIVE : UserStatus.ACTIVE);
         eventPublisher.publishEvent(new UserStatusChangedEvent(user.getId(), roleNames(user), false));
         return toResponse(user);

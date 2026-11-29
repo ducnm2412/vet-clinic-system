@@ -9,8 +9,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-// booking-service không tự phát token (chỉ verify) nên test tự dựng JWT hợp lệ bằng chung
-// JWT_SECRET, mô phỏng đúng token mà auth-service sẽ phát hành thật.
+// Tự dựng JWT hợp lệ bằng chung secret với auth-service cho test
 public final class TestJwtSupport {
 
     private TestJwtSupport() {

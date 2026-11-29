@@ -6,14 +6,11 @@ import { cn } from "@/lib/utils/cn";
 export interface Column<T> {
   key: string;
   header: string;
-  /** Nội dung ô. Nhận cả hàng để tự quyết cách hiển thị. */
+  // Nội dung của ô
   cell: (row: T) => ReactNode;
-  /** Số liệu căn phải để thẳng cột. */
+  // Căn phải cho số liệu
   numeric?: boolean;
-  /**
-   * Ẩn cột này trên màn hình hẹp. Cột bị ẩn vẫn xuất hiện trong thẻ ở chế độ điện thoại,
-   * nên thông tin không mất đi — chỉ đổi cách trình bày.
-   */
+  // Ẩn cột này trên màn hình hẹp
   hideBelow?: "sm" | "md" | "lg";
 }
 
@@ -23,10 +20,7 @@ const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
   lg: "hidden lg:table-cell",
 };
 
-/**
- * Bảng cho màn hình rộng, danh sách thẻ có nhãn cho điện thoại — không dùng cuộn ngang,
- * vì cuộn ngang trên điện thoại là cách chắc chắn khiến người dùng bỏ sót cột.
- */
+// Bảng trên màn hình rộng, danh sách thẻ trên điện thoại
 export function DataTable<T>({
   columns,
   rows,
@@ -39,7 +33,7 @@ export function DataTable<T>({
   rows: T[];
   keyOf: (row: T) => string;
   onRowClick?: (row: T) => void;
-  /** Mô tả bảng cho trình đọc màn hình. */
+  // Mô tả bảng cho trình đọc màn hình
   caption: string;
   empty?: ReactNode;
 }) {
@@ -104,7 +98,7 @@ export function DataTable<T>({
         </tbody>
       </table>
 
-      {/* Điện thoại: mỗi hàng thành một khối, mỗi ô có nhãn của chính nó. */}
+      {/* Điện thoại: mỗi hàng là một khối */}
       <ul className="divide-y divide-line md:hidden">
         {rows.map((row) => (
           <li key={keyOf(row)}>
@@ -124,11 +118,7 @@ export function DataTable<T>({
               }
               className={cn("bg-surface px-4 py-3", onRowClick && "cursor-pointer active:bg-paper")}
             >
-              {/*
-                div chứ không phải p: ô đầu tiên của nhiều bảng là một khối hai dòng (tên ở trên,
-                mã ở dưới), mà <p> thì không được chứa <div> — trình duyệt tự đóng thẻ, React báo
-                hydration error. Cùng kiểu chữ, khác mỗi thẻ bọc.
-              */}
+              {/* Dùng div vì ô có thể chứa div bên trong */}
               <div className="font-medium text-ink">{columns[0]?.cell(row)}</div>
               <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
                 {columns.slice(1).map((c) => (
@@ -146,7 +136,7 @@ export function DataTable<T>({
   );
 }
 
-/** Khung có viền bao quanh bảng, kèm tiêu đề và vùng hành động. */
+// Khung bao quanh bảng kèm tiêu đề
 export function TableFrame({
   title,
   count,

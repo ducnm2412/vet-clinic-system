@@ -36,7 +36,7 @@ const MAIN: Item[] = [
   { href: "/user/appointments", label: "Lịch hẹn của tôi", icon: CalendarDays },
 ];
 
-/** Tên hiển thị: họ tên nếu có (backend chưa có trường này), không thì phần trước @ của email. */
+// Tên hiển thị của người dùng
 export function useDisplayName() {
   const { email } = useAuth();
   if (mockFullName) return mockFullName;
@@ -51,7 +51,7 @@ export function useCustomerProfile() {
   return useQuery({ queryKey: ["customer-profile"], queryFn: customerApi.me });
 }
 
-/** Ảnh đại diện khách: ảnh tải lên nếu có, không thì hình mặc định theo giới tính. */
+// Ảnh đại diện của khách
 export function CustomerAvatar({ className }: { className?: string }) {
   const profile = useCustomerProfile();
   return (
@@ -130,10 +130,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/**
- * Sidebar khách hàng. Desktop: thẻ dính bên trái. Dưới lg: thanh "Menu tài khoản" mở ngăn kéo.
- * Nằm trong layout /user nên giữ nguyên khi chuyển trang.
- */
+// Sidebar khu vực khách hàng
 export function UserSidebar() {
   const [open, setOpen] = useState(false);
   const name = useDisplayName();
@@ -151,7 +148,7 @@ export function UserSidebar() {
 
   return (
     <>
-      {/* Desktop */}
+      {/* Máy tính */}
       <div className="hidden h-fit space-y-5 lg:sticky lg:top-24 lg:block">
         <aside className={cn(card, "p-5")}>
           <UserProfileCard />
@@ -160,7 +157,7 @@ export function UserSidebar() {
         <SidebarPromo />
       </div>
 
-      {/* Mobile / tablet */}
+      {/* Điện thoại và máy tính bảng */}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -205,7 +202,7 @@ export function UserSidebar() {
   );
 }
 
-/** Banner nhỏ dưới sidebar: mời đặt lịch + số hotline hỗ trợ. */
+// Banner mời đặt lịch và số hotline
 function SidebarPromo() {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#fff1e3] to-[#ffd9b5] p-5">

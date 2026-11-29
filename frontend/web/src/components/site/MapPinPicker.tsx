@@ -6,7 +6,7 @@ import { LocateFixed } from "lucide-react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import { SiteButton } from "@/components/site/primitives";
 
-// Trung tâm TP.HCM — chỉ là điểm bắt đầu nhìn bản đồ, không phải vị trí của khách.
+// Tâm bản đồ ban đầu ở TP.HCM
 const START_CENTER: [number, number] = [10.7769, 106.7009];
 
 const PIN_HTML =
@@ -14,13 +14,7 @@ const PIN_HTML =
   '<path d="M16 39C16 39 3 24 3 15a13 13 0 0 1 26 0c0 9-13 24-13 24z" style="fill:var(--color-teal)" stroke="#fff" stroke-width="2"/>' +
   '<circle cx="16" cy="15" r="5" fill="#fff"/></svg>';
 
-/**
- * Bản đồ OpenStreetMap để khách bấm hoặc kéo ghim vào đúng chỗ nhà mình. Chỉ báo toạ độ lên qua
- * `onPick`; việc đổi toạ độ thành địa chỉ do nơi dùng quyết định.
- *
- * Leaflet đụng `window` ngay khi nạp, nên chỉ import bên trong effect (chạy ở trình duyệt) chứ không
- * import đầu file — nếu không, bước dựng trang phía server sẽ lỗi.
- */
+// Bản đồ để khách ghim vị trí nhà
 export function MapPinPicker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const place = useRef<((lat: number, lng: number, zoomIn: boolean) => void) | null>(null);
@@ -69,7 +63,7 @@ export function MapPinPicker({ onPick }: { onPick: (lat: number, lng: number) =>
 
       map.on("click", (e) => drop(e.latlng.lat, e.latlng.lng, false));
       place.current = drop;
-      // Hộp thoại vừa mở nên khung bản đồ có thể chưa có kích thước thật lúc khởi tạo.
+      // Cập nhật kích thước bản đồ sau khi hộp thoại mở
       setTimeout(() => map?.invalidateSize(), 0);
     })();
 

@@ -37,7 +37,7 @@ public class CustomerProfile {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Liên kết tới User.id bên auth-service — khác DB nên không có FK thật, chỉ là UUID thường.
+    // Id tài khoản bên auth-service, khác DB nên không có khóa ngoại
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;
 
@@ -47,7 +47,7 @@ public class CustomerProfile {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
-    // Null khi khách không khai (hồ sơ cũ, hoặc tài khoản mở tại quầy).
+    // Giới tính, có thể null nếu khách chưa khai
     @Enumerated(EnumType.STRING)
     @Column(length = 10)
     private Gender gender;
@@ -56,7 +56,7 @@ public class CustomerProfile {
     @Builder.Default
     private int photoVersion = 0;
 
-    // URL ảnh trên Cloudinary (đã kèm phiên bản). Null: chưa có ảnh trên Cloudinary, xem PhotoUrls.resolve.
+    // URL ảnh trên Cloudinary, null nếu chưa có ảnh trên Cloudinary
     @Column(name = "photo_url", length = 500)
     private String photoUrl;
 

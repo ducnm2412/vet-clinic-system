@@ -14,7 +14,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_PASSWORD,
   MOCK_AUTH_ENABLED,
-} from "@/lib/api/mock-auth"; // MOCK-TẠM
+} from "@/lib/api/mock-auth"; // MOCK-TẠM: dùng cho nút đăng nhập nhanh tài khoản demo
 import { SiteButton } from "@/components/site/primitives";
 import { SiteInput } from "@/components/site/fields";
 import { SocialSignInButtons } from "@/components/site/SocialSignInButtons";
@@ -45,13 +45,10 @@ function LoginForm() {
     setFormError(null);
     try {
       const roles = await signIn(values.email, values.password);
-      // Quay lại đúng chỗ đang dở nếu hợp với vai trò, không thì về trang chính của vai trò
-      // (hoặc trang chấm công nếu bác sĩ/nhân viên chưa chấm công hôm nay) — xem landingFor.
+      // Chuyển về trang đang dở hoặc trang chính theo vai trò
       router.replace(await landingFor(roles, next));
     } catch (err) {
-      // Backend cố tình trả cùng một lỗi cho sai mật khẩu, không tồn tại và chưa kích hoạt —
-      // không đoán thêm để không lộ tài khoản nào có thật. Riêng tài khoản bị khoá trả 403, và
-      // chỉ trả khi mật khẩu đã đúng — người đoán mò không biết được email nào đang bị khoá.
+      // Hiện lỗi chung để không lộ tài khoản nào có thật; riêng tài khoản bị khoá báo riêng
       setFormError(
         err instanceof ApiError && err.status === 401
           ? "Email hoặc mật khẩu không đúng, hoặc tài khoản chưa xác minh email."
@@ -134,7 +131,7 @@ function LoginForm() {
 
       <SocialSignInButtons />
 
-      {/* MOCK-TẠM: đăng nhập nhanh bằng tài khoản demo, chỉ hiện khi chạy dev. */}
+      {/* MOCK-TẠM: nút đăng nhập nhanh tài khoản demo, chỉ hiện khi chạy dev */}
       {MOCK_AUTH_ENABLED && (
         <div className="mt-6 rounded-2xl border border-dashed border-[#f3c9a1] bg-[#fff8f1] p-4">
           <p className="text-sm font-semibold text-pine">

@@ -7,11 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Admin vừa tạo tài khoản bác sĩ hoặc nhân viên: để sẵn một thông báo nhắc họ cập nhật hồ sơ. Lưu
- * ngay lúc tạo tài khoản — người đó chưa đăng nhập lần nào nên chưa thể xem; lần đăng nhập đầu tiên
- * chuông đã có chấm đỏ.
- */
+// Tạo sẵn thông báo nhắc cập nhật hồ sơ cho tài khoản bác sĩ hoặc nhân viên mới
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -26,7 +22,7 @@ public class StaffAccountCreatedListener {
             return;
         }
         StaffNotificationFactory.profileSetup(event.role()).ifPresent(c -> {
-            // Một lần trong đời: RabbitMQ giao lại sự kiện thì không nhắc hai lần.
+            // Chỉ nhắc một lần dù sự kiện bị giao lại
             if (notificationService.createOnce(event.userId(), c.type(), c.title(), c.message(), c.link())) {
                 log.info("Saved profile-setup notification for userId={} role={}", event.userId(), event.role());
             }

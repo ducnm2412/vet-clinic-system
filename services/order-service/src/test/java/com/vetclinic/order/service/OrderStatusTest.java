@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Luật chuyển trạng thái là phần dễ sai nhất của CN-35, nên khoá lại bằng test riêng. */
+// Kiểm tra luật chuyển trạng thái đơn
 class OrderStatusTest {
 
     @Test
@@ -29,7 +29,7 @@ class OrderStatusTest {
     @Test
     void shipping_canOnlyComplete() {
         assertThat(OrderStatus.SHIPPING.canTransitionTo(OrderStatus.COMPLETED)).isTrue();
-        // Đang trên đường giao thì không huỷ được nữa — muốn huỷ phải hoàn tất rồi làm đơn trả.
+        // Đơn đang giao không huỷ được
         assertThat(OrderStatus.SHIPPING.canTransitionTo(OrderStatus.CANCELLED)).isFalse();
     }
 
@@ -41,7 +41,7 @@ class OrderStatusTest {
 
     @Test
     void stockDeducted_onlyFromConfirmedOnward() {
-        // Quyết định quan trọng: kho trừ lúc XÁC NHẬN, không phải lúc đặt hay lúc giao xong.
+        // Kho chỉ bị trừ từ lúc xác nhận
         assertThat(OrderStatus.PENDING.stockAlreadyDeducted()).isFalse();
         assertThat(OrderStatus.CONFIRMED.stockAlreadyDeducted()).isTrue();
         assertThat(OrderStatus.SHIPPING.stockAlreadyDeducted()).isTrue();

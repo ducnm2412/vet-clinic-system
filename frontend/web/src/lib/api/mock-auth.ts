@@ -1,5 +1,4 @@
-// MOCK-TẠM: tài khoản demo đăng nhập KHÔNG cần backend, để chỉnh giao diện các khu vực theo vai trò.
-// Chỉ bật khi chạy dev (NODE_ENV !== "production"). XOÁ file này cùng các dòng "MOCK-TẠM" khi xong.
+// MOCK-TẠM: tài khoản demo đăng nhập không cần backend, chỉ khi dev
 import type { Role } from "@/types";
 
 export const MOCK_AUTH_ENABLED = process.env.NODE_ENV !== "production";
@@ -21,7 +20,7 @@ function b64url(text: string): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** Token giả có cùng dạng JWT để readToken() đọc được sub / userId / roles. Chữ ký vô nghĩa. */
+// Tạo token giả dạng JWT cho tài khoản demo
 export function mockLogin(email: string, password: string): string | null {
   if (!MOCK_AUTH_ENABLED || password !== DEMO_PASSWORD) return null;
   const acc = DEMO_ACCOUNTS.find((a) => a.email === email.trim().toLowerCase());
@@ -39,7 +38,7 @@ export function mockLogin(email: string, password: string): string | null {
   return token;
 }
 
-/** Khôi phục phiên demo sau khi tải lại trang (thay cho /auth/refresh). */
+// Khôi phục phiên demo sau khi tải lại trang
 export function restoreMockToken(): string | null {
   if (!MOCK_AUTH_ENABLED || typeof window === "undefined") return null;
   try {

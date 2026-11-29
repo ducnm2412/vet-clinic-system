@@ -53,7 +53,7 @@ class OrderStatsServiceTest {
 
         service.daily(D1, D2);
 
-        // 00:00 ngày 1 giờ VN = 17:00 ngày 31/8 UTC; hết ngày 2 = 17:00 ngày 2 UTC.
+        // Đầu ngày giờ Việt Nam là 17 giờ hôm trước theo UTC
         verify(orderRepository).countCreatedPerDay(Instant.parse("2026-08-31T17:00:00Z"), Instant.parse("2026-09-02T17:00:00Z"));
     }
 

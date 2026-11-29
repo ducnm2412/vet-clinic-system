@@ -26,32 +26,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Luồng xử lý một lượt chat:
- * 1. Phân loại ý định (CompositeIntentClassifier: luật + ML). Khẩn cấp, chào hỏi, cảm ơn, liên hệ,
- *    giờ mở cửa, lạc đề → câu soạn sẵn, không tốn hạn mức.
- * 2. Còn lại (PRICE, SERVICE_INFO, PRODUCT, BOOKING, CARE_ADVICE, OTHER) cần Gemini; nhãn được đưa vào
- *    system prompt làm gợi ý. Gemini: chưa có API key thì trả câu dự phòng, nếu có thì trừ hạn mức, rồi vòng lặp "Gemini yêu cầu công cụ →
- *    chạy công cụ → trả kết quả" tối đa maxToolRounds vòng; vòng cuối không cho dùng công cụ để
- *    buộc Gemini trả lời bằng chữ.
- * 3. Gemini lỗi hoặc không ra chữ → câu dự phòng, không để khách nhìn thấy lỗi kỹ thuật.
- *
- * Ngoại lệ ở bước 1 (EMERGENCY luôn thắng cả hai):
- * - Bảo vệ ngữ cảnh: tin ≤ 4 từ ngay sau tin của bot ("có", "ở đâu", "còn mèo thì sao?") chỉ được trả soạn
- *   sẵn khi luật nhận OFF_TOPIC hoặc THANKS; còn lại đi Gemini KHÔNG kèm gợi ý nhãn, để Gemini hiểu theo lịch sử.
- * - Khách chê / sửa ({@link CorrectionDetector}): không trả soạn sẵn (trừ OFF_TOPIC theo luật); prompt thêm dòng
- *   yêu cầu xin lỗi ngắn rồi trả lời lại.
- */
+// Xử lý một lượt chat: phân loại ý định, trả câu soạn sẵn hoặc gọi Gemini kèm công cụ
+// Gemini lỗi thì trả câu dự phòng
 @Service
 public class ChatService {
 
     private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
-    /** Lý do Gemini dừng vì bộ lọc an toàn — khác với "lỗi", trả câu từ chối nhẹ nhàng. */
+    // Lý do Gemini dừng vì bộ lọc an toàn
     private static final Set<String> BLOCKED_FINISH_REASONS =
             Set.of("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION");
 
-    /** Tin của khách tối đa bao nhiêu từ thì coi là "tin ngắn" cho bảo vệ ngữ cảnh. */
+    // Số từ tối đa để coi là tin ngắn
     static final int SHORT_REPLY_MAX_WORDS = 4;
 
     private final IntentClassifier intentClassifier;
@@ -79,20 +65,19 @@ public class ChatService {
         this.mapper = mapper;
     }
 
-    /** Đã cấu hình Gemini chưa. Chưa có thì chỉ trả lời được các câu soạn sẵn. */
+    // Cho biết đã cấu hình Gemini chưa
     public boolean isAiEnabled() {
         return gemini.isEnabled();
     }
 
-    /** @param messages hội thoại theo thứ tự thời gian; tin cuối cùng phải là của khách (controller đã kiểm) */
+    // Trả lời tin cuối cùng của khách dựa trên cả hội thoại
     public ChatResponse reply(List<ChatMessage> messages, Caller caller) {
         String latest = messages.get(messages.size() - 1).content();
 
         boolean shortReplyToBot = isShortReplyToBot(messages, latest);
-        // Tin ngắn ngay sau tin bot (B1): nhãn chỉ còn dùng để bắt EMERGENCY (luật + A1 đã lo) và THANKS (phải được
-        // luật xác nhận), nên không gọi tầng A2 qua mạng — tránh chờ Gemini embedContent vô ích.
+        // Tin ngắn ngay sau tin bot thì không gọi tầng A2 qua mạng
         Intent intent = intentClassifier.classify(latest, !shortReplyToBot);
-        // Khẩn cấp luôn thắng, kể cả khi tin ngắn hay khách đang chê câu trả lời trước.
+        // Khẩn cấp luôn được ưu tiên
         if (intent == Intent.EMERGENCY) {
             return new ChatResponse(cannedReplies.forIntent(intent), ChatResponse.RULE);
         }
@@ -100,8 +85,7 @@ public class ChatService {
         boolean correction = CorrectionDetector.isCorrection(latest);
         Intent hint = intent;
         if (correction || shortReplyToBot) {
-            // Nhãn của tin ngắn / tin sửa lại không đáng tin: chỉ giữ câu soạn sẵn mà luật xác nhận
-            // (OFF_TOPIC; THANKS khi không phải tin sửa lại), còn lại để Gemini hiểu theo lịch sử.
+            // Tin ngắn hoặc tin sửa lại chỉ giữ câu soạn sẵn khi luật xác nhận, còn lại để Gemini xử lý
             Intent ruleIntent = ruleClassifier.classify(latest);
             if (ruleIntent == Intent.OFF_TOPIC) {
                 return new ChatResponse(cannedReplies.forIntent(ruleIntent), ChatResponse.RULE);
@@ -114,15 +98,14 @@ public class ChatService {
             }
         } else if (intent == Intent.OFF_TOPIC && ruleClassifier.classify(latest) != Intent.OFF_TOPIC
                 && ClinicKeywords.mentions(latest)) {
-            // OFF_TOPIC chỉ do mô hình ML đoán (luật regex dò prompt/vi phạm không xác nhận) mà câu lại nói về
-            // phòng khám ("bên bạn có dịch vụ nào?"): để Gemini trả lời thay vì chặn nhầm.
+            // ML đoán lạc đề nhưng câu lại nói về phòng khám thì để Gemini trả lời
             hint = null;
         } else if (intent.hasCannedReply()) {
             return new ChatResponse(cannedReplies.forIntent(intent), ChatResponse.RULE);
         }
 
         if (!gemini.isEnabled()) {
-            // Chưa cấu hình GEMINI_API_KEY: chatbot vẫn mở ở chế độ cơ bản (chỉ có câu soạn sẵn).
+            // Chưa có API key thì chỉ trả câu soạn sẵn
             return new ChatResponse(cannedReplies.fallback(), ChatResponse.FALLBACK);
         }
         rateLimiter.acquire(caller);
@@ -135,10 +118,7 @@ public class ChatService {
         }
     }
 
-    /**
-     * Tin mới của khách ngắn (≤ {@value #SHORT_REPLY_MAX_WORDS} từ sau khi chuẩn hoá) và ngay trước đó là tin
-     * của bot: nhiều khả năng là câu trả lời theo mạch ("có", "còn mèo thì sao?", "ở đâu").
-     */
+    // Kiểm tra tin mới là tin ngắn ngay sau tin của bot
     static boolean isShortReplyToBot(List<ChatMessage> messages, String latest) {
         if (messages.size() < 2 || messages.get(messages.size() - 2).fromUser()) {
             return false;
@@ -180,11 +160,11 @@ public class ChatService {
             }
 
             if (!allowTools) {
-                // Đã hết vòng mà Gemini vẫn đòi công cụ.
+                // Hết số vòng mà Gemini vẫn đòi công cụ
                 break;
             }
 
-            // Giữ nguyên lượt trả lời của mô hình (gồm cả thoughtSignature nếu có) rồi nối kết quả công cụ.
+            // Giữ nguyên lượt trả lời của mô hình rồi nối kết quả công cụ
             ObjectNode modelTurn = content.deepCopy();
             modelTurn.put("role", "model");
             contents.add(modelTurn);
@@ -222,10 +202,7 @@ public class ChatService {
         return body;
     }
 
-    /**
-     * Đổi lịch sử của frontend sang "contents" của Gemini: chỉ lấy tin gần nhất, user/model xen kẽ
-     * (gộp các tin liền nhau cùng vai), và phải bắt đầu bằng tin của khách.
-     */
+    // Đổi lịch sử chat sang contents của Gemini, gộp tin cùng vai và bắt đầu bằng tin của khách
     ArrayNode toContents(List<ChatMessage> messages) {
         int from = Math.max(0, messages.size() - properties.maxHistoryMessages());
         ArrayNode contents = mapper.createArrayNode();

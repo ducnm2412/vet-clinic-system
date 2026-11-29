@@ -27,10 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
-/**
- * Job tự huỷ đơn quá hạn chạy trên PostgreSQL thật, với VNPAY giả (chỉ phần gọi mạng): đơn khách đã trả mà
- * thông báo bị lỡ phải được ghi nhận thay vì bị huỷ; cổng không trả lời thì đơn phải được giữ nguyên.
- */
+// Kiểm tra job huỷ đơn quá hạn trên PostgreSQL thật với VNPAY giả
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "spring.cloud.discovery.enabled=false",
@@ -134,7 +131,7 @@ class ExpiredOrderGatewayCheckFlowTest {
 
         job.run();
 
-        // Còn trong thời gian chờ để cổng chốt giao dịch sát giờ.
+        // Còn trong thời gian chờ nên đơn chưa bị huỷ
         assertThat(column("status")).isEqualTo("PENDING");
     }
 }

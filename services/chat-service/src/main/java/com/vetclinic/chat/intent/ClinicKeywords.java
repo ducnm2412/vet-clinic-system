@@ -2,12 +2,7 @@ package com.vetclinic.chat.intent;
 
 import java.util.regex.Pattern;
 
-/**
- * Từ khoá cho biết câu hỏi nói về phòng khám / thú cưng. Dùng để không chặn nhầm một câu hỏi đúng chủ đề
- * chỉ vì mô hình ML (không phải luật regex chính xác) đoán là lạc đề.
- *
- * Cố ý không có "giá", "bao nhiêu", "cho": "giá vàng" và "viết code cho tôi" phải vẫn là lạc đề.
- */
+// Từ khoá cho biết câu hỏi nói về phòng khám hoặc thú cưng, để không chặn nhầm câu đúng chủ đề
 public final class ClinicKeywords {
 
     private static final Pattern PATTERN = Pattern.compile(

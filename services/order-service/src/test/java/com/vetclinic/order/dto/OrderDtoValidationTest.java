@@ -60,7 +60,7 @@ class OrderDtoValidationTest {
 
     @Test
     void counterPaymentMethods_areRejectedForCustomerCheckout() {
-        // CASH/BANK_TRANSFER do nhân viên chọn khi thu tại quầy; khách chọn được thì đơn tự thành "đã trả".
+        // Khách không được chọn CASH hoặc BANK_TRANSFER
         assertThat(paths(new CheckoutRequest("A", "0901234567", "dc", null, PaymentMethod.CASH)))
                 .contains("paymentMethodAllowedForCustomers");
         assertThat(paths(new CheckoutRequest("A", "0901234567", "dc", null, PaymentMethod.BANK_TRANSFER)))
@@ -75,7 +75,7 @@ class OrderDtoValidationTest {
 
     @Test
     void onlinePaymentMethod_isRejectedForCounterInvoice() {
-        // Tại quầy nhân viên thu trực tiếp; ONLINE phải đi qua cổng nên không hợp lệ ở đây.
+        // Tại quầy không được chọn ONLINE
         UUID exam = UUID.randomUUID();
         assertThat(paths(new CounterInvoiceRequest(exam, null, null, null, PaymentMethod.ONLINE, null, null)))
                 .contains("counterPaymentMethod");
@@ -90,7 +90,7 @@ class OrderDtoValidationTest {
                 exam, null, null, null, PaymentMethod.CASH, null, null))).isEmpty();
         assertThat(validator.validate(new CounterInvoiceRequest(
                 null, "Chị Lan", "0901234567", List.of(line), PaymentMethod.BANK_TRANSFER, "FT1", "ghi chú"))).isEmpty();
-        // Khách lẻ không để lại số điện thoại thì gửi chuỗi rỗng cũng được.
+        // Cho phép số điện thoại rỗng với khách lẻ
         assertThat(validator.validate(new CounterInvoiceRequest(
                 null, null, "", List.of(line), PaymentMethod.CASH, null, null))).isEmpty();
     }
@@ -159,7 +159,7 @@ class OrderDtoValidationTest {
 
     @Test
     void updateCartItem_zeroIsRejected() {
-        // Bỏ hẳn sản phẩm thì dùng DELETE, không truyền 0.
+        // Số lượng 0 không hợp lệ
         assertThat(paths(new UpdateCartItemRequest(0))).contains("quantity");
     }
 

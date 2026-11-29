@@ -1,9 +1,9 @@
 export type PetGender = "MALE" | "FEMALE" | "UNKNOWN";
 
-/** pet-service: PetResponse (VD-10). */
+// Thông tin thú cưng
 export interface Pet {
   id: string;
-  /** Chủ nuôi — userId bên auth-service. pet-service trả kèm để ghép với bảng tài khoản. */
+  // Mã người dùng của chủ nuôi
   ownerUserId: string;
   name: string;
   species: string;
@@ -11,10 +11,10 @@ export interface Pet {
   gender: PetGender;
   dateOfBirth: string | null;
   weightKg: number | null;
-  /** Dị ứng thuốc hoặc thức ăn; null khi chủ nuôi chưa khai (VD-22). */
+  // Dị ứng thuốc hoặc thức ăn
   allergies: string | null;
   notes: string | null;
-  /** Đường dẫn ảnh (kèm ?v=phiên bản); null khi chưa có ảnh — UI rơi về hình mặc định theo loài. */
+  // Đường dẫn ảnh thú cưng
   photoUrl: string | null;
   createdAt: string;
   updatedAt: string;
@@ -31,7 +31,7 @@ export interface PetRequest {
   notes?: string;
 }
 
-/** Giới tính của khách (profile-service: Gender). Khác {@link PetGender}: không có "chưa rõ", khách không khai thì là null. */
+// Giới tính của khách hàng
 export type CustomerGender = "MALE" | "FEMALE" | "OTHER";
 
 export interface CustomerProfile {
@@ -51,10 +51,7 @@ export interface CustomerProfileRequest {
   gender?: CustomerGender;
 }
 
-/**
- * profile-service: AddressResponse. Sổ địa chỉ chỉ lưu địa chỉ, không lưu người nhận —
- * người nhận nhập lại lúc đặt hàng và được đơn chụp lại tại thời điểm đó.
- */
+// Một địa chỉ trong sổ địa chỉ
 export interface Address {
   id: string;
   line1: string;
@@ -81,17 +78,17 @@ export interface DoctorProfile {
   phone: string | null;
   bio: string | null;
   yearsOfExperience: number | null;
-  /** Ảnh bác sĩ mở công khai — dùng thẳng với thẻ img qua `apiUrl`. */
+  // Đường dẫn ảnh bác sĩ
   photoUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** profile-service: DoctorPublicResponse — GET /profile/doctors, không cần đăng nhập. */
+// Thông tin công khai của bác sĩ
 export interface DoctorPublic {
   id: string;
   userId: string;
-  /** VD-20. Null với hồ sơ lập trước khi backend lưu họ tên — giao diện rơi về chuyên môn. */
+  // Họ tên bác sĩ, có thể null
   fullName: string | null;
   specialty: string | null;
   bio: string | null;
@@ -116,16 +113,11 @@ export interface DoctorLicenseRequest {
   expiryDate?: string;
 }
 
-/**
- * profile-service: CustomerSummaryResponse — bảng Khách hàng của admin.
- *
- * Không có tên thú cưng ở đây: hồ sơ thú cưng nằm ở pet-service, lấy riêng qua
- * {@link petLookupApi.byOwners}.
- */
+// Thông tin tóm tắt của khách hàng
 export interface CustomerSummary {
   userId: string;
   phone: string | null;
-  /** Địa chỉ mặc định, không có thì địa chỉ đầu tiên. */
+  // Địa chỉ mặc định của khách
   address: string | null;
 }
 
@@ -135,7 +127,7 @@ export interface StaffProfile {
   position: string | null;
   phone: string | null;
   hireDate: string | null;
-  /** Ảnh nhân viên mở công khai — dùng thẳng với thẻ img qua `apiUrl`. */
+  // Đường dẫn ảnh nhân viên
   photoUrl: string | null;
   createdAt: string;
   updatedAt: string;

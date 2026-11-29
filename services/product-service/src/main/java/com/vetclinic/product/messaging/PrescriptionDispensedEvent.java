@@ -5,11 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * payment-service phát khi một phiếu thu đơn thuốc đã thu tiền (routing key payment.dispensed): danh
- * sách thuốc quầy xác nhận đã phát và số lượng. Khớp với com.vetclinic.payment.messaging.PrescriptionDispensedEvent;
- * field lạ bị Jackson bỏ qua.
- */
+// Sự kiện thuốc đã phát theo phiếu thu do payment-service gửi
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PrescriptionDispensedEvent(UUID paymentId, List<Line> lines) {
 

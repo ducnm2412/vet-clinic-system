@@ -48,10 +48,7 @@ public class AppointmentController {
         return appointmentService.createAppointment(principal.userId(), principal.email(), bearerToken, request);
     }
 
-    /**
-     * Gửi yêu cầu đặt lịch theo giờ mong muốn; admin xếp bác sĩ sau. Khác {@code POST
-     * /booking/appointments} (giữ chỗ ngay ở slot của bác sĩ): đường này không cần slot nào tồn tại.
-     */
+    // Khách gửi yêu cầu đặt lịch theo giờ mong muốn, admin xếp bác sĩ sau
     @PostMapping("/booking/appointments/requests")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -61,11 +58,7 @@ public class AppointmentController {
         return appointmentRequestService.createRequest(principal.userId(), principal.email(), bearerToken, request);
     }
 
-    /**
-     * CN-19: lễ tân gửi yêu cầu đặt lịch hộ khách đang đứng ở quầy; admin xếp bác sĩ sau, y như
-     * khách tự gửi. Đường riêng chứ không mở rộng endpoint của khách: hai việc khác nhau về người
-     * gọi, về cách kiểm quyền sở hữu và về ai được gọi.
-     */
+    // Lễ tân gửi yêu cầu đặt lịch hộ khách tại quầy
     @PostMapping("/booking/appointments/walk-in")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
@@ -86,8 +79,7 @@ public class AppointmentController {
     public List<AppointmentResponse> listMyDoctorAppointments(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        // Giờ phòng khám mới đề xuất cho khách (chờ khách đồng ý) đã giữ sẵn slot của bác sĩ nhưng
-        // chưa phải lịch thật — chưa đưa vào lịch của bác sĩ.
+        // Bỏ lịch đang chờ khách đồng ý giờ đề xuất, chưa phải lịch thật của bác sĩ
         return appointmentService.search(date, null, principal.userId()).stream()
                 .filter(a -> a.status() != AppointmentStatus.AWAITING_CUSTOMER)
                 .toList();
@@ -123,8 +115,7 @@ public class AppointmentController {
     public AppointmentResponse updateStatus(@PathVariable UUID id,
                                              Authentication authentication,
                                              @Valid @RequestBody AppointmentStatusUpdateRequest request) {
-        // "Đã khám" là việc của bác sĩ (lưu bệnh án thì lịch tự chuyển) hoặc admin xử lý ngoại lệ; nhân viên quầy
-        // chỉ tiếp nhận, xác nhận, báo vắng mặt, không xác nhận thay bác sĩ rằng ca khám đã xong.
+        // Chỉ bác sĩ hoặc admin được đánh dấu đã khám, nhân viên quầy thì không
         if (request.status() == AppointmentStatus.COMPLETED
                 && !RoleUtils.hasAnyRole(authentication, "DOCTOR", "ADMIN")) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,

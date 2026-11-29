@@ -7,10 +7,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.UUID;
 
-/**
- * Lấy họ tên khách ở auth-service để điền vào hoá đơn quầy. Đính token của nhân viên đang mở hoá
- * đơn: endpoint bên kia chỉ mở cho STAFF/ADMIN.
- */
+// Lấy họ tên khách từ auth-service để in lên hoá đơn quầy, dùng token nhân viên
 @FeignClient(name = "auth-service")
 public interface AuthClient {
 
@@ -18,7 +15,7 @@ public interface AuthClient {
     CustomerAccountView getCustomer(@PathVariable("userId") UUID userId,
                                     @RequestHeader("Authorization") String bearerToken);
 
-    /** Chỉ khai các trường order-service dùng. */
+    // Chỉ khai các trường order-service cần dùng
     record CustomerAccountView(UUID id, String firstName, String lastName) {
     }
 }

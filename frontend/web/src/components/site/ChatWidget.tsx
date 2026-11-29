@@ -25,7 +25,7 @@ interface ChatMessage {
   content: string;
 }
 
-/** Lịch sử chỉ sống trong tab này (sessionStorage): đóng tab là hết, không lưu lên máy chủ. */
+// Lịch sử chat chỉ lưu trong tab này
 const STORAGE_KEY = "vetclinic:chat:v1";
 const MAX_STORED = 40;
 
@@ -36,7 +36,7 @@ const SUGGESTIONS = [
   "Có bán thức ăn cho mèo không?",
 ];
 
-/** Gợi ý hiện ở dải trên ô nhập khi đã trò chuyện: thêm vài câu hay hỏi tiếp, bỏ câu khách đã hỏi. */
+// Câu gợi ý hỏi tiếp
 const FOLLOW_UP_SUGGESTIONS = [
   ...SUGGESTIONS,
   "Làm sao để đặt lịch khám?",
@@ -70,15 +70,11 @@ function saveHistory(messages: ChatMessage[]) {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-MAX_STORED)));
   } catch {
-    // Trình duyệt chặn lưu trữ: chat vẫn chạy, chỉ không nhớ khi tải lại trang.
+    // Trình duyệt chặn lưu trữ thì bỏ qua
   }
 }
 
-/**
- * Kho lịch sử dùng chung cho useSyncExternalStore. Server (và lượt hydrate đầu) luôn thấy mảng rỗng,
- * trình duyệt đọc sessionStorage một lần rồi giữ trong bộ nhớ, nên không lệch hydration và không bao
- * giờ ghi đè lịch sử bằng mảng rỗng trước khi đọc xong.
- */
+// Kho lịch sử chat dùng cho useSyncExternalStore
 const EMPTY: ChatMessage[] = [];
 let memory: ChatMessage[] | null = null;
 const listeners = new Set<() => void>();
@@ -106,12 +102,12 @@ function setHistory(update: ChatMessage[] | ((cur: ChatMessage[]) => ChatMessage
 }
 
 let idSeq = 0;
-/** Chỉ gọi trong event handler / callback, không gọi lúc render. */
+// Tạo id cho tin nhắn
 function newId(): string {
   return `${Date.now()}-${idSeq++}`;
 }
 
-/** Giãn chiều cao ô nhập theo nội dung, tối đa 96px (max-h-24). */
+// Giãn chiều cao ô nhập theo nội dung
 function fitHeight(el: HTMLTextAreaElement) {
   el.style.height = "auto";
   el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
@@ -119,7 +115,7 @@ function fitHeight(el: HTMLTextAreaElement) {
 
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 429) return e.message; // máy chủ đã viết sẵn câu "thử lại sau ... giây"
+    if (e.status === 429) return e.message; // Máy chủ đã soạn sẵn câu báo thử lại
     if (e.status === 503) return `Trợ lý đang tạm nghỉ. Bạn thử lại sau hoặc gọi hotline ${CLINIC.phone}.`;
     if (e.status === 0) return e.message;
     if (e.status === 400) return "Tin nhắn chưa hợp lệ, bạn thử viết ngắn gọn hơn nhé.";
@@ -127,12 +123,7 @@ function errorText(e: unknown): string {
   return `Chưa gửi được tin nhắn. Bạn thử lại hoặc gọi hotline ${CLINIC.phone}.`;
 }
 
-/**
- * Chatbot tư vấn nổi ở góc phải mọi trang khách hàng. Gọi chat-service qua /api/chat/*; chỉ ẩn khi
- * không gọi được chat-service. Chưa có GEMINI_API_KEY thì bot vẫn trả lời các câu soạn sẵn.
- * Nội dung trả lời chỉ hiển thị là chữ thuần, riêng liên kết dạng [chữ](/trang-nội-bộ) được biến
- * thành link — xem lib/chatText.ts.
- */
+// Khung chatbot tư vấn nổi ở góc phải trang khách
 export function ChatWidget() {
   const status = useQuery({
     queryKey: ["chat", "status"],
@@ -153,7 +144,7 @@ export function ChatWidget() {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Luôn cuộn xuống tin mới nhất.
+  // Luôn cuộn xuống tin mới nhất
   useEffect(() => {
     const list = listRef.current;
     if (open && list) list.scrollTop = list.scrollHeight;
@@ -163,7 +154,7 @@ export function ChatWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  // Esc đóng khung chat.
+  // Nhấn Esc để đóng khung chat
   useEffect(() => {
     if (!open) return;
     const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -171,7 +162,7 @@ export function ChatWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Ô nhập tự giãn theo nội dung (kể cả khi bị xoá trắng sau khi gửi / làm mới).
+  // Ô nhập tự giãn theo nội dung
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (el) fitHeight(el);
@@ -207,7 +198,7 @@ export function ChatWidget() {
     submit(input);
   }
 
-  // Enter gửi, Shift+Enter xuống dòng. isComposing: đang gõ dấu tiếng Việt (Telex/VNI) thì Enter chỉ chốt chữ.
+  // Enter để gửi, Shift+Enter để xuống dòng
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -371,7 +362,7 @@ export function ChatWidget() {
           </span>
         ) : (
           <>
-            {/* Logo phòng khám làm nút mở chat; bong bóng nhỏ ở góc cho biết đây là trò chuyện. */}
+            {/* Nút mở chat dùng logo phòng khám */}
             <BrandMark className="size-full" />
             <span
               aria-hidden

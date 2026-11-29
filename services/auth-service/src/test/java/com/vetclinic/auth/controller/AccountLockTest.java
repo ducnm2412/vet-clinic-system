@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** CN-08 / VD-06. Transaction rollback, chạy trên auth_db_test (xem VD-12). */
+// Test khoá và mở khoá tài khoản, chạy trên database test và rollback
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
@@ -78,14 +78,14 @@ class AccountLockTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("LOCKED"));
 
-        // Phiên đang mở không làm mới được nữa.
+        // Phiên đang mở không làm mới được nữa
         assertThat(refreshTokenRepository.findAll()).filteredOn(t -> t.getUserId().equals(doctor.getId()))
                 .allSatisfy(t -> assertThat(t.getRevokedAt()).isNotNull());
         mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isUnauthorized());
 
-        // Đúng mật khẩu thì được biết là bị khoá (403), không phải "sai mật khẩu".
+        // Đúng mật khẩu thì nhận 403 bị khoá chứ không phải sai mật khẩu
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(loginBody(doctor.getEmail())))
                 .andExpect(status().isForbidden());
 
@@ -124,7 +124,7 @@ class AccountLockTest {
         mockMvc.perform(put("/admin/users/{id}/lock", me.getId()).header("Authorization", myToken))
                 .andExpect(status().isConflict());
 
-        // Chỉ còn đúng một admin hoạt động là "me" thì người khác cũng không khoá được.
+        // Chỉ còn một admin hoạt động thì không ai khoá được admin đó
         userRepository.findAll().stream()
                 .filter(u -> !u.getId().equals(me.getId()))
                 .filter(u -> u.getRoles().stream().anyMatch(r -> r.getName() == RoleName.ADMIN))

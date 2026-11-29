@@ -1,6 +1,6 @@
 package com.vetclinic.order.payment;
 
-/** Hệ thống chưa bật cổng thanh toán online nào, nên không đặt hay trả đơn online được. */
+// Chưa bật cổng thanh toán online nào
 public class GatewayUnavailableException extends RuntimeException {
 
     public GatewayUnavailableException() {

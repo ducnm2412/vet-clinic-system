@@ -2,6 +2,6 @@ package com.vetclinic.pet.messaging;
 
 import java.util.UUID;
 
-/** Bản sao riêng của sự kiện user.deleted do auth-service phát. */
+// Sự kiện auth-service phát khi một tài khoản bị xóa
 public record UserDeletedEvent(UUID userId) {
 }

@@ -10,10 +10,7 @@ import java.util.UUID;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-/**
- * Chỉ kiểm tra thư báo đi đúng exchange và routing key. Dùng RabbitTemplate giả thay vì RabbitMQ
- * thật: nếu bắn thật, notification-service đang chạy cùng broker sẽ nhận và gửi email thật.
- */
+// Kiểm tra thư báo gửi đúng exchange và routing key, dùng RabbitTemplate giả
 class AppointmentNotificationPublisherTest {
 
     private final RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);

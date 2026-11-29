@@ -25,12 +25,7 @@ const GENDER_LABEL: Record<CustomerGender, string> = {
   OTHER: "Khác",
 };
 
-/**
- * CN-09, CN-10: hồ sơ của chính khách và sổ địa chỉ.
- *
- * Backend có từ đầu nhưng chưa có màn hình nào gọi tới, nên lúc thanh toán khách phải gõ lại
- * địa chỉ mỗi lần. Trang này là chỗ khai một lần rồi dùng lại.
- */
+// Trang tài khoản: hồ sơ và sổ địa chỉ của khách
 export default function AccountPage() {
   return (
     <CustomerOnly>
@@ -59,7 +54,7 @@ function AccountBody() {
   );
 }
 
-/** Điện thoại và ngày sinh. Hồ sơ được tạo sẵn ở lần đọc đầu tiên nên không có trạng thái "chưa có". */
+// Phần sửa điện thoại và ngày sinh
 function ProfileSection() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -205,7 +200,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** CN-10: sổ địa chỉ. Một địa chỉ mặc định, dùng sẵn khi thanh toán. */
+// Phần sổ địa chỉ của khách
 function AddressSection() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -325,11 +320,11 @@ function AddressDialog({
     line2: address?.line2 ?? "",
     ward: address?.ward ?? "",
     city: address?.city ?? "",
-    // Địa chỉ đầu tiên mặc định luôn: không có lý do bắt người ta tự đánh dấu.
+    // Địa chỉ đầu tiên tự đặt làm mặc định
     isDefault: address?.isDefault ?? !hasAny,
   });
 
-  // Danh sách tỉnh/phường nhúng sẵn; tải không được thì form rơi về ô gõ tay như trước.
+  // Danh sách tỉnh và phường, lỗi thì cho gõ tay
   const [admin, setAdmin] = useState<AdminData | null>(null);
   const [adminFailed, setAdminFailed] = useState(false);
   useEffect(() => {
@@ -345,7 +340,7 @@ function AddressDialog({
   const [showMap, setShowMap] = useState(false);
   const [mapNote, setMapNote] = useState<string | null>(null);
   const lookup = useRef<AbortController | null>(null);
-  // Giá trị số nhà mà bản đồ vừa điền: chỉ ghi đè ô này khi khách chưa tự sửa nó.
+  // Số nhà do bản đồ điền gần nhất
   const autoLine1 = useRef("");
   useEffect(() => () => lookup.current?.abort(), []);
 
@@ -381,11 +376,11 @@ function AddressDialog({
           : "Chưa khớp được Tỉnh/Phường với danh sách — bạn chọn lại ở ô phía trên.",
       );
     } catch {
-      // abort do ghim mới thả đè lên — kết quả của lần mới sẽ tự cập nhật ghi chú.
+      // Bị huỷ do có lần ghim mới thì bỏ qua
     }
   }
 
-  // Địa chỉ cũ gõ tay có thể không nằm trong danh sách: vẫn giữ làm một lựa chọn để không mất dữ liệu.
+  // Giữ cả tỉnh cũ không có trong danh sách
   const provinceNames = admin?.map(([name]) => name) ?? [];
   const wardNames = admin?.find(([name]) => name === form.city)?.[1] ?? [];
   const withCurrent = (names: string[], current: string | null | undefined) =>

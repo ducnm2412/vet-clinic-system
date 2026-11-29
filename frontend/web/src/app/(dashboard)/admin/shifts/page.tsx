@@ -23,7 +23,7 @@ import type { Leave, Shift } from "@/types";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-/** Giờ làm việc cố định của phòng khám; một ca là cả ngày nên không còn chọn giờ hay ghi chú. */
+// Giờ làm việc cố định, mỗi ca là cả ngày
 const WORK_HOURS = "08:00–17:00";
 
 function iso(date: Date): string {
@@ -31,7 +31,7 @@ function iso(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-/** Thứ 2 của tuần chứa ngày đang xem. Tuần làm việc ở Việt Nam bắt đầu từ thứ 2. */
+// Tìm ngày thứ 2 của tuần chứa ngày đang xem
 function mondayOf(dateIso: string): string {
   const [y, m, d] = dateIso.split("-").map(Number);
   const date = new Date(y, m - 1, d);
@@ -45,7 +45,7 @@ function addDays(dateIso: string, days: number): string {
   return iso(new Date(y, m - 1, d + days));
 }
 
-/** Ca nửa ngày xếp từ trước khi giờ làm việc được cố định: hiện giờ của ca để admin thấy. */
+// Kiểm tra ca có phải ca cả ngày hay không
 function isFullDay(s: Shift): boolean {
   return s.startTime.startsWith("08:00") && s.endTime.startsWith("17:00");
 }
@@ -53,22 +53,16 @@ function isFullDay(s: Shift): boolean {
 type Person = { id: string; name: string };
 type Group = { key: "DOCTOR" | "STAFF"; title: string; people: Person[] };
 
-/** Bản xếp tự động chưa áp dụng: các ca đề xuất ("userId|ngày") và ngày nào thiếu người. */
+// Bản xếp ca tự động chưa áp dụng và các ngày còn thiếu người
 type Draft = { keys: ReadonlySet<string>; shortfalls: { group: string; date: string; missing: number }[] };
 
-/** Lịch khám khách đã đặt với bác sĩ vào ngày bác sĩ vừa báo nghỉ: giữ nguyên, admin phải xử lý tiếp. */
+// Các lịch khám bị ảnh hưởng khi bác sĩ báo nghỉ
 type LeaveNotice = { name: string; affected: { date: string; count: number }[] };
 
-/** Việc đang chờ admin xác nhận trước khi bỏ ca của bác sĩ (giờ khám còn trống sẽ đóng lại). */
+// Ca của bác sĩ đang chờ admin xác nhận bỏ
 type Removal = { shifts: Shift[]; label: string };
 
-/**
- * CN-39 / VD-11: lịch làm việc theo tuần dạng bảng — hàng là người, cột là ngày, bấm vào ô để xếp hoặc
- * bỏ ca. Bác sĩ và nhân viên xếp ở hai bảng riêng.
- *
- * Ca của bác sĩ mở ra giờ khám cho khách: xếp ca xong là khách đặt được ngay, bỏ ca thì những giờ còn
- * trống đóng lại (lịch đã có khách vẫn giữ). Ca của nhân viên quầy chỉ dùng để chấm công.
- */
+// Trang xếp lịch làm việc theo tuần cho bác sĩ và nhân viên
 export default function AdminShiftsPage() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -76,17 +70,17 @@ export default function AdminShiftsPage() {
 
   const [weekStart, setWeekStartRaw] = useState(() => mondayOf(today));
   const [draft, setDraft] = useState<Draft | null>(null);
-  // Bản xem trước gắn với một tuần; đổi tuần thì bỏ, tránh áp dụng nhầm sang tuần khác.
+  // Đổi tuần thì bỏ bản xếp xem trước
   const setWeekStart = (week: string) => {
     setDraft(null);
     setWeekStartRaw(week);
   };
   const [removal, setRemoval] = useState<Removal | null>(null);
-  // Hộp "Báo nghỉ" đang mở cho ai; hộp xác nhận huỷ báo nghỉ; thông báo lịch khám bị ảnh hưởng.
+  // Trạng thái các hộp thoại báo nghỉ và thông báo lịch bị ảnh hưởng
   const [leaveFor, setLeaveFor] = useState<{ group: Group; person: Person } | null>(null);
   const [cancelLeave, setCancelLeave] = useState<{ leave: Leave; label: string } | null>(null);
   const [leaveNotice, setLeaveNotice] = useState<LeaveNotice | null>(null);
-  // Ô đang gửi lên server (userId|ngày), để tô mờ và chặn bấm lặp.
+  // Các ô đang gửi lên server để chặn bấm lặp
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
   const weekEnd = addDays(weekStart, 6);
@@ -124,7 +118,7 @@ export default function AdminShiftsPage() {
     { key: "STAFF", title: "Nhân viên", people: toPeople(staff.data?.content) },
   ];
 
-  // userId → ngày → các ca (thường một ca cả ngày; có thể nhiều ca nếu xếp từ trước khi cố định giờ).
+  // Gom ca theo người và theo ngày
   const cells = useMemo(() => {
     const map = new Map<string, Shift[]>();
     for (const s of shifts.data ?? []) {
@@ -134,7 +128,7 @@ export default function AdminShiftsPage() {
     return map;
   }, [shifts.data]);
 
-  // userId|ngày → ngày nghỉ đã ghi.
+  // Tra ngày nghỉ theo người và ngày
   const leaveCells = useMemo(() => {
     const map = new Map<string, Leave>();
     for (const l of leaves.data ?? []) map.set(`${l.userId}|${l.date}`, l);
@@ -163,7 +157,7 @@ export default function AdminShiftsPage() {
   const removeShifts = (list: Shift[]) =>
     withBusy(list.map((s) => `${s.userId}|${s.date}`), () => Promise.all(list.map((s) => shiftApi.remove(s.id))));
 
-  /** Bỏ ca của nhân viên thì xoá luôn; của bác sĩ thì hỏi lại vì giờ khám còn trống sẽ đóng. */
+  // Bỏ ca: nhân viên xoá ngay, bác sĩ cần xác nhận
   const requestRemoval = (group: Group, list: Shift[], label: string) => {
     if (list.length === 0) return;
     if (group.key === "DOCTOR") setRemoval({ shifts: list, label });
@@ -181,7 +175,7 @@ export default function AdminShiftsPage() {
     if (existing.length > 0) {
       requestRemoval(group, existing, `${person.name} · ${formatDate(day)}`);
     } else if (draft) {
-      // Đang xem bản tự động xếp: bấm ô trống là sửa bản nháp, chưa ghi gì lên server.
+      // Đang xem bản nháp thì chỉ sửa bản nháp
       const keys = new Set(draft.keys);
       if (!keys.delete(key)) keys.add(key);
       setDraft({ ...draft, keys });
@@ -190,7 +184,7 @@ export default function AdminShiftsPage() {
     }
   };
 
-  /** Dựng bản xếp tự động: mỗi ngày đủ 2 bác sĩ và 2 nhân viên, chia đều theo ca của 4 tuần trước. */
+  // Tạo bản xếp ca tự động cho tuần đang xem
   const plan = useMutation({
     mutationFn: async () => {
       const past = await shiftApi.search({ from: addDays(weekStart, -28), to: addDays(weekStart, -1) });
@@ -237,7 +231,7 @@ export default function AdminShiftsPage() {
       toast.success(`Đã xếp ${count} ca`);
     },
     onError: (err) => {
-      // Có thể đã xếp được một phần: tải lại để bảng phản ánh đúng, bản nháp giữ để bấm áp dụng lại.
+      // Tải lại bảng ca, giữ bản nháp để áp dụng lại
       qc.invalidateQueries({ queryKey: ["shifts"] });
       toast.error(err instanceof ApiError ? err.message : "Không áp dụng được bản xếp.");
     },
@@ -246,11 +240,11 @@ export default function AdminShiftsPage() {
   const copyLastWeek = useMutation({
     mutationFn: async () => {
       const previous = await shiftApi.search({ from: addDays(weekStart, -7), to: addDays(weekStart, -1) });
-      // Gom theo người và khung giờ để mỗi người chỉ một lần gọi. Ngày đã qua của tuần này thì bỏ.
+      // Gom ca theo người và khung giờ để giảm số lần gọi API
       const batches = new Map<string, { userId: string; start: string; end: string; dates: string[] }>();
       for (const s of previous) {
         const date = addDays(s.date, 7);
-        // Ngày đã qua, và ngày người đó đã báo nghỉ ở tuần này thì không chép.
+        // Bỏ qua ngày đã qua và ngày người đó nghỉ
         if (date < today || leaveCells.has(`${s.userId}|${date}`)) continue;
         const key = `${s.userId}|${s.startTime}|${s.endTime}`;
         const batch = batches.get(key) ?? { userId: s.userId, start: s.startTime, end: s.endTime, dates: [] };
@@ -373,7 +367,7 @@ export default function AdminShiftsPage() {
               onFillWeek={(person) =>
                 void addShifts(
                   person.id,
-                  // Thứ 2–thứ 6, bỏ ngày đã qua và ngày đã có ca.
+                  // Các ngày trong tuần chưa qua và chưa có ca
                   weekDays
                     .slice(0, 5)
                     .filter((d) => d >= today && !cells.has(`${person.id}|${d}`) && !leaveCells.has(`${person.id}|${d}`)),
@@ -642,7 +636,7 @@ function ShiftGrid({
                             list.every(isFullDay) ? (
                               <Check aria-hidden className="size-4" />
                             ) : (
-                              // Ca nửa ngày xếp từ trước: hiện giờ thật thay vì dấu tích.
+                              // Ca nửa ngày thì hiện giờ thật
                               <span className="tnum leading-tight">
                                 {list.map((s) => `${s.startTime.slice(0, 2)}–${s.endTime.slice(0, 2)}`).join(" ")}
                               </span>
@@ -677,7 +671,7 @@ function ShiftGrid({
                     key={weekDays[i]}
                     className={cn(
                       "tnum px-1 py-2 text-center font-medium",
-                      // Ngày không có bác sĩ nào thì khách không đặt được lịch khám: nhắc admin.
+                      // Tô đỏ ngày chưa có bác sĩ nào
                       n === 0 && group.key === "DOCTOR" && weekDays[i] >= today ? "text-danger" : "text-ink",
                     )}
                   >
@@ -694,11 +688,7 @@ function ShiftGrid({
   );
 }
 
-/**
- * Admin ghi tay ngày nghỉ khi có người báo nghỉ: chọn các ngày trong tuần đang xem và lý do (không bắt buộc).
- * Ca đã xếp của người đó trong các ngày này bị gỡ. Với bác sĩ, báo lại luôn những lịch khách đã đặt hôm đó,
- * vì lịch đã đặt vẫn giữ nguyên và cần admin xử lý.
- */
+// Hộp thoại ghi ngày nghỉ cho một người trong tuần đang xem
 function LeaveDialog({
   group,
   person,
@@ -732,7 +722,7 @@ function LeaveDialog({
             const count = list.filter((a) => ["PENDING", "AWAITING_CUSTOMER", "CONFIRMED"].includes(a.status)).length;
             if (count > 0) affected.push({ date, count });
           } catch {
-            // Không tra được lịch khám thì thôi: ghi nghỉ đã xong, admin vẫn xem được ở màn Lịch khám.
+            // Không tra được lịch khám thì bỏ qua
           }
         }
       }

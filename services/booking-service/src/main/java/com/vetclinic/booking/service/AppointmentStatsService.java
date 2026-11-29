@@ -17,7 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/** CN-47: thống kê lịch khám, chỉ ADMIN đọc được (qua reporting-service). */
+// Thống kê lịch khám cho reporting-service
 @Service
 @RequiredArgsConstructor
 public class AppointmentStatsService {
@@ -40,7 +40,7 @@ public class AppointmentStatsService {
                 .sorted(Comparator.comparing(Daily::date))
                 .toList();
 
-        // Bác sĩ nhiều ca nhất lên đầu.
+        // Sắp bác sĩ nhiều lịch nhất lên đầu
         List<ByDoctor> byDoctor = appointmentRepository.countByDoctorAndStatus(from, to).stream()
                 .map(row -> new ByDoctor(toUuid(row[0]), counts(row)))
                 .sorted(Comparator.comparingLong((ByDoctor d) -> d.counts().total()).reversed())
@@ -57,7 +57,7 @@ public class AppointmentStatsService {
         return ((Number) value).longValue();
     }
 
-    // Driver trả ngày là java.sql.Date hoặc LocalDate, uuid là UUID hoặc chuỗi tuỳ phiên bản.
+    // Chuyển giá trị ngày từ driver về LocalDate
     private static LocalDate toDate(Object value) {
         return value instanceof java.sql.Date date ? date.toLocalDate() : (LocalDate) value;
     }

@@ -9,10 +9,7 @@ export const controlClass =
   "placeholder:text-bark/70 outline-none transition-colors duration-[120ms] " +
   "focus:border-moss disabled:cursor-not-allowed disabled:bg-paper disabled:text-bark";
 
-/**
- * Bọc nhãn, gợi ý và lỗi quanh một control. Nhãn nối với control bằng id thật để
- * bấm vào nhãn là focus đúng ô, và lỗi được aria-describedby trỏ tới.
- */
+// Bọc nhãn, gợi ý và lỗi quanh một ô nhập
 export function Field({
   label,
   hint,
@@ -65,7 +62,7 @@ export const TextField = forwardRef<
 >(function TextField({ label, hint, error, className, id, type, ...props }, ref) {
   const auto = useId();
   const fieldId = id ?? auto;
-  // Ô mật khẩu có nút con mắt để xem/ẩn nội dung đang gõ.
+  // Ô mật khẩu có nút xem hoặc ẩn
   const isPassword = type === "password";
   const [show, setShow] = useState(false);
   const input = (

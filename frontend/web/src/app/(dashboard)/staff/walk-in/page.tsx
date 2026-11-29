@@ -24,12 +24,7 @@ const todayISO = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-/**
- * CN-19: lễ tân đặt lịch cho khách đang đứng ở quầy.
- *
- * Ba bước theo đúng thứ tự hỏi ngoài đời: khách là ai → bé nào → giờ nào. Khách chưa có tài khoản
- * hay chưa có hồ sơ thú cưng thì mở ngay tại chỗ, không bắt họ về nhà tự đăng ký rồi quay lại.
- */
+// Trang lễ tân đặt lịch cho khách tại quầy
 export default function WalkInBookingPage() {
   const toast = useToast();
   const qc = useQueryClient();
@@ -269,14 +264,14 @@ function ChosenRow({
   );
 }
 
-/** Tìm khách có sẵn, hoặc mở tài khoản mới ngay tại quầy. */
+// Bước chọn khách hoặc mở tài khoản mới
 function CustomerStep({ onPick }: { onPick: (c: CurrentUser) => void }) {
   const toast = useToast();
   const [keyword, setKeyword] = useState("");
   const [applied, setApplied] = useState("");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "", phone: "" });
-  // Chỉ hiện lỗi "bắt buộc" sau khi bấm Mở tài khoản; số điện thoại sai thì báo ngay khi gõ.
+  // Đánh dấu đã bấm gửi để hiện lỗi bắt buộc
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const formErrors: Record<string, string | undefined> = {
@@ -434,7 +429,7 @@ function CustomerStep({ onPick }: { onPick: (c: CurrentUser) => void }) {
   );
 }
 
-/** Thú cưng của khách vừa chọn; chưa có con nào thì lập hồ sơ ngay. */
+// Bước chọn thú cưng hoặc thêm hồ sơ mới
 function PetStep({ customer, onPick }: { customer: CurrentUser; onPick: (p: Pet) => void }) {
   const toast = useToast();
   const qc = useQueryClient();

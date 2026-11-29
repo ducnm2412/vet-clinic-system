@@ -14,8 +14,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    // Còn dùng cho appointment.created (notification-service nghe). prescription.created đã
-    // chuyển sang exchange pet.events cùng với bệnh án (VD-10 chặng 2).
+    // Exchange cho sự kiện appointment.created
     public static final String BOOKING_EVENTS_EXCHANGE = "booking.events";
 
     @Bean
@@ -23,8 +22,7 @@ public class RabbitMQConfig {
         return new TopicExchange(BOOKING_EVENTS_EXCHANGE, true, false);
     }
 
-    // pet-service phát prescription.created khi bác sĩ lưu bệnh án lần đầu: lịch hẹn đó đã khám xong nên
-    // booking-service tự chuyển sang COMPLETED. Thuộc tính exchange (durable, không autoDelete) phải khớp bên pet-service.
+    // Nhận prescription.created từ pet-service để chuyển lịch sang COMPLETED
     public static final String PET_EVENTS_EXCHANGE = "pet.events";
     public static final String PRESCRIPTION_CREATED_QUEUE = "booking.prescription-created";
 
@@ -43,7 +41,7 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(prescriptionCreatedQueue).to(petEventsExchange).with("prescription.created");
     }
 
-    // CN-08: auth-service phát user.locked / user.unlocked. Khai exchange ở cả hai bên (idempotent).
+    // Nhận sự kiện khoá và mở khoá tài khoản từ auth-service
     public static final String USER_EVENTS_EXCHANGE = "user.events";
     public static final String USER_STATUS_QUEUE = "booking.user-status-changed";
 
@@ -67,7 +65,7 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(userStatusQueue).to(userEventsExchange).with("user.unlocked");
     }
 
-    // CN-39: staff-service phát shift.added / shift.removed khi admin xếp hoặc bỏ ca trực.
+    // Nhận sự kiện thêm và bỏ ca trực từ staff-service
     public static final String STAFF_EVENTS_EXCHANGE = "staff.events";
     public static final String STAFF_SHIFT_QUEUE = "booking.staff-shifts";
 
