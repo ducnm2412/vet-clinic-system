@@ -96,6 +96,9 @@ export interface Order {
   cancelledAt: string | null;
   cancelReason: string | null;
   refundRequired: boolean;
+  /** Lúc quản trị viên ghi nhận đã hoàn tiền thủ công; null nếu chưa. */
+  refundedAt: string | null;
+  refundNote: string | null;
   assignedStaffId: string | null;
   assignedStaffName: string | null;
 }

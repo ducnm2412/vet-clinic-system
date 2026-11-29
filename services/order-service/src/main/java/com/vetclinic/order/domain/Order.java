@@ -150,4 +150,14 @@ public class Order {
 
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
+
+    /** Lúc quản trị viên ghi nhận đã hoàn tiền (thủ công) cho đơn online bị huỷ; null nếu chưa. */
+    @Column(name = "refunded_at")
+    private Instant refundedAt;
+
+    @Column(name = "refunded_by")
+    private UUID refundedBy;
+
+    @Column(name = "refund_note", length = 500)
+    private String refundNote;
 }

@@ -152,6 +152,14 @@ public class OrderController {
         return orderService.cancel(id, userId(authentication), true, request.reason());
     }
 
+    /** Quản trị viên ghi nhận đã hoàn tiền (thủ công) cho đơn online bị huỷ. Chỉ ADMIN — xem SecurityConfig. */
+    @PostMapping("/manage/{id}/refunded")
+    public OrderResponse markRefunded(@PathVariable UUID id,
+                                      @Valid @RequestBody(required = false) UpdateStatusRequest request,
+                                      Authentication authentication) {
+        return orderService.markRefunded(id, userId(authentication), noteOf(request));
+    }
+
     // ---------- Đường dẫn chung, đặt SAU /manage ----------
 
     @GetMapping("/{id}")

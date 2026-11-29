@@ -201,9 +201,10 @@ export function OrderManageView() {
 function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const { userId } = useAuth();
+  const { userId, hasRole } = useAuth();
   const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
+  const [refundNote, setRefundNote] = useState("");
   const [reason, setReason] = useState("");
 
   const order = useQuery({
@@ -238,6 +239,21 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
     },
     onError: (err) =>
       toast.error(err instanceof ApiError ? err.message : "Không thực hiện được thao tác."),
+  });
+
+  // Quản trị viên đã hoàn tiền ngoài hệ thống (trên cổng VNPAY hoặc chuyển khoản) thì ghi nhận lại.
+  const markRefunded = useMutation({
+    mutationFn: () => {
+      if (!orderId) throw new Error("Chưa chọn đơn");
+      return orderManageApi.markRefunded(orderId, refundNote);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      toast.success("Đã ghi nhận hoàn tiền cho đơn này");
+      setRefundNote("");
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Không ghi nhận được hoàn tiền."),
   });
 
   // Nhận phụ trách khi người được chia đang bận hoặc đơn chưa chia cho ai; không đổi trạng thái đơn.
@@ -383,6 +399,29 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
             <p className="rounded-[var(--radius-control)] bg-danger-wash px-3 py-2 text-sm">
               Đơn đã thanh toán online nhưng bị huỷ — cần hoàn tiền thủ công cho khách
               {data.paidAt ? ` (đã thu lúc ${formatDateTime(data.paidAt)})` : ""}.
+            </p>
+          )}
+
+          {data.refundRequired && hasRole("ADMIN") && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={refundNote}
+                onChange={(e) => setRefundNote(e.target.value)}
+                maxLength={500}
+                placeholder="Ghi chú (mã giao dịch hoàn tiền…)"
+                aria-label="Ghi chú hoàn tiền"
+                className="min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-white px-3 py-1.5 text-sm"
+              />
+              <Button size="sm" loading={markRefunded.isPending} onClick={() => markRefunded.mutate()}>
+                Đã hoàn tiền
+              </Button>
+            </div>
+          )}
+
+          {data.refundedAt && (
+            <p className="rounded-[var(--radius-control)] bg-paper px-3 py-2 text-sm text-bark">
+              Đã hoàn tiền cho khách lúc {formatDateTime(data.refundedAt)}
+              {data.refundNote ? ` · ${data.refundNote}` : ""}
             </p>
           )}
 

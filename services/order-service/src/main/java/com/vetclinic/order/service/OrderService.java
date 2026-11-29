@@ -964,7 +964,8 @@ public class OrderService {
                 o.getNote(), o.getSubtotal(), o.getShippingFee(), o.getExamPaymentId(), o.getExamAmount(),
                 o.getTotal(), items,
                 o.getCreatedAt(), o.getConfirmedAt(), o.getCompletedAt(), o.getPaidAt(), o.getPaymentExpiresAt(), o.getTransferReference(),
-                o.getCancelledAt(), o.getCancelReason(), isRefundRequired(o), o.getAssignedStaffId(), o.getAssignedStaffName());
+                o.getCancelledAt(), o.getCancelReason(), isRefundRequired(o), o.getRefundedAt(), o.getRefundNote(),
+                o.getAssignedStaffId(), o.getAssignedStaffName());
     }
 
     private OrderSummaryResponse toSummary(Order o) {
@@ -975,6 +976,30 @@ public class OrderService {
     }
 
     private static boolean isRefundRequired(Order o) {
-        return o.getStatus() == OrderStatus.CANCELLED && o.getPaymentStatus() == PaymentStatus.PAID;
+        return o.getStatus() == OrderStatus.CANCELLED && o.getPaymentStatus() == PaymentStatus.PAID
+                && o.getRefundedAt() == null;
+    }
+
+    /**
+     * Quản trị viên ghi nhận đã hoàn tiền cho đơn online bị huỷ. Việc trả tiền thật làm ngoài hệ thống
+     * (trên cổng VNPAY hoặc chuyển khoản); ở đây chỉ ghi lại để đơn hết nhãn "cần hoàn tiền".
+     */
+    @Transactional
+    public OrderResponse markRefunded(UUID orderId, UUID adminId, String note) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId));
+        if (!isRefundRequired(order)) {
+            throw new InvalidOrderStateException(order.getRefundedAt() != null
+                    ? "Đơn này đã được ghi nhận hoàn tiền"
+                    : "Đơn này không cần hoàn tiền");
+        }
+        String trimmed = note == null || note.isBlank() ? null : note.trim();
+        order.setRefundedAt(Instant.now());
+        order.setRefundedBy(adminId);
+        order.setRefundNote(trimmed);
+        recordHistory(order, OrderStatus.CANCELLED, OrderStatus.CANCELLED, adminId,
+                "Đã hoàn tiền cho khách" + (trimmed == null ? "" : ": " + trimmed));
+        log.info("Đơn {} đã được ghi nhận hoàn tiền", order.getOrderCode());
+        return toResponse(order);
     }
 }

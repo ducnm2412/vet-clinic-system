@@ -38,6 +38,9 @@ public record OrderResponse(
         String cancelReason,
         // Đơn online đã trả tiền nhưng bị huỷ: nhân viên cần hoàn tiền thủ công cho khách.
         boolean refundRequired,
+        // Đã hoàn tiền thủ công: lúc ghi nhận và ghi chú (mã giao dịch hoàn…); null nếu chưa.
+        Instant refundedAt,
+        String refundNote,
         // Nhân viên phụ trách đơn (được chia hoặc tự nhận); null nếu chưa ai.
         UUID assignedStaffId,
         String assignedStaffName

@@ -110,6 +110,9 @@ export const orderManageApi = {
   complete: (id: string) => http.post<Order>(`/orders/manage/${id}/complete`),
   cancel: (id: string, reason: string) =>
     http.post<Order>(`/orders/manage/${id}/cancel`, { reason }),
+  /** Chỉ ADMIN: ghi nhận đã hoàn tiền (làm ngoài hệ thống) cho đơn online bị huỷ. */
+  markRefunded: (id: string, note: string) =>
+    http.post<Order>(`/orders/manage/${id}/refunded`, { note: note.trim() || null }),
 };
 
 /** Bước hợp lệ tiếp theo. Luật thật nằm ở backend, đây chỉ để biết nút nào nên hiện. */

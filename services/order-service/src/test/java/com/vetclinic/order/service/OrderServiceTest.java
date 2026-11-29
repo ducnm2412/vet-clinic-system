@@ -734,6 +734,39 @@ class OrderServiceTest {
     }
 
     @Test
+    void markRefunded_clearsRefundFlagAndRecordsNote() {
+        Order order = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        orderService.cancel(order.getId(), userId, false, "Đổi ý");
+        UUID adminId = UUID.randomUUID();
+
+        OrderResponse response = orderService.markRefunded(order.getId(), adminId, "  Mã hoàn VNPAY 123  ");
+
+        assertThat(response.refundRequired()).isFalse();
+        assertThat(response.refundedAt()).isNotNull();
+        assertThat(response.refundNote()).isEqualTo("Mã hoàn VNPAY 123");
+        assertThat(order.getRefundedBy()).isEqualTo(adminId);
+        assertThat(response.paymentStatus()).isEqualTo(PaymentStatus.PAID);
+    }
+
+    @Test
+    void markRefunded_rejectsOrdersThatDoNotNeedRefundOrAreAlreadyRefunded() {
+        Order unpaid = onlineOrder(OrderStatus.PENDING, PaymentStatus.UNPAID);
+        when(orderRepository.findById(unpaid.getId())).thenReturn(Optional.of(unpaid));
+        orderService.cancel(unpaid.getId(), userId, false, "x");
+        assertThatThrownBy(() -> orderService.markRefunded(unpaid.getId(), UUID.randomUUID(), null))
+                .isInstanceOf(InvalidOrderStateException.class);
+
+        Order paid = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
+        when(orderRepository.findById(paid.getId())).thenReturn(Optional.of(paid));
+        orderService.cancel(paid.getId(), userId, false, "x");
+        orderService.markRefunded(paid.getId(), UUID.randomUUID(), null);
+        assertThatThrownBy(() -> orderService.markRefunded(paid.getId(), UUID.randomUUID(), null))
+                .isInstanceOf(InvalidOrderStateException.class)
+                .hasMessageContaining("đã được ghi nhận");
+    }
+
+    @Test
     void cancel_unpaidOrders_doNotNeedRefund() {
         Order online = onlineOrder(OrderStatus.PENDING, PaymentStatus.UNPAID);
         Order cod = existingOrder(OrderStatus.PENDING);
