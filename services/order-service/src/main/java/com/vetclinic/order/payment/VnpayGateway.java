@@ -248,6 +248,79 @@ public class VnpayGateway implements OnlinePaymentGateway {
         return Optional.of(new GatewayResult(txnRef, amount, paid, text(response, "vnp_TransactionNo")));
     }
 
+    /**
+     * Hoàn toàn phần (vnp_TransactionType=02) giao dịch đã trả của đơn qua API refund của VNPAY — cùng địa chỉ
+     * với querydr, ký HMAC-SHA512 trên các trường nối bằng "|" theo đúng thứ tự trong tài liệu.
+     *
+     * Mã 00 là hoàn thành công. 94 (đang có yêu cầu hoàn khác), 99 (lỗi không xác định) và lỗi mạng/chữ ký
+     * là lỗi tạm thời → ném GatewayQueryException để job thử lại. Mã khác là VNPAY từ chối hẳn (giao dịch
+     * không hợp lệ, quá hạn hoàn, số tiền sai…) → trả success=false để quản trị viên hoàn tay.
+     */
+    @Override
+    public Optional<RefundResult> refund(Order order) {
+        if (order.getGatewayTxnRef() == null || order.getGatewayTxnCreatedAt() == null) {
+            return Optional.of(new RefundResult(false, null,
+                    "Đơn thiếu mã giao dịch VNPAY nên không hoàn tự động được"));
+        }
+        String txnRef = order.getGatewayTxnRef();
+        String requestId = UUID.randomUUID().toString().replace("-", "");
+        String transactionType = "02";
+        String amount = order.getTotal().setScale(0, RoundingMode.HALF_UP).movePointRight(2).toPlainString();
+        String transactionNo = order.getGatewayTransactionNo() == null ? "" : order.getGatewayTransactionNo();
+        String transactionDate = STAMP.format(order.getGatewayTxnCreatedAt());
+        String createBy = "system";
+        String createDate = STAMP.format(Instant.now());
+        String orderInfo = "Hoan tien don hang " + asciiOnly(order.getOrderCode());
+
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("vnp_RequestId", requestId);
+        body.put("vnp_Version", "2.1.0");
+        body.put("vnp_Command", "refund");
+        body.put("vnp_TmnCode", tmnCode);
+        body.put("vnp_TransactionType", transactionType);
+        body.put("vnp_TxnRef", txnRef);
+        body.put("vnp_Amount", amount);
+        body.put("vnp_OrderInfo", orderInfo);
+        body.put("vnp_TransactionNo", transactionNo);
+        body.put("vnp_TransactionDate", transactionDate);
+        body.put("vnp_CreateBy", createBy);
+        body.put("vnp_CreateDate", createDate);
+        body.put("vnp_IpAddr", serverIp);
+        body.put(HASH, hmac(String.join("|", requestId, "2.1.0", "refund", tmnCode, transactionType, txnRef,
+                amount, transactionNo, transactionDate, createBy, createDate, serverIp, orderInfo)));
+
+        JsonNode response;
+        try {
+            response = objectMapper.readTree(http.postJson(queryUrl, objectMapper.writeValueAsString(body)));
+        } catch (IOException e) {
+            throw new GatewayQueryException("Không gọi được VNPAY để hoàn giao dịch " + txnRef, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new GatewayQueryException("Bị ngắt khi gọi VNPAY hoàn giao dịch " + txnRef, e);
+        }
+
+        String signedData = String.join("|", text(response, "vnp_ResponseId"), text(response, "vnp_Command"),
+                text(response, "vnp_ResponseCode"), text(response, "vnp_Message"), text(response, "vnp_TmnCode"),
+                text(response, "vnp_TxnRef"), text(response, "vnp_Amount"), text(response, "vnp_BankCode"),
+                text(response, "vnp_PayDate"), text(response, "vnp_TransactionNo"),
+                text(response, "vnp_TransactionType"), text(response, "vnp_TransactionStatus"),
+                text(response, "vnp_OrderInfo"));
+        if (!MessageDigest.isEqual(hmac(signedData).getBytes(StandardCharsets.UTF_8),
+                text(response, HASH).strip().toLowerCase().getBytes(StandardCharsets.UTF_8))) {
+            throw new GatewayQueryException("Phản hồi hoàn tiền của VNPAY cho giao dịch " + txnRef + " sai chữ ký");
+        }
+
+        String responseCode = text(response, "vnp_ResponseCode");
+        if ("00".equals(responseCode)) {
+            return Optional.of(new RefundResult(true, text(response, "vnp_TransactionNo"), text(response, "vnp_Message")));
+        }
+        if ("94".equals(responseCode) || "99".equals(responseCode)) {
+            throw new GatewayQueryException("VNPAY trả mã " + responseCode + " khi hoàn giao dịch " + txnRef);
+        }
+        return Optional.of(new RefundResult(false, null,
+                "VNPAY từ chối hoàn (mã " + responseCode + "): " + text(response, "vnp_Message")));
+    }
+
     private static String text(JsonNode node, String field) {
         JsonNode value = node.get(field);
         return value == null || value.isNull() ? "" : value.asText();

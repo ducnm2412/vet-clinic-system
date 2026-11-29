@@ -113,6 +113,8 @@ export const orderManageApi = {
   /** Chỉ ADMIN: ghi nhận đã hoàn tiền (làm ngoài hệ thống) cho đơn online bị huỷ. */
   markRefunded: (id: string, note: string) =>
     http.post<Order>(`/orders/manage/${id}/refunded`, { note: note.trim() || null }),
+  /** Chỉ ADMIN: cho hoàn tiền tự động qua cổng thử lại sau khi thất bại. */
+  retryRefund: (id: string) => http.post<Order>(`/orders/manage/${id}/refund/retry`),
 };
 
 /** Bước hợp lệ tiếp theo. Luật thật nằm ở backend, đây chỉ để biết nút nào nên hiện. */

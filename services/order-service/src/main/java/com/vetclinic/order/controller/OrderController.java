@@ -160,6 +160,12 @@ public class OrderController {
         return orderService.markRefunded(id, userId(authentication), noteOf(request));
     }
 
+    /** Quản trị viên cho hoàn tiền tự động thử lại sau khi thất bại. Chỉ ADMIN — xem SecurityConfig. */
+    @PostMapping("/manage/{id}/refund/retry")
+    public OrderResponse retryRefund(@PathVariable UUID id, Authentication authentication) {
+        return orderService.retryRefund(id, userId(authentication));
+    }
+
     // ---------- Đường dẫn chung, đặt SAU /manage ----------
 
     @GetMapping("/{id}")

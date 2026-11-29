@@ -413,4 +413,106 @@ class VnpayGatewayTest {
 
         assertThat(query(url).get("vnp_CreateDate")).isEqualTo("20261007100000");
     }
+
+    // ---------- hoàn tiền (vnp_Command=refund) ----------
+
+    /** Phản hồi refund có chữ ký đúng (các trường nối "|" theo thứ tự tài liệu, không có PromotionCode). */
+    private static String refundResponse(String responseCode, String refundNo) throws Exception {
+        Map<String, String> f = new LinkedHashMap<>();
+        f.put("vnp_ResponseId", "resp-2");
+        f.put("vnp_Command", "refund");
+        f.put("vnp_ResponseCode", responseCode);
+        f.put("vnp_Message", "Refund message");
+        f.put("vnp_TmnCode", TMN);
+        f.put("vnp_TxnRef", "VC261007ABCD1A2B3C4D");
+        f.put("vnp_Amount", "33000000");
+        f.put("vnp_BankCode", "NCB");
+        f.put("vnp_PayDate", "20261007110000");
+        f.put("vnp_TransactionNo", refundNo);
+        f.put("vnp_TransactionType", "02");
+        f.put("vnp_TransactionStatus", "05");
+        f.put("vnp_OrderInfo", "Hoan tien don hang");
+        f.put("vnp_SecureHash", hmac512(String.join("|", f.values())));
+        return new ObjectMapper().writeValueAsString(f);
+    }
+
+    private static Order paidOrder() {
+        Order order = paidLinkOrder();
+        order.setGatewayTransactionNo("14123456");
+        return order;
+    }
+
+    @Test
+    void refund_sendsASignedFullRefundRequestInTheDocumentedFormat() throws Exception {
+        FakeHttp http = new FakeHttp();
+        http.response = refundResponse("00", "14999999");
+
+        gatewayWith(http).refund(paidOrder());
+
+        assertThat(http.url).isEqualTo(QUERY_URL);
+        JsonNode body = new ObjectMapper().readTree(http.requestBody);
+        assertThat(body.get("vnp_Command").asText()).isEqualTo("refund");
+        assertThat(body.get("vnp_TransactionType").asText()).isEqualTo("02");
+        assertThat(body.get("vnp_Amount").asText()).isEqualTo("33000000");
+        assertThat(body.get("vnp_TransactionNo").asText()).isEqualTo("14123456");
+        assertThat(body.get("vnp_TransactionDate").asText()).isEqualTo("20261007100000");
+
+        String expectedData = String.join("|", body.get("vnp_RequestId").asText(), "2.1.0", "refund", TMN, "02",
+                "VC261007ABCD1A2B3C4D", "33000000", "14123456", "20261007100000",
+                body.get("vnp_CreateBy").asText(), body.get("vnp_CreateDate").asText(), "203.0.113.9",
+                body.get("vnp_OrderInfo").asText());
+        assertThat(body.get("vnp_SecureHash").asText()).isEqualTo(hmac512(expectedData));
+    }
+
+    @Test
+    void refund_code00_isSuccessWithTheRefundTransactionNo() throws Exception {
+        FakeHttp http = new FakeHttp();
+        http.response = refundResponse("00", "14999999");
+
+        Optional<RefundResult> result = gatewayWith(http).refund(paidOrder());
+
+        assertThat(result).hasValueSatisfying(r -> {
+            assertThat(r.success()).isTrue();
+            assertThat(r.reference()).isEqualTo("14999999");
+        });
+    }
+
+    @Test
+    void refund_rejectedByVnpay_isAFinalFailureForManualHandling() throws Exception {
+        FakeHttp http = new FakeHttp();
+        http.response = refundResponse("02", "");
+
+        Optional<RefundResult> result = gatewayWith(http).refund(paidOrder());
+
+        assertThat(result).hasValueSatisfying(r -> {
+            assertThat(r.success()).isFalse();
+            assertThat(r.message()).contains("02");
+        });
+    }
+
+    @Test
+    void refund_busyUnknownNetworkErrorOrForgedResponse_areRetryable() throws Exception {
+        for (String code : List.of("94", "99")) {
+            FakeHttp http = new FakeHttp();
+            http.response = refundResponse(code, "");
+            assertThatThrownBy(() -> gatewayWith(http).refund(paidOrder())).isInstanceOf(GatewayQueryException.class);
+        }
+
+        FakeHttp down = new FakeHttp();
+        down.failure = new IOException("timeout");
+        assertThatThrownBy(() -> gatewayWith(down).refund(paidOrder())).isInstanceOf(GatewayQueryException.class);
+
+        FakeHttp forged = new FakeHttp();
+        forged.response = refundResponse("00", "14999999").replace("\"resp-2\"", "\"resp-x\"");
+        assertThatThrownBy(() -> gatewayWith(forged).refund(paidOrder())).isInstanceOf(GatewayQueryException.class);
+    }
+
+    @Test
+    void refund_withoutTransactionReference_cannotBeAutomated() {
+        Order order = Order.builder().orderCode("VC261007-ABCD").total(new BigDecimal("330000")).build();
+
+        Optional<RefundResult> result = gatewayWith(new FakeHttp()).refund(order);
+
+        assertThat(result).hasValueSatisfying(r -> assertThat(r.success()).isFalse());
+    }
 }

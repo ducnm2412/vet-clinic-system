@@ -256,6 +256,19 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
       toast.error(err instanceof ApiError ? err.message : "Không ghi nhận được hoàn tiền."),
   });
 
+  const retryRefund = useMutation({
+    mutationFn: () => {
+      if (!orderId) throw new Error("Chưa chọn đơn");
+      return orderManageApi.retryRefund(orderId);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      toast.success("Đã cho hoàn tiền tự động thử lại, kết quả có sau khoảng một phút");
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Không thử lại được."),
+  });
+
   // Nhận phụ trách khi người được chia đang bận hoặc đơn chưa chia cho ai; không đổi trạng thái đơn.
   const claim = useMutation({
     mutationFn: () => {
@@ -395,14 +408,27 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
             </p>
           )}
 
-          {data.refundRequired && (
-            <p className="rounded-[var(--radius-control)] bg-danger-wash px-3 py-2 text-sm">
-              Đơn đã thanh toán online nhưng bị huỷ — cần hoàn tiền thủ công cho khách
-              {data.paidAt ? ` (đã thu lúc ${formatDateTime(data.paidAt)})` : ""}.
+          {data.refundRequired && data.refundStatus === "PENDING" && (
+            <p className="rounded-[var(--radius-control)] bg-amber-wash px-3 py-2 text-sm">
+              Đơn đã thanh toán online nhưng bị huỷ — hệ thống đang hoàn tiền tự động qua cổng thanh toán
+              {data.paidAt ? ` (đã thu lúc ${formatDateTime(data.paidAt)})` : ""}. Không hoàn được thì đơn sẽ
+              chuyển sang chờ hoàn tay.
             </p>
           )}
 
-          {data.refundRequired && hasRole("ADMIN") && (
+          {data.refundRequired && data.refundStatus !== "PENDING" && (
+            <p className="rounded-[var(--radius-control)] bg-danger-wash px-3 py-2 text-sm">
+              Đơn đã thanh toán online nhưng bị huỷ — cần hoàn tiền thủ công cho khách
+              {data.paidAt ? ` (đã thu lúc ${formatDateTime(data.paidAt)})` : ""}.
+              {data.refundStatus === "FAILED" || data.refundStatus === "MANUAL_REQUIRED" ? (
+                <span className="mt-1 block text-bark">
+                  Hoàn tự động không thực hiện được{data.refundNote ? `: ${data.refundNote}` : ""}.
+                </span>
+              ) : null}
+            </p>
+          )}
+
+          {data.refundRequired && data.refundStatus !== "PENDING" && hasRole("ADMIN") && (
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={refundNote}
@@ -415,6 +441,16 @@ function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClo
               <Button size="sm" loading={markRefunded.isPending} onClick={() => markRefunded.mutate()}>
                 Đã hoàn tiền
               </Button>
+              {(data.refundStatus === "FAILED" || data.refundStatus === "MANUAL_REQUIRED") && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={retryRefund.isPending}
+                  onClick={() => retryRefund.mutate()}
+                >
+                  Thử hoàn tự động lại
+                </Button>
+              )}
             </div>
           )}
 

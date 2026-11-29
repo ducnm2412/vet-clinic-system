@@ -34,4 +34,15 @@ public interface OnlinePaymentGateway {
     default Optional<GatewayResult> queryTransaction(Order order) {
         return Optional.empty();
     }
+
+    /**
+     * Hoàn toàn bộ số tiền khách đã trả cho đơn. Trả empty khi cổng không hỗ trợ hoàn tự động (giả lập, QR):
+     * khi đó quản trị viên hoàn tay.
+     *
+     * @return kết quả cổng trả lời; {@link RefundResult#success()} false là cổng từ chối hẳn (không thử lại)
+     * @throws GatewayQueryException lỗi tạm thời (mạng, cổng bận, phản hồi không tin được) — nên thử lại sau
+     */
+    default Optional<RefundResult> refund(Order order) {
+        return Optional.empty();
+    }
 }

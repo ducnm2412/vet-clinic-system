@@ -441,6 +441,8 @@ services:
       ORDER_SHIPPING_FEE: ${ORDER_SHIPPING_FEE:-30000}
       ORDER_ONLINE_PAYMENT_TIMEOUT_MINUTES: ${ORDER_ONLINE_PAYMENT_TIMEOUT_MINUTES:-30}
       ORDER_AUTO_COMPLETE_AFTER_DAYS: ${ORDER_AUTO_COMPLETE_AFTER_DAYS:-7}
+      # Hoan tien tu dong qua cong (VNPAY) cho don online bi huy; khong hoan duoc thi admin hoan tay.
+      ORDER_REFUND_AUTO_ENABLED: ${ORDER_REFUND_AUTO_ENABLED:-true}
       # Cong thanh toan gia lap: chi danh cho dev/demo, KHONG bat o moi truong that.
       ORDER_MOCK_GATEWAY_ENABLED: ${ORDER_MOCK_GATEWAY_ENABLED:-true}
       ORDER_MOCK_GATEWAY_SECRET: ${ORDER_MOCK_GATEWAY_SECRET:-dev-only-mock-gateway-secret}

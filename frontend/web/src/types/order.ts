@@ -64,6 +64,8 @@ export interface OrderSummary {
   assignedStaffName: string | null;
 }
 
+export type RefundStatus = "PENDING" | "REFUNDED" | "FAILED" | "MANUAL_REQUIRED";
+
 export interface Order {
   id: string;
   orderCode: string;
@@ -96,6 +98,11 @@ export interface Order {
   cancelledAt: string | null;
   cancelReason: string | null;
   refundRequired: boolean;
+  /**
+   * Tiến trình hoàn tiền của đơn online bị huỷ: PENDING = hệ thống đang hoàn tự động qua cổng,
+   * FAILED / MANUAL_REQUIRED = phải hoàn tay, REFUNDED = đã hoàn. null nếu không cần hoàn.
+   */
+  refundStatus: RefundStatus | null;
   /** Lúc quản trị viên ghi nhận đã hoàn tiền thủ công; null nếu chưa. */
   refundedAt: string | null;
   refundNote: string | null;

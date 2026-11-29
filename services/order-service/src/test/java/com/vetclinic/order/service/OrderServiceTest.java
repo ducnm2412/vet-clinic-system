@@ -12,6 +12,7 @@ import com.vetclinic.order.domain.OrderStatus;
 import com.vetclinic.order.domain.OrderStatusHistory;
 import com.vetclinic.order.domain.PaymentMethod;
 import com.vetclinic.order.domain.PaymentStatus;
+import com.vetclinic.order.domain.RefundStatus;
 import com.vetclinic.order.dto.CheckoutRequest;
 import com.vetclinic.order.dto.OrderResponse;
 import com.vetclinic.order.exception.EmptyCartException;
@@ -738,6 +739,8 @@ class OrderServiceTest {
         Order order = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
         orderService.cancel(order.getId(), userId, false, "Đổi ý");
+        // Hoàn tự động không được (cổng từ chối) → quản trị viên hoàn tay rồi ghi nhận.
+        order.setRefundStatus(RefundStatus.FAILED);
         UUID adminId = UUID.randomUUID();
 
         OrderResponse response = orderService.markRefunded(order.getId(), adminId, "  Mã hoàn VNPAY 123  ");
@@ -746,6 +749,7 @@ class OrderServiceTest {
         assertThat(response.refundedAt()).isNotNull();
         assertThat(response.refundNote()).isEqualTo("Mã hoàn VNPAY 123");
         assertThat(order.getRefundedBy()).isEqualTo(adminId);
+        assertThat(response.refundStatus()).isEqualTo(RefundStatus.REFUNDED);
         assertThat(response.paymentStatus()).isEqualTo(PaymentStatus.PAID);
     }
 
@@ -760,10 +764,43 @@ class OrderServiceTest {
         Order paid = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
         when(orderRepository.findById(paid.getId())).thenReturn(Optional.of(paid));
         orderService.cancel(paid.getId(), userId, false, "x");
+        // Đang chờ hoàn tự động thì không cho ghi nhận hoàn tay (tránh hoàn hai lần).
+        assertThatThrownBy(() -> orderService.markRefunded(paid.getId(), UUID.randomUUID(), null))
+                .isInstanceOf(InvalidOrderStateException.class)
+                .hasMessageContaining("tự động");
+        paid.setRefundStatus(RefundStatus.MANUAL_REQUIRED);
         orderService.markRefunded(paid.getId(), UUID.randomUUID(), null);
         assertThatThrownBy(() -> orderService.markRefunded(paid.getId(), UUID.randomUUID(), null))
                 .isInstanceOf(InvalidOrderStateException.class)
                 .hasMessageContaining("đã được ghi nhận");
+    }
+
+    @Test
+    void cancel_paidOnlineOrder_queuesAutomaticRefund() {
+        Order order = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+
+        OrderResponse response = orderService.cancel(order.getId(), userId, false, "Đổi ý");
+
+        assertThat(response.refundStatus()).isEqualTo(RefundStatus.PENDING);
+        assertThat(response.refundRequired()).isTrue();
+    }
+
+    @Test
+    void retryRefund_requeuesFailedRefundsOnly() {
+        Order order = onlineOrder(OrderStatus.PENDING, PaymentStatus.PAID);
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        orderService.cancel(order.getId(), userId, false, "Đổi ý");
+
+        assertThatThrownBy(() -> orderService.retryRefund(order.getId(), UUID.randomUUID()))
+                .isInstanceOf(InvalidOrderStateException.class);
+
+        order.setRefundStatus(RefundStatus.FAILED);
+        order.setRefundAttempts(5);
+        OrderResponse response = orderService.retryRefund(order.getId(), UUID.randomUUID());
+
+        assertThat(response.refundStatus()).isEqualTo(RefundStatus.PENDING);
+        assertThat(order.getRefundAttempts()).isZero();
     }
 
     @Test

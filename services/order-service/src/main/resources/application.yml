@@ -45,6 +45,11 @@ order:
   online-payment-timeout-minutes: ${ORDER_ONLINE_PAYMENT_TIMEOUT_MINUTES:30}
   # Đơn đã giao quá chừng này ngày mà khách chưa bấm "Đã nhận hàng" thì tự hoàn tất. 0 = tắt.
   auto-complete-after-days: ${ORDER_AUTO_COMPLETE_AFTER_DAYS:7}
+  # Hoàn tiền tự động cho đơn online đã trả mà bị huỷ: job gọi API hoàn tiền của cổng (VNPAY). Cổng không hỗ
+  # trợ, từ chối, hoặc lỗi 5 lần liền thì chuyển cho quản trị viên hoàn tay. Tắt (false) thì luôn hoàn tay.
+  refund:
+    auto-enabled: ${ORDER_REFUND_AUTO_ENABLED:true}
+    scan-interval-ms: ${ORDER_REFUND_SCAN_INTERVAL_MS:60000}
   # Cổng thanh toán giả lập để chạy thử khi chưa có tài khoản merchant. Chỉ bật ở môi trường dev/demo:
   # cổng này cho "trả tiền" mà không có tiền thật. Khi bật bắt buộc đặt secret (khoá ký HMAC).
   mock-gateway:

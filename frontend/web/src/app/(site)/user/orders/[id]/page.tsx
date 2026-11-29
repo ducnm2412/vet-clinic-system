@@ -141,6 +141,9 @@ function OrderBody({ order }: { order: Order }) {
             cần biết thêm.
           </Notice>
         )}
+        {order.status === "CANCELLED" && order.refundedAt && (
+          <Notice>Phòng khám đã hoàn lại tiền cho đơn này lúc {formatDateTime(order.refundedAt)}.</Notice>
+        )}
 
         {/* Hoá đơn tại quầy được thu ngay nên không có chặng xác nhận và giao hàng để kể. */}
         {!counter && (

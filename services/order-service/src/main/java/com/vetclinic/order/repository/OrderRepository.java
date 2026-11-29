@@ -39,6 +39,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             order by o.paymentExpiresAt""")
     List<UUID> findExpiredUnpaidOnlineOrderIds(@Param("now") Instant now, Pageable pageable);
 
+    /** Id các đơn đang chờ hoàn tiền tự động, cũ nhất trước. */
+    @Query("""
+            select o.id from Order o
+            where o.refundStatus = com.vetclinic.order.domain.RefundStatus.PENDING
+            order by o.updatedAt""")
+    List<UUID> findPendingRefundOrderIds(Pageable pageable);
+
     /**
      * Id các đơn online đang giao mà đã chuyển sang "đang giao" từ trước {@code shippedBefore}, cũ nhất trước.
      * Mốc là lần cuối đơn được chuyển sang SHIPPING trong lịch sử trạng thái.

@@ -4,6 +4,7 @@ import com.vetclinic.order.domain.OrderChannel;
 import com.vetclinic.order.domain.OrderStatus;
 import com.vetclinic.order.domain.PaymentMethod;
 import com.vetclinic.order.domain.PaymentStatus;
+import com.vetclinic.order.domain.RefundStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -38,6 +39,8 @@ public record OrderResponse(
         String cancelReason,
         // Đơn online đã trả tiền nhưng bị huỷ: nhân viên cần hoàn tiền thủ công cho khách.
         boolean refundRequired,
+        // Tiến trình hoàn tiền (PENDING tự động / REFUNDED / FAILED / MANUAL_REQUIRED); null nếu không cần hoàn.
+        RefundStatus refundStatus,
         // Đã hoàn tiền thủ công: lúc ghi nhận và ghi chú (mã giao dịch hoàn…); null nếu chưa.
         Instant refundedAt,
         String refundNote,

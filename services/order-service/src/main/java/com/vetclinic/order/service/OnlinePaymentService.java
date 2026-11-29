@@ -176,12 +176,16 @@ public class OnlinePaymentService {
 
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setPaidAt(Instant.now());
+        order.setGatewayTransactionNo(result.gatewayTransactionNo());
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            order.setRefundStatus(OrderService.initialRefundStatus(order));
+        }
         orderRepository.save(order);
 
         if (order.getStatus() == OrderStatus.CANCELLED) {
             // Khách trả đúng lúc đơn vừa bị huỷ (hết hạn hoặc tự huỷ). Tiền đã vào nên không thể bỏ qua:
-            // đơn nằm ở "huỷ nhưng đã trả" để nhân viên hoàn tiền thủ công.
-            log.warn("Đơn {} đã huỷ nhưng cổng báo đã trả (giao dịch {}) — cần hoàn tiền thủ công",
+            // đơn nằm ở "huỷ nhưng đã trả" và được hoàn lại (tự động qua cổng, không được thì hoàn tay).
+            log.warn("Đơn {} đã huỷ nhưng cổng báo đã trả (giao dịch {}) — cần hoàn tiền",
                     order.getOrderCode(), result.gatewayTransactionNo());
             recordNote(order, "Nhận được tiền sau khi đơn đã bị huỷ, cần hoàn tiền cho khách (giao dịch "
                     + result.gatewayTransactionNo() + ")");

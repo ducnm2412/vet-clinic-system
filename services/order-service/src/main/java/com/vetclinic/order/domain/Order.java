@@ -127,6 +127,10 @@ public class Order {
     @Column(name = "gateway_txn_created_at")
     private Instant gatewayTxnCreatedAt;
 
+    // Mã giao dịch phía cổng của lần trả thành công (vnp_TransactionNo); API hoàn tiền cần mã này.
+    @Column(name = "gateway_transaction_no", length = 64)
+    private String gatewayTransactionNo;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
@@ -160,4 +164,18 @@ public class Order {
 
     @Column(name = "refund_note", length = 500)
     private String refundNote;
+
+    /** Tiến trình hoàn tiền của đơn online bị huỷ; null nếu đơn không cần hoàn. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "refund_status", length = 20)
+    private RefundStatus refundStatus;
+
+    /** Số lần gọi cổng hoàn tiền bị lỗi tạm thời liên tiếp. */
+    @Column(name = "refund_attempts", nullable = false)
+    @Builder.Default
+    private int refundAttempts = 0;
+
+    /** Mã giao dịch hoàn phía cổng (hoàn tự động thành công). */
+    @Column(name = "refund_reference", length = 100)
+    private String refundReference;
 }

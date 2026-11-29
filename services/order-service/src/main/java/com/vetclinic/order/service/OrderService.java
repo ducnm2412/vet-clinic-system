@@ -14,6 +14,7 @@ import com.vetclinic.order.domain.OrderStatus;
 import com.vetclinic.order.domain.OrderStatusHistory;
 import com.vetclinic.order.domain.PaymentMethod;
 import com.vetclinic.order.domain.PaymentStatus;
+import com.vetclinic.order.domain.RefundStatus;
 import com.vetclinic.order.dto.CheckoutRequest;
 import com.vetclinic.order.dto.CollectCounterInvoiceRequest;
 import com.vetclinic.order.dto.CounterInvoiceRequest;
@@ -791,9 +792,13 @@ public class OrderService {
         recordHistory(order, from, OrderStatus.CANCELLED, requesterId, reason);
         publishStatusChanged(order, requesterId);
         if (isRefundRequired(order)) {
-            log.warn("Đơn {} đã thanh toán online nhưng bị huỷ — cần hoàn tiền thủ công", order.getOrderCode());
+            order.setRefundStatus(initialRefundStatus(order));
+            log.warn("Đơn {} đã thanh toán online nhưng bị huỷ — {}", order.getOrderCode(),
+                    order.getRefundStatus() == RefundStatus.PENDING ? "chờ hoàn tiền tự động" : "cần hoàn tiền thủ công");
             recordHistory(order, OrderStatus.CANCELLED, OrderStatus.CANCELLED, requesterId,
-                    "Đơn đã thanh toán online, cần hoàn tiền thủ công cho khách");
+                    order.getRefundStatus() == RefundStatus.PENDING
+                            ? "Đơn đã thanh toán online, hệ thống sẽ hoàn tiền tự động cho khách"
+                            : "Đơn đã thanh toán online, cần hoàn tiền thủ công cho khách");
         }
 
         if (needRestock) {
@@ -964,7 +969,7 @@ public class OrderService {
                 o.getNote(), o.getSubtotal(), o.getShippingFee(), o.getExamPaymentId(), o.getExamAmount(),
                 o.getTotal(), items,
                 o.getCreatedAt(), o.getConfirmedAt(), o.getCompletedAt(), o.getPaidAt(), o.getPaymentExpiresAt(), o.getTransferReference(),
-                o.getCancelledAt(), o.getCancelReason(), isRefundRequired(o), o.getRefundedAt(), o.getRefundNote(),
+                o.getCancelledAt(), o.getCancelReason(), isRefundRequired(o), o.getRefundStatus(), o.getRefundedAt(), o.getRefundNote(),
                 o.getAssignedStaffId(), o.getAssignedStaffName());
     }
 
@@ -975,9 +980,36 @@ public class OrderService {
                 o.getAssignedStaffId(), o.getAssignedStaffName());
     }
 
+    /** Còn nợ khách tiền: đơn đã trả mà bị huỷ, chưa hoàn (tự động hay thủ công). */
     private static boolean isRefundRequired(Order o) {
         return o.getStatus() == OrderStatus.CANCELLED && o.getPaymentStatus() == PaymentStatus.PAID
-                && o.getRefundedAt() == null;
+                && o.getRefundedAt() == null && o.getRefundStatus() != RefundStatus.REFUNDED;
+    }
+
+    /**
+     * Đơn vừa thành "đã trả mà bị huỷ": đơn trả online thì chờ job hoàn tự động qua cổng, kiểu trả khác
+     * (không đi qua cổng) thì hoàn tay.
+     */
+    public static RefundStatus initialRefundStatus(Order o) {
+        return o.getPaymentMethod() == PaymentMethod.ONLINE ? RefundStatus.PENDING : RefundStatus.MANUAL_REQUIRED;
+    }
+
+    /**
+     * Quản trị viên cho hoàn tiền tự động thử lại (ví dụ sau khi sửa cấu hình cổng hoặc cổng hết lỗi).
+     */
+    @Transactional
+    public OrderResponse retryRefund(UUID orderId, UUID adminId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId));
+        if (!isRefundRequired(order)
+                || (order.getRefundStatus() != RefundStatus.FAILED && order.getRefundStatus() != RefundStatus.MANUAL_REQUIRED)) {
+            throw new InvalidOrderStateException("Đơn này không có khoản hoàn tiền nào cần thử lại");
+        }
+        order.setRefundStatus(RefundStatus.PENDING);
+        order.setRefundAttempts(0);
+        recordHistory(order, OrderStatus.CANCELLED, OrderStatus.CANCELLED, adminId,
+                "Quản trị viên cho thử hoàn tiền tự động lại");
+        return toResponse(order);
     }
 
     /**
@@ -993,6 +1025,12 @@ public class OrderService {
                     ? "Đơn này đã được ghi nhận hoàn tiền"
                     : "Đơn này không cần hoàn tiền");
         }
+        if (order.getRefundStatus() == RefundStatus.PENDING) {
+            // Ghi nhận hoàn tay lúc job đang gọi cổng thì có thể hoàn cho khách hai lần.
+            throw new InvalidOrderStateException(
+                    "Hệ thống đang hoàn tiền tự động cho đơn này, chờ kết quả rồi mới ghi nhận hoàn tay");
+        }
+        order.setRefundStatus(RefundStatus.REFUNDED);
         String trimmed = note == null || note.isBlank() ? null : note.trim();
         order.setRefundedAt(Instant.now());
         order.setRefundedBy(adminId);

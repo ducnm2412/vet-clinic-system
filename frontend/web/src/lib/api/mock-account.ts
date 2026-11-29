@@ -144,7 +144,7 @@ export function mockOrderDetail(id: string): Order {
     completedAt: o.status === "COMPLETED" ? o.createdAt : null, paidAt: o.paymentStatus === "PAID" ? o.createdAt : null,
     paymentExpiresAt: null, transferReference: null,
     cancelledAt: o.status === "CANCELLED" ? o.createdAt : null,
-    cancelReason: o.status === "CANCELLED" ? "Khách đổi ý" : null, refundRequired: false, refundedAt: null, refundNote: null,
+    cancelReason: o.status === "CANCELLED" ? "Khách đổi ý" : null, refundRequired: false, refundStatus: null, refundedAt: null, refundNote: null,
     assignedStaffId: null, assignedStaffName: null,
   };
 }

@@ -38,7 +38,8 @@ public class SecurityConfig {
                         // CN-36: khu xử lý đơn của nhân viên. Phải khai TRƯỚC /orders/**,
                         // nếu không rule CUSTOMER bên dưới sẽ nuốt mất.
                         // Ghi nhận đã hoàn tiền: chỉ quản trị viên. Khai trước rule /orders/manage/** bên dưới.
-                        .requestMatchers(HttpMethod.POST, "/orders/manage/*/refunded").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/orders/manage/*/refunded", "/orders/manage/*/refund/retry")
+                        .hasRole("ADMIN")
                         .requestMatchers("/orders/manage/**").hasAnyRole("STAFF", "ADMIN")
 
                         // CN-32, CN-33, CN-35: giỏ hàng và đơn của chính khách.
